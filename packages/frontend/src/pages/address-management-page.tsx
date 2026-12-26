@@ -32,20 +32,25 @@ export const AddressManagementPage = () => {
       className="max-w-3xl rounded-lg border border-border/70 p-4 sm:p-5"
       aria-label="Create email address"
     >
-      <CreateAddressForm
-        key={activeOrganization?.id ?? activeOrganizationId ?? ""}
-        domains={domainsQuery.data?.items ?? []}
-        isDomainsLoading={domainsQuery.isLoading}
-        forcedLocalPartPrefix={domainsQuery.data?.forcedLocalPartPrefix}
-        maxReceivedEmailsPerOrganization={
-          domainsQuery.data?.maxReceivedEmailsPerOrganization
-        }
-        maxReceivedEmailsPerAddress={
-          domainsQuery.data?.maxReceivedEmailsPerAddress
-        }
-        canManageIntegrations={canManageIntegrations}
-        integrations={integrations}
-      />
+      {/* The key resets the form when the organization is switched. It is only
+          stable once the session has loaded; mounting earlier would remount the
+          form on load and discard anything already typed. */}
+      {user ? (
+        <CreateAddressForm
+          key={activeOrganizationId}
+          domains={domainsQuery.data?.items ?? []}
+          isDomainsLoading={domainsQuery.isLoading}
+          forcedLocalPartPrefix={domainsQuery.data?.forcedLocalPartPrefix}
+          maxReceivedEmailsPerOrganization={
+            domainsQuery.data?.maxReceivedEmailsPerOrganization
+          }
+          maxReceivedEmailsPerAddress={
+            domainsQuery.data?.maxReceivedEmailsPerAddress
+          }
+          canManageIntegrations={canManageIntegrations}
+          integrations={integrations}
+        />
+      ) : null}
     </section>
   );
   const addressesList = (

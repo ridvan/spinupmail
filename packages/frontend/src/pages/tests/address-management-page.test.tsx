@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -214,5 +215,51 @@ describe("AddressManagementPage", () => {
     expect(screen.getByTestId("address-list").closest("section")?.id).toBe(
       "addresses-list"
     );
+  });
+
+  it("mounts the create form only once the session has loaded", () => {
+    let mountCount = 0;
+    const CountMounts = () => {
+      useEffect(() => {
+        mountCount += 1;
+      }, []);
+      return null;
+    };
+    createAddressFormMock.mockImplementation(() => <CountMounts />);
+    mockedUseActiveOrganizationQuery.mockReturnValue({
+      data: undefined,
+    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
+
+    mockedUseAuth.mockReturnValue({
+      user: null,
+      activeOrganizationId: null,
+    } as unknown as ReturnType<typeof useAuth>);
+    const { rerender } = render(
+      <MemoryRouter>
+        <AddressManagementPage />
+      </MemoryRouter>
+    );
+    expect(mountCount).toBe(0);
+
+    mockedUseAuth.mockReturnValue({
+      user: { id: "user-1" },
+      activeOrganizationId: "org-1",
+    } as unknown as ReturnType<typeof useAuth>);
+    rerender(
+      <MemoryRouter>
+        <AddressManagementPage />
+      </MemoryRouter>
+    );
+    expect(mountCount).toBe(1);
+
+    mockedUseActiveOrganizationQuery.mockReturnValue({
+      data: { id: "org-1", members: [] },
+    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
+    rerender(
+      <MemoryRouter>
+        <AddressManagementPage />
+      </MemoryRouter>
+    );
+    expect(mountCount).toBe(1);
   });
 });
