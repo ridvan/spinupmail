@@ -5,7 +5,6 @@ import {
   Sun03Icon,
 } from "@hugeicons/core-free-icons";
 import { cn } from "src/lib/utils";
-import type { LandingTheme } from "@/lib/theme-store";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { useLandingTheme } from "@/lib/theme-store";
+import type { LandingTheme } from "@/lib/theme-store";
 
 type ThemeSelectorProps = {
   chromeless?: boolean;

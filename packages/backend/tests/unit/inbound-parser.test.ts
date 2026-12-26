@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   capTextForStorage,
   extractBodiesFromRaw,
@@ -140,8 +140,8 @@ describe("inbound email parser", () => {
     expect(parsed.attachments).toEqual([]);
   });
 
-  it("property check: capTextForStorage returns undefined when utf8 bytes exceed max", () => {
-    fc.assert(
+  it("property check: capTextForStorage returns undefined when utf8 bytes exceed max", async () => {
+    await fc.assert(
       fc.property(
         fc.string(),
         fc.integer({ min: 1, max: 32 }),

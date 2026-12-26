@@ -1,4 +1,3 @@
-import * as React from "react";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import {
   ArrowDown01Icon,
@@ -9,6 +8,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { cn } from "@/lib/utils";
+import type * as React from "react";
 
 const Select = SelectPrimitive.Root;
 

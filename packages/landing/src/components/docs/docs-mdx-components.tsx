@@ -1,10 +1,10 @@
 import { isValidElement, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { cn } from "@/lib/utils";
 import { DocsCallout } from "./docs-callout";
 import { ApiEndpointReference } from "./docs-api-reference";
 import { formatCodeLanguageLabel, inferMdxCodeTitle } from "./docs-code-meta";
 import type { ComponentProps, ReactNode } from "react";
-import { cn } from "@/lib/utils";
 
 type EndpointProps = {
   method: "GET" | "POST" | "PATCH" | "DELETE";

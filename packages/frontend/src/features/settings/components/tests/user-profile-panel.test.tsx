@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   afterAll,
   beforeAll,
@@ -296,10 +297,8 @@ describe("UserProfilePanel", () => {
     });
 
     const nameInput = screen.getByLabelText("Name") as HTMLInputElement;
-    nameInput.focus();
+    await userEvent.click(nameInput);
     expect(document.activeElement).toBe(nameInput);
-    fireEvent.pointerDown(nameInput);
-    fireEvent.click(nameInput);
 
     await waitFor(() => {
       expect(

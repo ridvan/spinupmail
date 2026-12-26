@@ -1,3 +1,5 @@
+import type { AttachmentDisposition } from "postal-mime";
+
 export type LiteRouterEnv = {
   LITE_WEBHOOK_URL?: string;
   LITE_WEBHOOK_SECRET?: string;
@@ -20,7 +22,7 @@ export type LiteRouterOptions = {
 export type LiteEmailAttachmentMetadata = {
   filename: string | null;
   contentType: string;
-  disposition: "attachment" | "inline" | null;
+  disposition: AttachmentDisposition | null;
   contentId: string | null;
   size: number;
 };

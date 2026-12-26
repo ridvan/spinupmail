@@ -1,8 +1,8 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import type { CSSProperties } from "react";
 import { docsNavGroups } from "@/components/docs/content/docs-nav";
 import { getDocPageBySlug } from "@/components/docs/content/docs-content";
 import { DocsPageIcon } from "@/components/docs/docs-icons";
+import type { CSSProperties } from "react";
 
 export const Route = createFileRoute("/docs/")({
   component: DocsIndexPage,

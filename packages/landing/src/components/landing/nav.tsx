@@ -2,7 +2,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { BookOpen01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import type { ChevronRightIconHandle } from "@/components/ui/chevron-right";
 import { ChevronRightIcon } from "@/components/ui/chevron-right";
 import { ThemeSelector } from "@/components/theme-selector";
 import { Button } from "@/components/ui/button";
@@ -13,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { landingLinks } from "@/lib/links";
+import type { ChevronRightIconHandle } from "@/components/ui/chevron-right";
 
 const sections = [
   { href: "#overview", label: "Overview" },

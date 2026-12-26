@@ -1,4 +1,10 @@
 import { startTransition, useEffect, useState } from "react";
+import {
+  getDocsHighlighter,
+  getDocsTheme,
+  normalizeDocsLanguage,
+} from "@/lib/docs-shiki";
+import { cn } from "@/lib/utils";
 import { getApiEndpointSpecById } from "./content/api-reference";
 import { formatCodeLanguageLabel } from "./docs-code-meta";
 import type { ReactNode } from "react";
@@ -7,12 +13,6 @@ import type {
   ApiErrorSpec,
   ApiFieldSpec,
 } from "./content/api-reference";
-import {
-  getDocsHighlighter,
-  getDocsTheme,
-  normalizeDocsLanguage,
-} from "@/lib/docs-shiki";
-import { cn } from "@/lib/utils";
 
 const requirementTone: Record<string, string> = {
   required: "docs-api-chip docs-api-chip-required",

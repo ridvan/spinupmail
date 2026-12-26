@@ -1,7 +1,7 @@
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { formatCodeLanguageLabel } from "./docs-code-meta";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
 
 type DocsCodeExample = {
   id: string;

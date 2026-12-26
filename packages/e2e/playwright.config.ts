@@ -14,17 +14,25 @@ const betterAuthSecret = "spinupmail-e2e-better-auth-secret";
 
 process.env.E2E_TEST_SECRET = e2eTestSecret;
 
+// Every run starts from an empty database, so migrations applied by another
+// branch or data from an earlier run cannot leak in. Relative to packages/backend.
+const backendPort = new URL(e2eBackendBaseUrl).port;
+const backendStateDir = `.wrangler/e2e/${backendPort}`;
+
 const backendCommand =
-  `pnpm -C ../backend run db:migrate:e2e && ` +
+  `node -e "fs.rmSync('../backend/${backendStateDir}', { recursive: true, force: true })" && ` +
+  `pnpm -C ../backend run db:migrate:e2e --persist-to ${backendStateDir} && ` +
   `pnpm -C ../backend exec wrangler dev --config wrangler.e2e.toml ` +
-  `--ip 127.0.0.1 --port ${new URL(e2eBackendBaseUrl).port} --var E2E_TEST_SECRET:${e2eTestSecret} ` +
+  `--persist-to ${backendStateDir} ` +
+  `--ip 127.0.0.1 --port ${backendPort} --var E2E_TEST_SECRET:${e2eTestSecret} ` +
   `--var TURNSTILE_SECRET_KEY:${turnstileSecretKey} ` +
   `--var BETTER_AUTH_SECRET:${betterAuthSecret} ` +
   `--var BETTER_AUTH_BASE_URL:${e2eAuthBaseUrl} ` +
   `--var CORS_ORIGIN:${e2eFrontendBaseUrl}`;
 const frontendCommand = process.env.CI
   ? `pnpm -C ../frontend build && pnpm -C ../frontend exec vite preview --host 127.0.0.1 --port ${new URL(e2eFrontendBaseUrl).port} --strictPort`
-  : `pnpm -C ../frontend dev --host 127.0.0.1 --port ${new URL(e2eFrontendBaseUrl).port} --strictPort`;
+  : // Vite allows one dev server per project; e2e must run next to a developer's own.
+    `pnpm -C ../frontend dev --host 127.0.0.1 --port ${new URL(e2eFrontendBaseUrl).port} --strictPort --bypass-lock`;
 
 export default defineConfig({
   testDir: "./tests",

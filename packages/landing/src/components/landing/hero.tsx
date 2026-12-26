@@ -6,9 +6,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { motion, useReducedMotion } from "motion/react";
 import { useRef } from "react";
-import type { ReactNode } from "react";
-import type { ArrowUpRightIconHandle } from "@/components/ui/arrow-up-right";
-import type { ChevronRightIconHandle } from "@/components/ui/chevron-right";
 import { Badge } from "@/components/ui/badge";
 import { ArrowUpRightIcon } from "@/components/ui/arrow-up-right";
 import { Button } from "@/components/ui/button";
@@ -16,6 +13,9 @@ import { ChevronRightIcon } from "@/components/ui/chevron-right";
 import { CloudflareCloudIcon } from "@/components/icons/cloudflare-cloud-icon";
 import { landingLinks } from "@/lib/links";
 import { cn } from "@/lib/utils";
+import type { ChevronRightIconHandle } from "@/components/ui/chevron-right";
+import type { ArrowUpRightIconHandle } from "@/components/ui/arrow-up-right";
+import type { ReactNode } from "react";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 

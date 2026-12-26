@@ -35,12 +35,12 @@
     "test:package": "node ./scripts/smoke-package.mjs"
   },
   "dependencies": {
-    "zod": "^4.6.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.5.1",
-    "@typescript/native": "npm:typescript@^7.0.2",
-    "tsdown": "^0.23.0",
+    "@types/node": "^26.6.12",
+    "@typescript/native": "npm:typescript@^7.1.2",
+    "tsdown": "^0.23.12",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

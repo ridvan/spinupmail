@@ -7,10 +7,10 @@ import {
   LayoutIcon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
+import { cn } from "@/lib/utils";
 import { docsNavGroups } from "./content/docs-nav";
 import { getDocPageBySlug } from "./content/docs-content";
 import { DocsGroupIcon, DocsPageIcon } from "./docs-icons";
-import { cn } from "@/lib/utils";
 
 type DocsSidebarProps = {
   currentSlug?: string;

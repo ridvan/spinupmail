@@ -8,7 +8,7 @@ export type ParsedEmailAttachment = {
   contentType: string;
   size: number;
   bytes: Uint8Array;
-  disposition: "attachment" | "inline" | null;
+  disposition: PostalAttachment["disposition"];
   contentId: string | null;
 };
 
