@@ -18,19 +18,16 @@ import {
   isOrganizationAdminRole,
 } from "@/modules/organizations/access";
 import {
-  getMaxIntegrationDispatchesPerOrganizationPerDay,
   getMaxIntegrationsPerOrganization,
-  getIntegrationQueueRetryConfig,
   getIntegrationSecretEncryptionKey,
 } from "@/shared/env";
-import { hashForRateLimitKey } from "@/shared/utils/crypto";
-import { decryptSecret, encryptSecret } from "@/shared/utils/encryption";
+import { isUniqueConstraintError } from "@/shared/errors";
+import { encryptSecret } from "@/shared/utils/encryption";
 import type { AppHonoEnv } from "@/app/types";
+import { enqueueDispatch } from "./dispatch";
 import { getIntegrationAdapter } from "./registry";
 import {
   EMAIL_RECEIVED_EVENT_TYPE,
-  type EmailReceivedPayload,
-  type IntegrationDispatchQueueMessage,
   type IntegrationDispatchStatus,
   type IntegrationEventType,
   type IntegrationProvider,
@@ -40,46 +37,23 @@ import {
   buildInsertAddressSubscriptionsStatements,
   buildInsertIntegrationSecretStatement,
   buildInsertIntegrationStatement,
-  completeDeliveryAttempt,
   countIntegrationsByOrganization,
   countDispatchesByIntegrationAndOrganization,
-  deleteDeliveryAttemptById,
   countEnabledSubscriptionsForIntegration,
   deleteIntegrationByIdAndOrganization,
-  findActiveIntegrationSecret,
-  findDispatchById,
   findDispatchByIdIntegrationAndOrganization,
-  findOldestDeliveryAttemptStartedAtByOrganizationSince,
-  findEmailReceivedSourceById,
   findIntegrationByIdAndOrganization,
   findIntegrationsByIdsAndOrganization,
-  insertIntegrationDispatch,
   listAddressSubscriptionsByAddressIds,
   listDispatchesByIntegrationAndOrganization,
-  listEnabledSubscriptionsForAddressAndEvent,
   listIntegrationsByOrganization,
-  markDispatchFailed,
   markDispatchPendingForReplay,
-  markDispatchProcessing,
-  markDispatchRetryScheduled,
-  markDispatchSent,
-  reserveDeliveryAttemptIfUnderOrganizationDailyLimit,
   restoreDispatchAfterReplayEnqueueFailure,
 } from "./repo";
 
 const INTEGRATION_DISPATCH_PAGE_DEFAULT = 1;
 const INTEGRATION_DISPATCH_PAGE_SIZE_DEFAULT = 5;
 const INTEGRATION_DISPATCH_PAGE_SIZE_MAX = 100;
-const INTEGRATION_DAILY_DISPATCH_WINDOW_MS = 24 * 60 * 60 * 1000;
-const TERMINAL_STATUSES = new Set<IntegrationDispatchStatus>([
-  "sent",
-  "failed_permanent",
-  "failed_dlq",
-]);
-
-const isUniqueConstraintError = (error: unknown) =>
-  error instanceof Error && /unique constraint failed/i.test(error.message);
-
 const parseCreateIntegrationBody = (
   payload: unknown
 ): CreateIntegrationRequest | null => {
@@ -122,33 +96,6 @@ const clampInteger = (
   if (normalized < min) return min;
   if (normalized > max) return max;
   return normalized;
-};
-
-const getCryptoRandomInt = (upperBoundExclusive: number) => {
-  if (!Number.isSafeInteger(upperBoundExclusive) || upperBoundExclusive <= 0) {
-    throw new Error("upperBoundExclusive must be a positive safe integer");
-  }
-
-  if (upperBoundExclusive === 1) return 0;
-
-  const upperBound = BigInt(upperBoundExclusive);
-  const bitLength = Math.ceil(Math.log2(upperBoundExclusive));
-  const byteLength = Math.ceil(bitLength / 8);
-  const leadingBitMask = 0xff >>> (byteLength * 8 - bitLength);
-
-  while (true) {
-    const bytes = crypto.getRandomValues(new Uint8Array(byteLength));
-    bytes[0] = bytes[0]! & leadingBitMask;
-
-    let candidate = 0n;
-    for (const byte of bytes) {
-      candidate = (candidate << 8n) | BigInt(byte);
-    }
-
-    if (candidate < upperBound) {
-      return Number(candidate);
-    }
-  }
 };
 
 const requireOrganizationAdmin = async ({
@@ -253,102 +200,6 @@ const uniqueIntegrationSubscriptions = (
   }
 
   return unique;
-};
-
-const buildPreview = (value: string | null | undefined) => {
-  const normalized = value?.replace(/\s+/g, " ").trim();
-  if (!normalized) return "No preview available.";
-  if (normalized.length <= 280) return normalized;
-  return `${normalized.slice(0, 279).trimEnd()}…`;
-};
-
-const parseDispatchPayload = (value: string): EmailReceivedPayload => {
-  return JSON.parse(value) as EmailReceivedPayload;
-};
-
-class IntegrationDispatchPreparationError extends Error {
-  code: string;
-
-  constructor(message: string, code: string, cause?: unknown) {
-    super(message, cause === undefined ? undefined : { cause });
-    this.name = "IntegrationDispatchPreparationError";
-    this.code = code;
-  }
-}
-
-const classifyIntegrationDispatchFailure = ({
-  adapter,
-  error,
-}: {
-  adapter: ReturnType<typeof getIntegrationAdapter>;
-  error: unknown;
-}) => {
-  if (error instanceof IntegrationDispatchPreparationError) {
-    return {
-      code: error.code,
-      message: error.message,
-      status: null,
-      retryAfterSeconds: null,
-      retryable: false,
-    };
-  }
-
-  return adapter.classifyFailure(error);
-};
-
-const buildRetryDelaySeconds = (
-  attemptCount: number,
-  env: CloudflareBindings
-) => {
-  const config = getIntegrationQueueRetryConfig(env);
-  const baseDelaySeconds = Math.max(1, config.baseDelaySeconds);
-  const exponentialDelaySeconds = Math.min(
-    config.maxDelaySeconds,
-    baseDelaySeconds * 2 ** Math.max(0, attemptCount - 1)
-  );
-  const jitterSeconds =
-    config.jitterSeconds > 0 ? getCryptoRandomInt(config.jitterSeconds + 1) : 0;
-
-  return Math.min(
-    config.maxDelaySeconds,
-    exponentialDelaySeconds + jitterSeconds
-  );
-};
-
-const buildDailyDispatchLimitDelaySeconds = ({
-  now,
-  oldestStartedAt,
-}: {
-  now: Date;
-  oldestStartedAt: Date | null | undefined;
-}) => {
-  if (!oldestStartedAt) return 60;
-
-  const retryAtMs =
-    oldestStartedAt.getTime() + INTEGRATION_DAILY_DISPATCH_WINDOW_MS + 1000;
-
-  return Math.max(1, Math.ceil((retryAtMs - now.getTime()) / 1000));
-};
-
-const hasExceededRetryWindow = ({
-  createdAt,
-  maxAttemptWindowMs,
-  now,
-}: {
-  createdAt: Date;
-  maxAttemptWindowMs: number;
-  now: Date;
-}) => now.getTime() - createdAt.getTime() >= maxAttemptWindowMs;
-
-const parseQueueMessage = (
-  value: unknown
-): IntegrationDispatchQueueMessage | null => {
-  if (!value || typeof value !== "object") return null;
-  const record = value as Record<string, unknown>;
-
-  return typeof record.dispatchId === "string"
-    ? { dispatchId: record.dispatchId }
-    : null;
 };
 
 export const getAddressIntegrationsByAddressIds = async ({
@@ -893,25 +744,6 @@ export const listIntegrationDispatches = async ({
   };
 };
 
-const enqueueDispatchById = async ({
-  env,
-  dispatchId,
-}: {
-  env: CloudflareBindings;
-  dispatchId: string;
-}) => {
-  if (!env.INTEGRATION_DISPATCH_QUEUE) {
-    throw new Error("INTEGRATION_DISPATCH_QUEUE is not configured");
-  }
-
-  await env.INTEGRATION_DISPATCH_QUEUE.send(
-    { dispatchId } satisfies IntegrationDispatchQueueMessage,
-    {
-      contentType: "json",
-    }
-  );
-};
-
 export const replayIntegrationDispatch = async ({
   env,
   organizationId,
@@ -957,10 +789,7 @@ export const replayIntegrationDispatch = async ({
     id: dispatch.id,
   });
   try {
-    await enqueueDispatchById({
-      env,
-      dispatchId: dispatch.id,
-    });
+    await enqueueDispatch(env, dispatch.id);
   } catch (error) {
     try {
       await restoreDispatchAfterReplayEnqueueFailure({
@@ -1002,396 +831,4 @@ export const replayIntegrationDispatch = async ({
       replayed: true,
     },
   };
-};
-
-export const dispatchEmailReceivedEvent = async ({
-  env,
-  organizationId,
-  addressId,
-  emailId,
-  attachmentCount,
-}: {
-  env: CloudflareBindings;
-  organizationId: string;
-  addressId: string;
-  emailId: string;
-  attachmentCount?: number;
-}) => {
-  const db = getDb(env);
-  const source = await findEmailReceivedSourceById({
-    db,
-    organizationId,
-    emailId,
-  });
-  if (!source || source.addressId !== addressId) {
-    return { queuedCount: 0 };
-  }
-
-  const subscriptions = await listEnabledSubscriptionsForAddressAndEvent({
-    db,
-    organizationId,
-    addressId,
-    eventType: EMAIL_RECEIVED_EVENT_TYPE,
-  });
-  if (subscriptions.length === 0) {
-    return { queuedCount: 0 };
-  }
-
-  const senderLabel = source.sender?.trim() || source.from;
-  const occurredAt =
-    source.receivedAt?.toISOString() ?? new Date().toISOString();
-  const payload: EmailReceivedPayload = {
-    eventId: crypto.randomUUID(),
-    eventType: EMAIL_RECEIVED_EVENT_TYPE,
-    occurredAt,
-    organizationId,
-    addressId,
-    address: source.address,
-    emailId: source.emailId,
-    messageId: source.messageId ?? null,
-    from: source.from,
-    senderLabel,
-    subject: source.subject ?? null,
-    preview: buildPreview(source.bodyText || source.bodyHtml || source.raw),
-    attachmentCount: attachmentCount ?? 0,
-  };
-  const retryConfig = getIntegrationQueueRetryConfig(env);
-  const maxAttemptWindowMs = retryConfig.retryWindowSeconds * 1000;
-  let queuedCount = 0;
-
-  for (const subscription of subscriptions) {
-    const dispatchId = crypto.randomUUID();
-    const idempotencyKey = await hashForRateLimitKey(
-      `${subscription.integrationId}:${source.emailId}:${subscription.eventType}`
-    );
-
-    try {
-      await insertIntegrationDispatch({
-        db,
-        values: {
-          id: dispatchId,
-          organizationId,
-          integrationId: subscription.integrationId,
-          subscriptionId: subscription.subscriptionId,
-          provider: subscription.provider,
-          eventType: subscription.eventType,
-          sourceEmailId: source.emailId,
-          payloadJson: JSON.stringify(payload),
-          idempotencyKey,
-          status: "pending",
-          attemptCount: 0,
-          maxAttemptWindowMs,
-          nextAttemptAt: new Date(),
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      });
-    } catch (error) {
-      if (isUniqueConstraintError(error)) {
-        continue;
-      }
-      throw error;
-    }
-
-    try {
-      await enqueueDispatchById({
-        env,
-        dispatchId,
-      });
-      queuedCount += 1;
-    } catch (error) {
-      await markDispatchFailed({
-        db,
-        id: dispatchId,
-        status: "failed_permanent",
-        lastError:
-          error instanceof Error
-            ? error.message
-            : "INTEGRATION_DISPATCH_QUEUE is not configured",
-        lastErrorCode: "queue_enqueue_failed",
-      });
-    }
-  }
-
-  return { queuedCount };
-};
-
-const processDispatchQueueMessage = async ({
-  message,
-  env,
-}: {
-  message: Message<IntegrationDispatchQueueMessage>;
-  env: CloudflareBindings;
-}) => {
-  const payload = parseQueueMessage(message.body);
-  if (!payload) {
-    message.ack();
-    return;
-  }
-
-  const db = getDb(env);
-  const dispatch = await findDispatchById({
-    db,
-    id: payload.dispatchId,
-  });
-  if (!dispatch) {
-    message.ack();
-    return;
-  }
-
-  if (TERMINAL_STATUSES.has(dispatch.status as IntegrationDispatchStatus)) {
-    message.ack();
-    return;
-  }
-
-  const integration = await findIntegrationByIdAndOrganization({
-    db,
-    id: dispatch.integrationId,
-    organizationId: dispatch.organizationId,
-  });
-  if (!integration) {
-    await markDispatchFailed({
-      db,
-      id: dispatch.id,
-      status: "failed_permanent",
-      lastError: "Integration not found",
-      lastErrorCode: "integration_not_found",
-    });
-    message.ack();
-    return;
-  }
-
-  const secret = await findActiveIntegrationSecret({
-    db,
-    integrationId: integration.id,
-    version: Number(integration.activeSecretVersion),
-  });
-  if (!secret) {
-    await markDispatchFailed({
-      db,
-      id: dispatch.id,
-      status: "failed_permanent",
-      lastError: "Integration secret not found",
-      lastErrorCode: "integration_secret_not_found",
-    });
-    message.ack();
-    return;
-  }
-
-  const encryptionKey = getIntegrationSecretEncryptionKey(env);
-  if (!encryptionKey) {
-    await markDispatchFailed({
-      db,
-      id: dispatch.id,
-      status: "failed_permanent",
-      lastError: "INTEGRATION_SECRET_ENCRYPTION_KEY is not configured",
-      lastErrorCode: "integration_secret_encryption_key_missing",
-    });
-    message.ack();
-    return;
-  }
-
-  const now = new Date();
-  if (
-    hasExceededRetryWindow({
-      createdAt: dispatch.createdAt,
-      maxAttemptWindowMs: dispatch.maxAttemptWindowMs,
-      now,
-    })
-  ) {
-    await markDispatchFailed({
-      db,
-      id: dispatch.id,
-      status: "failed_permanent",
-      lastError: "Retry window exceeded",
-      lastErrorCode: "retry_window_exceeded",
-    });
-    message.ack();
-    return;
-  }
-
-  const attemptCount = Math.max(1, Number(dispatch.attemptCount ?? 0) + 1);
-  const startedAt = new Date();
-  const dailyDispatchWindowStart = new Date(
-    startedAt.getTime() - INTEGRATION_DAILY_DISPATCH_WINDOW_MS
-  );
-  const deliveryAttemptId = crypto.randomUUID();
-  const reservedDeliveryAttempt =
-    await reserveDeliveryAttemptIfUnderOrganizationDailyLimit({
-      db,
-      values: {
-        id: deliveryAttemptId,
-        dispatchId: dispatch.id,
-        organizationId: dispatch.organizationId,
-        integrationId: dispatch.integrationId,
-        attemptNumber: attemptCount,
-        outcome: "processing",
-        startedAt,
-      },
-      startedAfter: dailyDispatchWindowStart,
-      maxAttempts: getMaxIntegrationDispatchesPerOrganizationPerDay(env),
-    });
-
-  if (!reservedDeliveryAttempt) {
-    const oldestAttempt =
-      await findOldestDeliveryAttemptStartedAtByOrganizationSince({
-        db,
-        organizationId: dispatch.organizationId,
-        startedAfter: dailyDispatchWindowStart,
-      });
-    const delaySeconds = buildDailyDispatchLimitDelaySeconds({
-      now: startedAt,
-      oldestStartedAt: oldestAttempt?.startedAt,
-    });
-    await markDispatchRetryScheduled({
-      db,
-      id: dispatch.id,
-      nextAttemptAt: new Date(startedAt.getTime() + delaySeconds * 1000),
-      lastError: "Organization reached the daily integration dispatch limit",
-      lastErrorCode: "organization_daily_dispatch_limit_reached",
-    });
-    message.retry({ delaySeconds });
-    return;
-  }
-
-  const claimed = await markDispatchProcessing({
-    db,
-    id: dispatch.id,
-    attemptCount,
-    queueMessageId: message.id,
-  });
-  if (!claimed) {
-    await deleteDeliveryAttemptById({
-      db,
-      id: deliveryAttemptId,
-    });
-    message.ack();
-    return;
-  }
-  const adapter = getIntegrationAdapter(
-    integration.provider as IntegrationProvider
-  );
-
-  try {
-    const publicConfig = (() => {
-      try {
-        return JSON.parse(integration.publicConfigJson);
-      } catch (error) {
-        throw new IntegrationDispatchPreparationError(
-          "Stored integration public config is invalid",
-          "integration_public_config_invalid",
-          error
-        );
-      }
-    })();
-    const secretConfig = await (async () => {
-      try {
-        return JSON.parse(
-          await decryptSecret({
-            encrypted: secret.encryptedConfigJson,
-            encodedKey: encryptionKey,
-          })
-        );
-      } catch (error) {
-        throw new IntegrationDispatchPreparationError(
-          "Stored integration secret config is invalid",
-          "integration_secret_config_invalid",
-          error
-        );
-      }
-    })();
-    const dispatchPayload = (() => {
-      try {
-        return parseDispatchPayload(dispatch.payloadJson);
-      } catch (error) {
-        throw new IntegrationDispatchPreparationError(
-          "Stored integration dispatch payload is invalid",
-          "integration_dispatch_payload_invalid",
-          error
-        );
-      }
-    })();
-
-    await adapter.deliver({
-      env,
-      payload: dispatchPayload,
-      publicConfig,
-      secretConfig,
-    });
-
-    await completeDeliveryAttempt({
-      db,
-      id: deliveryAttemptId,
-      outcome: "sent",
-      completedAt: new Date(),
-    });
-    await markDispatchSent({
-      db,
-      id: dispatch.id,
-    });
-    message.ack();
-  } catch (error) {
-    const failure = classifyIntegrationDispatchFailure({ adapter, error });
-
-    await completeDeliveryAttempt({
-      db,
-      id: deliveryAttemptId,
-      outcome: "failed",
-      error: failure.message,
-      errorCode: failure.code,
-      errorStatus: failure.status,
-      errorRetryAfterSeconds: failure.retryAfterSeconds,
-      completedAt: new Date(),
-    });
-
-    const exceededWindow = hasExceededRetryWindow({
-      createdAt: dispatch.createdAt,
-      maxAttemptWindowMs: dispatch.maxAttemptWindowMs,
-      now: new Date(),
-    });
-    if (!failure.retryable || exceededWindow) {
-      await markDispatchFailed({
-        db,
-        id: dispatch.id,
-        status: "failed_permanent",
-        lastError: failure.message,
-        lastErrorCode: failure.code,
-        lastErrorStatus: failure.status,
-        lastErrorRetryAfterSeconds: failure.retryAfterSeconds,
-      });
-      message.ack();
-      return;
-    }
-
-    const delaySeconds = buildRetryDelaySeconds(attemptCount, env);
-    await markDispatchRetryScheduled({
-      db,
-      id: dispatch.id,
-      nextAttemptAt: new Date(Date.now() + delaySeconds * 1000),
-      lastError: failure.message,
-      lastErrorCode: failure.code,
-      lastErrorStatus: failure.status,
-      lastErrorRetryAfterSeconds: failure.retryAfterSeconds,
-    });
-    message.retry({ delaySeconds });
-  }
-};
-
-export const handleIntegrationDispatchQueueBatch = async ({
-  batch,
-  env,
-}: {
-  batch: MessageBatch;
-  env: CloudflareBindings;
-}) => {
-  for (const message of batch.messages as readonly Message<IntegrationDispatchQueueMessage>[]) {
-    try {
-      await processDispatchQueueMessage({
-        message,
-        env,
-      });
-    } catch {
-      message.retry({ delaySeconds: 60 });
-    }
-  }
 };

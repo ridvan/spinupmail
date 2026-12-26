@@ -1,0 +1,1 @@
+ALTER TABLE `integration_dispatches` ADD `window_started_at` integer;

@@ -29,6 +29,9 @@ const hasNestedErrorMessage = (error: unknown, pattern: RegExp) =>
     return messages.some(message => pattern.test(message));
   })();
 
+export const isUniqueConstraintError = (error: unknown) =>
+  hasNestedErrorMessage(error, /unique constraint failed/i);
+
 export const isAddressConflictError = (error: unknown) =>
   hasNestedErrorMessage(
     error,

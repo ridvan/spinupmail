@@ -235,8 +235,10 @@ export const getIntegrationQueueRetryConfig = (
     parsePositiveInteger(env?.INTEGRATION_QUEUE_MAX_DELAY_SECONDS?.trim()) ??
     INTEGRATION_QUEUE_MAX_DELAY_SECONDS_DEFAULT;
   const jitterSeconds =
-    parsePositiveInteger(env?.INTEGRATION_QUEUE_JITTER_SECONDS?.trim()) ??
-    INTEGRATION_QUEUE_JITTER_SECONDS_DEFAULT;
+    env?.INTEGRATION_QUEUE_JITTER_SECONDS?.trim() === "0"
+      ? 0
+      : (parsePositiveInteger(env?.INTEGRATION_QUEUE_JITTER_SECONDS?.trim()) ??
+        INTEGRATION_QUEUE_JITTER_SECONDS_DEFAULT);
 
   return {
     retryWindowSeconds,

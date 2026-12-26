@@ -18,9 +18,9 @@ import { createE2EAuthTestRouter } from "@/modules/e2e-auth/router";
 import { createExtensionRouter } from "@/modules/extension/router";
 import { InboundAbuseCounterDurableObject } from "@/modules/inbound-email/abuse-counter";
 import { FixedWindowRateLimiterDurableObject } from "@/shared/rate-limiter";
-import { pruneOperationalEvents } from "@/modules/admin/operational-events";
+import { runScheduledMaintenance } from "@/modules/maintenance/service";
 import { handleIncomingEmail } from "@/modules/inbound-email/handler";
-import { handleIntegrationDispatchQueueBatch } from "@/modules/integrations/queue";
+import { handleIntegrationDispatchQueueBatch } from "@/modules/integrations/dispatch";
 
 type AppFactoryOptions = {
   createAuthFactory?: typeof createAuth;
@@ -100,13 +100,7 @@ export const createWorkerHandler = (options: WorkerHandlerOptions = {}) => {
       env: CloudflareBindings,
       ctx: ExecutionContext
     ) => {
-      ctx.waitUntil(
-        pruneOperationalEvents(env).catch(error => {
-          console.error("[admin] Failed to prune operational events", {
-            error,
-          });
-        })
-      );
+      ctx.waitUntil(runScheduledMaintenance(env));
     },
   };
 };

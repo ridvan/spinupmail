@@ -153,6 +153,9 @@ export const integrationDispatches = sqliteTable(
     status: text("status").notNull(),
     attemptCount: integer("attempt_count").default(0).notNull(),
     maxAttemptWindowMs: integer("max_attempt_window_ms").notNull(),
+    // When the retry window began; null means at creation. Replays restart it and
+    // waiting for the daily quota does not use it up.
+    windowStartedAt: integer("window_started_at", { mode: "timestamp_ms" }),
     nextAttemptAt: integer("next_attempt_at", { mode: "timestamp_ms" }),
     processingStartedAt: integer("processing_started_at", {
       mode: "timestamp_ms",

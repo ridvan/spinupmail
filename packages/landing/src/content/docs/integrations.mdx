@@ -68,6 +68,12 @@ configured subscriptions directly.
 Integration dispatch is asynchronous. Events are queued and processed by the
 Worker queue consumer, with retry and backoff controls.
 
+A failed delivery is retried with backoff until
+`INTEGRATION_QUEUE_RETRY_WINDOW_SECONDS` has passed, waiting longer when the
+provider asks for it. Waiting for the daily dispatch limit does not use up that
+window. A delivery that stops without a result is marked failed by the hourly
+scheduled Worker and can be replayed.
+
 Relevant controls:
 
 - `MAX_INTEGRATIONS_PER_ORGANIZATION`

@@ -25,6 +25,12 @@ Versioning for tagged releases.
   search index. The migration also removes entries left behind earlier.
 - Admin events about mail that was not stored, such as full inboxes, are
   recorded again.
+- Integration deliveries retry for the whole `INTEGRATION_QUEUE_RETRY_WINDOW_SECONDS`
+  and wait as long as the provider asks. They previously stopped after three
+  tries and stayed "retry scheduled".
+- Integration dispatches that stall are marked failed within about an hour, so
+  they can be replayed, and replaying an old dispatch starts a new retry window.
+- `INTEGRATION_QUEUE_JITTER_SECONDS = "0"` turns jitter off.
 - The create address form keeps a username typed while the page is loading.
 
 ## [0.3.0](https://github.com/ridvan/spinupmail/releases/tag/v0.3.0) - 2026-04-25

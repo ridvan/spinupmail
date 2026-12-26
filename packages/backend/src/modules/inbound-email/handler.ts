@@ -2,7 +2,7 @@ import type {
   ExecutionContext,
   ForwardableEmailMessage,
 } from "@cloudflare/workers-types";
-import { dispatchEmailReceivedEvent } from "@/modules/integrations/service";
+import { dispatchEmailReceivedEvent } from "@/modules/integrations/dispatch";
 import { getDb } from "@/platform/db/client";
 import {
   getMaxReceivedEmailsPerAddress,

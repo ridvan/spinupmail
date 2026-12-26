@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import {
   addressIntegrationSubscriptions,
   emailAddresses,
@@ -37,6 +37,7 @@ const integrationDispatchSelect = {
   status: integrationDispatches.status,
   attemptCount: integrationDispatches.attemptCount,
   maxAttemptWindowMs: integrationDispatches.maxAttemptWindowMs,
+  windowStartedAt: integrationDispatches.windowStartedAt,
   nextAttemptAt: integrationDispatches.nextAttemptAt,
   processingStartedAt: integrationDispatches.processingStartedAt,
   deliveredAt: integrationDispatches.deliveredAt,
@@ -570,111 +571,279 @@ export const findDispatchByIdIntegrationAndOrganization = ({
     )
     .get();
 
-export const markDispatchProcessing = ({
+const CLAIMABLE_STATUSES_SQL = `('pending', 'retry_scheduled')`;
+
+/**
+ * Takes a dispatch for one delivery attempt. Claiming it, checking the daily
+ * quota and logging the attempt happen in one transaction, so a crash cannot
+ * leave an attempt behind that blocks the next one.
+ */
+export const claimDispatch = async ({
   db,
-  id,
-  attemptCount,
+  dispatchId,
+  attemptId,
   queueMessageId,
+  startedAt,
+  quotaWindowStart,
+  maxAttemptsInQuotaWindow,
 }: {
   db: AppDb;
-  id: string;
-  attemptCount: number;
+  dispatchId: string;
+  attemptId: string;
   queueMessageId: string;
-}) =>
-  db
-    .update(integrationDispatches)
-    .set({
-      status: "processing",
-      attemptCount,
-      processingStartedAt: new Date(),
-      queueMessageId,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(integrationDispatches.id, id),
-        or(
-          eq(integrationDispatches.status, "pending"),
-          eq(integrationDispatches.status, "retry_scheduled")
-        )
+  startedAt: Date;
+  quotaWindowStart: Date;
+  maxAttemptsInQuotaWindow: number;
+}): Promise<
+  | { status: "claimed"; attemptCount: number }
+  | { status: "quota_reached" }
+  | { status: "unavailable" }
+> => {
+  const [, , result] = await db.$client.batch([
+    db.$client
+      .prepare(
+        `
+          INSERT INTO integration_delivery_attempts (
+            id,
+            dispatch_id,
+            organization_id,
+            integration_id,
+            attempt_number,
+            outcome,
+            started_at
+          )
+          SELECT ?1, id, organization_id, integration_id, attempt_count + 1, 'processing', ?2
+          FROM integration_dispatches AS dispatch
+          WHERE id = ?3
+            AND status IN ${CLAIMABLE_STATUSES_SQL}
+            AND (
+              SELECT count(*)
+              FROM integration_delivery_attempts AS attempts
+              WHERE attempts.organization_id = dispatch.organization_id
+                AND attempts.started_at >= ?4
+            ) < ?5
+        `
       )
-    )
-    .run()
-    .then(result => Number(result.meta.changes ?? 0) > 0);
+      .bind(
+        attemptId,
+        startedAt.getTime(),
+        dispatchId,
+        quotaWindowStart.getTime(),
+        maxAttemptsInQuotaWindow
+      ),
+    db.$client
+      .prepare(
+        `
+          UPDATE integration_dispatches
+          SET
+            status = 'processing',
+            attempt_count = attempt_count + 1,
+            processing_started_at = ?1,
+            queue_message_id = ?2,
+            updated_at = ?1
+          WHERE id = ?3
+            AND EXISTS (
+              SELECT 1 FROM integration_delivery_attempts WHERE id = ?4
+            )
+        `
+      )
+      .bind(startedAt.getTime(), queueMessageId, dispatchId, attemptId),
+    db.$client
+      .prepare(
+        `
+          SELECT
+            attempt_count AS attemptCount,
+            status IN ${CLAIMABLE_STATUSES_SQL} AS isClaimable,
+            EXISTS (
+              SELECT 1 FROM integration_delivery_attempts WHERE id = ?1
+            ) AS isClaimed
+          FROM integration_dispatches
+          WHERE id = ?2
+        `
+      )
+      .bind(attemptId, dispatchId),
+  ]);
+  const row = result?.results[0] as
+    | { attemptCount: number; isClaimable: number; isClaimed: number }
+    | undefined;
 
-export const markDispatchSent = ({ db, id }: { db: AppDb; id: string }) =>
-  db
-    .update(integrationDispatches)
-    .set({
-      status: "sent",
-      deliveredAt: new Date(),
-      nextAttemptAt: null,
-      lastError: null,
-      lastErrorCode: null,
-      lastErrorStatus: null,
-      lastErrorRetryAfterSeconds: null,
-      updatedAt: new Date(),
-    })
-    .where(eq(integrationDispatches.id, id))
-    .run();
+  if (row?.isClaimed) {
+    return { status: "claimed", attemptCount: row.attemptCount };
+  }
+  return { status: row?.isClaimable ? "quota_reached" : "unavailable" };
+};
 
-export const markDispatchRetryScheduled = ({
+export type DispatchFailure = {
+  code: string;
+  message: string;
+  status: number | null;
+  retryAfterSeconds: number | null;
+};
+
+const toDispatchFailureColumns = (failure: DispatchFailure) => ({
+  lastError: failure.message,
+  lastErrorCode: failure.code,
+  lastErrorStatus: failure.status,
+  lastErrorRetryAfterSeconds: failure.retryAfterSeconds,
+});
+
+/** Records how a claimed delivery attempt ended. */
+export const finishDispatchAttempt = ({
+  db,
+  dispatchId,
+  attemptId,
+  result,
+}: {
+  db: AppDb;
+  dispatchId: string;
+  attemptId: string;
+  result:
+    | { status: "sent" }
+    | { status: "failed_permanent"; failure: DispatchFailure }
+    | {
+        status: "retry_scheduled";
+        failure: DispatchFailure;
+        nextAttemptAt: Date;
+      };
+}) => {
+  const now = new Date();
+  const failure = result.status === "sent" ? null : result.failure;
+
+  return db.batch([
+    db
+      .update(integrationDeliveryAttempts)
+      .set({
+        outcome: failure ? "failed" : "sent",
+        error: failure?.message ?? null,
+        errorCode: failure?.code ?? null,
+        errorStatus: failure?.status ?? null,
+        errorRetryAfterSeconds: failure?.retryAfterSeconds ?? null,
+        completedAt: now,
+      })
+      .where(eq(integrationDeliveryAttempts.id, attemptId)),
+    db
+      .update(integrationDispatches)
+      .set({
+        status: result.status,
+        nextAttemptAt:
+          result.status === "retry_scheduled" ? result.nextAttemptAt : null,
+        ...(failure
+          ? toDispatchFailureColumns(failure)
+          : {
+              deliveredAt: now,
+              lastError: null,
+              lastErrorCode: null,
+              lastErrorStatus: null,
+              lastErrorRetryAfterSeconds: null,
+            }),
+        updatedAt: now,
+      })
+      .where(eq(integrationDispatches.id, dispatchId)),
+  ]);
+};
+
+/** Postpones a dispatch until quota is free, without using its retry window. */
+export const postponeDispatchForQuota = ({
   db,
   id,
   nextAttemptAt,
-  lastError,
-  lastErrorCode,
-  lastErrorStatus,
-  lastErrorRetryAfterSeconds,
+  failure,
 }: {
   db: AppDb;
   id: string;
   nextAttemptAt: Date;
-  lastError: string;
-  lastErrorCode: string;
-  lastErrorStatus?: number | null;
-  lastErrorRetryAfterSeconds?: number | null;
+  failure: DispatchFailure;
 }) =>
   db
     .update(integrationDispatches)
     .set({
       status: "retry_scheduled",
       nextAttemptAt,
-      lastError,
-      lastErrorCode,
-      lastErrorStatus: lastErrorStatus ?? null,
-      lastErrorRetryAfterSeconds: lastErrorRetryAfterSeconds ?? null,
+      windowStartedAt: nextAttemptAt,
+      ...toDispatchFailureColumns(failure),
       updatedAt: new Date(),
     })
     .where(eq(integrationDispatches.id, id))
     .run();
 
+/**
+ * Fails dispatches whose queue message was lost, so they can be replayed. They
+ * would otherwise look in progress forever.
+ */
+export const failStalledDispatches = ({
+  db,
+  stalledBefore,
+  failure,
+}: {
+  db: AppDb;
+  stalledBefore: Date;
+  failure: DispatchFailure;
+}) => {
+  const now = new Date();
+  const stalledInProcessing = and(
+    eq(integrationDispatches.status, "processing"),
+    lt(integrationDispatches.processingStartedAt, stalledBefore)
+  );
+
+  return db.batch([
+    db
+      .update(integrationDeliveryAttempts)
+      .set({
+        outcome: "failed",
+        error: failure.message,
+        errorCode: failure.code,
+        completedAt: now,
+      })
+      .where(
+        and(
+          eq(integrationDeliveryAttempts.outcome, "processing"),
+          inArray(
+            integrationDeliveryAttempts.dispatchId,
+            db
+              .select({ id: integrationDispatches.id })
+              .from(integrationDispatches)
+              .where(stalledInProcessing)
+          )
+        )
+      ),
+    db
+      .update(integrationDispatches)
+      .set({
+        status: "failed_dlq",
+        nextAttemptAt: null,
+        ...toDispatchFailureColumns(failure),
+        updatedAt: now,
+      })
+      .where(
+        or(
+          stalledInProcessing,
+          and(
+            inArray(integrationDispatches.status, [
+              "pending",
+              "retry_scheduled",
+            ]),
+            lt(integrationDispatches.nextAttemptAt, stalledBefore)
+          )
+        )
+      ),
+  ]);
+};
+
 export const markDispatchFailed = ({
   db,
   id,
-  status,
-  lastError,
-  lastErrorCode,
-  lastErrorStatus,
-  lastErrorRetryAfterSeconds,
+  failure,
 }: {
   db: AppDb;
   id: string;
-  status: "failed_permanent" | "failed_dlq";
-  lastError: string;
-  lastErrorCode: string;
-  lastErrorStatus?: number | null;
-  lastErrorRetryAfterSeconds?: number | null;
+  failure: DispatchFailure;
 }) =>
   db
     .update(integrationDispatches)
     .set({
-      status,
+      status: "failed_permanent",
       nextAttemptAt: null,
-      lastError,
-      lastErrorCode,
-      lastErrorStatus: lastErrorStatus ?? null,
-      lastErrorRetryAfterSeconds: lastErrorRetryAfterSeconds ?? null,
+      ...toDispatchFailureColumns(failure),
       updatedAt: new Date(),
     })
     .where(eq(integrationDispatches.id, id))
@@ -692,6 +861,7 @@ export const markDispatchPendingForReplay = ({
     .set({
       status: "pending",
       nextAttemptAt: new Date(),
+      windowStartedAt: new Date(),
       processingStartedAt: null,
       deliveredAt: null,
       lastError: null,
@@ -744,119 +914,6 @@ export const restoreDispatchAfterReplayEnqueueFailure = ({
       updatedAt: new Date(),
     })
     .where(eq(integrationDispatches.id, id))
-    .run();
-
-export const insertDeliveryAttempt = ({
-  db,
-  values,
-}: {
-  db: AppDb;
-  values: typeof integrationDeliveryAttempts.$inferInsert;
-}) => db.insert(integrationDeliveryAttempts).values(values).run();
-
-export const reserveDeliveryAttemptIfUnderOrganizationDailyLimit = ({
-  db,
-  values,
-  startedAfter,
-  maxAttempts,
-}: {
-  db: AppDb;
-  values: typeof integrationDeliveryAttempts.$inferInsert;
-  startedAfter: Date;
-  maxAttempts: number;
-}) =>
-  db.$client
-    .prepare(
-      `
-      INSERT INTO integration_delivery_attempts (
-        id,
-        dispatch_id,
-        organization_id,
-        integration_id,
-        attempt_number,
-        outcome,
-        error,
-        error_code,
-        error_status,
-        error_retry_after_seconds,
-        started_at,
-        completed_at
-      )
-      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-      WHERE (
-        SELECT count(*)
-        FROM integration_delivery_attempts
-        WHERE organization_id = ?
-          AND started_at >= ?
-      ) < ?
-    `
-    )
-    .bind(
-      values.id,
-      values.dispatchId,
-      values.organizationId,
-      values.integrationId,
-      values.attemptNumber,
-      values.outcome,
-      values.error ?? null,
-      values.errorCode ?? null,
-      values.errorStatus ?? null,
-      values.errorRetryAfterSeconds ?? null,
-      values.startedAt instanceof Date
-        ? values.startedAt.getTime()
-        : values.startedAt,
-      values.completedAt instanceof Date
-        ? values.completedAt.getTime()
-        : (values.completedAt ?? null),
-      values.organizationId,
-      startedAfter.getTime(),
-      maxAttempts
-    )
-    .run()
-    .then(result => Number(result.meta.changes ?? 0) > 0);
-
-export const completeDeliveryAttempt = ({
-  db,
-  id,
-  outcome,
-  error,
-  errorCode,
-  errorStatus,
-  errorRetryAfterSeconds,
-  completedAt,
-}: {
-  db: AppDb;
-  id: string;
-  outcome: string;
-  error?: string | null;
-  errorCode?: string | null;
-  errorStatus?: number | null;
-  errorRetryAfterSeconds?: number | null;
-  completedAt: Date;
-}) =>
-  db
-    .update(integrationDeliveryAttempts)
-    .set({
-      outcome,
-      error: error ?? null,
-      errorCode: errorCode ?? null,
-      errorStatus: errorStatus ?? null,
-      errorRetryAfterSeconds: errorRetryAfterSeconds ?? null,
-      completedAt,
-    })
-    .where(eq(integrationDeliveryAttempts.id, id))
-    .run();
-
-export const deleteDeliveryAttemptById = ({
-  db,
-  id,
-}: {
-  db: AppDb;
-  id: string;
-}) =>
-  db
-    .delete(integrationDeliveryAttempts)
-    .where(eq(integrationDeliveryAttempts.id, id))
     .run();
 
 export const findOldestDeliveryAttemptStartedAtByOrganizationSince = ({
