@@ -21,32 +21,32 @@
     "test:integration:workers": "pnpm exec vitest run --config vitest.workers.config.ts"
   },
   "dependencies": {
-    "@better-auth/api-key": "1.7.4",
-    "@cloudflare/workers-types": "5.20260911.1",
-    "@hono/zod-validator": "^0.9.1",
-    "better-auth": "1.7.4",
+    "@better-auth/api-key": "1.7.32",
+    "@cloudflare/workers-types": "5.20261223.1",
+    "@hono/zod-validator": "^0.9.2",
+    "better-auth": "1.7.32",
     "css-tree": "^3.2.1",
-    "dom-serializer": "^3.1.1",
+    "dom-serializer": "^3.2.0",
     "drizzle-orm": "^0.45.2",
-    "hono": "4.13.7",
+    "hono": "5.0.5",
     "htmlparser2": "^12.0.0",
-    "postal-mime": "^3.0.0",
-    "resend": "^6.27.0",
-    "sanitize-html": "^2.17.7",
-    "zod": "^4.6.2"
+    "postal-mime": "^4.3.0",
+    "resend": "^6.51.2",
+    "sanitize-html": "^2.19.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "^0.22.0",
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@spinupmail/contracts": "workspace:*",
     "@types/css-tree": "^3.2.0",
-    "@types/node": "^26.5.1",
-    "@types/sanitize-html": "^2.16.1",
-    "@typescript/native": "npm:typescript@^7.0.2",
-    "@vitest/coverage-v8": "4.1.11",
-    "drizzle-kit": "^0.31.10",
-    "fast-check": "^4.10.0",
+    "@types/node": "^26.6.12",
+    "@types/sanitize-html": "^2.16.2",
+    "@typescript/native": "npm:typescript@^7.1.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "drizzle-kit": "^0.31.11",
+    "fast-check": "^5.0.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "^4.1.11",
-    "wrangler": "^4.131.0"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

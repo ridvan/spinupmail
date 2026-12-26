@@ -14,8 +14,6 @@ import {
   UserMultiple02Icon,
 } from "@hugeicons/core-free-icons";
 import { useNavigate } from "@tanstack/react-router";
-import { docsNavGroups } from "./content/docs-nav";
-import { searchDocs } from "./content/docs-search-index";
 import {
   Command,
   CommandDialog,
@@ -26,6 +24,8 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { CloudflareCloudIcon } from "@/components/icons/cloudflare-cloud-icon";
+import { docsNavGroups } from "./content/docs-nav";
+import { searchDocs } from "./content/docs-search-index";
 
 type DocsSearchDialogProps = {
   open: boolean;

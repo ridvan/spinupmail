@@ -2,12 +2,12 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon } from "@hugeicons/core-free-icons";
+import { Button } from "@/components/ui/button";
 import { getAdjacentDocPages } from "./content/docs-content";
 import { expandApiEndpointReferencesInMarkdown } from "./content/api-reference-markdown";
 import { docsMdxComponents } from "./docs-mdx-components";
 import type { ComponentType } from "react";
 import type { DocPage } from "./content/docs-content";
-import { Button } from "@/components/ui/button";
 
 export function DocsContentRenderer({ page }: { page: DocPage }) {
   const adjacent = getAdjacentDocPages(page.slug);

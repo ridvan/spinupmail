@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Menu01Icon } from "@hugeicons/core-free-icons";
-import type { DocHeading } from "./content/docs-content";
 import { cn } from "@/lib/utils";
+import type { DocHeading } from "./content/docs-content";
 
 const ACTIVE_TOP_OFFSET = 120;
 

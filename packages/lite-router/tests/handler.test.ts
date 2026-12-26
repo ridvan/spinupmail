@@ -379,7 +379,7 @@ describe("lite email handler", () => {
   it("cleans metadata and attachment filenames", async () => {
     const message = buildMessage({
       raw: rawEmail({
-        subject: "Subject\u0007 with\ncontrols",
+        subject: "Subject\u0007 with\r\n controls",
         attachment: true,
       }),
     });

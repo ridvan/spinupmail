@@ -9,6 +9,7 @@ node_modules
 dist
 build
 .wrangler
+.cloudflare
 
 packages/backend/drizzle
 .agents/skills
