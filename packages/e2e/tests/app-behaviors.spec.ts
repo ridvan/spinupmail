@@ -198,6 +198,76 @@ test.describe("spinupmail app behaviors", () => {
     ).toBeVisible({ timeout: 30_000 });
   });
 
+  test("edits an address's limits and TTL", async ({ authSeed, page }) => {
+    const session = await signInWithOrganization(authSeed, {
+      email: uniqueEmail("edit-address"),
+      name: "Edit Address User",
+      organizationName: "Edit Address Org",
+    });
+    const address = await authSeed.createAddress({
+      organizationId: session.organizationId!,
+      userId: session.userId,
+    });
+
+    await page.goto(`/addresses/edit/${address.id}`);
+    const sheet = page.getByRole("dialog", { name: "Edit Address" });
+    await sheet.getByLabel("TTL (minutes)").fill("90");
+    await sheet
+      .locator('label[for="edit-address-max-received-action-drop-new"]')
+      .click();
+    await sheet.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("Address updated.")).toBeVisible();
+
+    await page.goto(`/addresses/edit/${address.id}`);
+    await expect(sheet.getByLabel("TTL (minutes)")).toHaveValue(/^(89|90)$/);
+    await expect(sheet.getByRole("radio", { name: "Drop new" })).toBeChecked();
+  });
+
+  test("never requests remote content an email tries to sneak in", async ({
+    authSeed,
+    page,
+  }) => {
+    const session = await signInWithOrganization(authSeed, {
+      email: uniqueEmail("remote-content"),
+      name: "Remote Content User",
+      organizationName: "Remote Content Org",
+    });
+    const address = await authSeed.createAddress({
+      organizationId: session.organizationId!,
+      userId: session.userId,
+    });
+    const email = await authSeed.createInboxEmail({
+      organizationId: session.organizationId!,
+      addressId: address.id,
+      subject: "Tracked",
+      bodyHtml: [
+        "<p>Tracked email</p>",
+        '<img src="//tracker.test/src">',
+        '<img src="HTTPS://tracker.test/upper">',
+        '<img src="/\\tracker.test/backslash">',
+        '<img srcset="//tracker.test/srcset 1x">',
+        `<p style="background:image-set('https://tracker.test/image-set' 1x)">a</p>`,
+        `<p style="background:u\\72l('https://tracker.test/escaped')">b</p>`,
+        "<style>p{background:url(//tracker.test/style)}</style>",
+      ].join(""),
+    });
+    const requests: string[] = [];
+    page.on("request", request => {
+      if (request.url().includes("tracker.test")) requests.push(request.url());
+    });
+
+    await page.goto(`/inbox/${address.id}/${email.id}`);
+    await expect(page.getByText("Tracked email")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Load remote content" })
+    ).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(requests).toEqual([]);
+
+    await page.getByRole("button", { name: "Load remote content" }).click();
+    await expect.poll(() => requests.length).toBeGreaterThan(0);
+  });
+
   test("creates an address with a single configured domain", async ({
     authSeed,
     page,

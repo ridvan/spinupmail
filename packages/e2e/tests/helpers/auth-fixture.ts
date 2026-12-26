@@ -29,6 +29,7 @@ type CredentialSeedOptions = {
 type SessionSeedOptions = {
   email?: string;
   name?: string;
+  platformRole?: "user" | "admin";
   organization?: SeedOrganizationOptions;
 };
 

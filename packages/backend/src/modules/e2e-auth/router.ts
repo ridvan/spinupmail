@@ -26,6 +26,7 @@ const credentialsSchema = z.object({
 const sessionSchema = z.object({
   email: z.string().email().optional(),
   name: z.string().trim().min(1).optional(),
+  platformRole: z.enum(["user", "admin"]).optional(),
   organization: organizationSchema,
 });
 
@@ -199,6 +200,11 @@ export const createE2EAuthTestRouter = () => {
           ...(payload.name ? { name: payload.name.trim() } : {}),
         })
       );
+      if (payload.platformRole) {
+        await ctx.internalAdapter.updateUser(user.id, {
+          role: payload.platformRole,
+        });
+      }
 
       const organization = await createOrganizationForUser(
         test,
