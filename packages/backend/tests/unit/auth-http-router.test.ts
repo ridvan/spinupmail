@@ -25,14 +25,14 @@ const buildApp = ({
   api,
 }: {
   handler?: TestAuthHandler;
-  api?: Partial<TestAuthApi>;
+  api?: Partial<Record<keyof TestAuthApi, unknown>>;
 } = {}) => {
   const app = new Hono<AppHonoEnv>();
 
   app.use("*", async (c, next) => {
     c.set("auth", {
       handler: handler ?? (async () => new Response(null, { status: 404 })),
-      api: (api ?? {}) as TestAuthApi,
+      api: (api ?? {}) as unknown as TestAuthApi,
     } as AppHonoEnv["Variables"]["auth"]);
     await next();
   });

@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { Hono } from "hono";
 import { resendVerificationEmail } from "@/modules/auth-http/service";
 import type { AppHonoEnv } from "@/app/types";
@@ -7,7 +8,9 @@ import { withFixedNow } from "../fixtures/time";
 type SendVerificationEmail =
   AppHonoEnv["Variables"]["auth"]["api"]["sendVerificationEmail"];
 
-const buildApp = (sendVerificationEmailMock: ReturnType<typeof vi.fn>) => {
+const buildApp = (
+  sendVerificationEmailMock: Mock<(args: unknown) => unknown>
+) => {
   const app = new Hono<AppHonoEnv>();
 
   app.use("*", async (c, next) => {

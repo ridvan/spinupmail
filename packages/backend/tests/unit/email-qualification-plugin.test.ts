@@ -59,10 +59,12 @@ const getHookHandler = () => {
   expect(
     hook?.matcher?.({
       path: "/sign-up/email",
-    })
+    } as never)
   ).toBe(true);
 
-  return hook?.handler;
+  return hook?.handler as
+    | ((context: ReturnType<typeof buildContext>) => Promise<unknown>)
+    | undefined;
 };
 
 const buildContext = ({
@@ -228,7 +230,18 @@ describe("email qualification plugin", () => {
 
   it("normalizes email during database updates", async () => {
     const plugin = createEmailQualificationPlugin({} as never);
-    const updateBefore = plugin.init().options.databaseHooks.user.update.before;
+    const init = plugin.init as unknown as () => {
+      options: {
+        databaseHooks: {
+          user: {
+            update: {
+              before: (user: unknown, context: never) => Promise<unknown>;
+            };
+          };
+        };
+      };
+    };
+    const updateBefore = init().options.databaseHooks.user.update.before;
 
     const result = await updateBefore(
       {

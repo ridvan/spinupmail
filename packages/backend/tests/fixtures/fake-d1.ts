@@ -7,9 +7,9 @@ const INSERT_EXTENSION_AUTH_HANDOFF_SQL =
   "INSERT INTO extension_auth_handoffs (code, envelope, expires_at)";
 const DELETE_EXTENSION_AUTH_HANDOFF_SQL = "DELETE FROM extension_auth_handoffs";
 
-const assertDeleteExtensionAuthHandoffArgs = (
+function assertDeleteExtensionAuthHandoffArgs(
   args: unknown[]
-): asserts args is [string, number] => {
+): asserts args is [string, number] {
   if (
     args.length !== 2 ||
     typeof args[0] !== "string" ||
@@ -19,11 +19,11 @@ const assertDeleteExtensionAuthHandoffArgs = (
       `Invalid D1 bind args for extension auth handoff delete/select: ${JSON.stringify(args)}`
     );
   }
-};
+}
 
-const assertInsertExtensionAuthHandoffArgs = (
+function assertInsertExtensionAuthHandoffArgs(
   args: unknown[]
-): asserts args is [string, string, number] => {
+): asserts args is [string, string, number] {
   if (
     args.length !== 3 ||
     typeof args[0] !== "string" ||
@@ -34,7 +34,7 @@ const assertInsertExtensionAuthHandoffArgs = (
       `Invalid D1 bind args for extension auth handoff insert: ${JSON.stringify(args)}`
     );
   }
-};
+}
 
 export class FakeD1Database {
   private readonly extensionAuthHandoffs = new Map<

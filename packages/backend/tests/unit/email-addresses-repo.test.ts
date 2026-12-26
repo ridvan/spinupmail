@@ -1,4 +1,4 @@
-import { SQLiteDialect } from "drizzle-orm/sqlite-core";
+import { SQLiteAsyncDialect } from "drizzle-orm/sqlite-core";
 import {
   countAddressesByOrganization,
   insertAddress,
@@ -6,7 +6,7 @@ import {
   listRecentAddressActivityPage,
 } from "@/modules/email-addresses/repo";
 
-const dialect = new SQLiteDialect();
+const dialect = new SQLiteAsyncDialect();
 
 const renderSql = (fragment: unknown) =>
   dialect.sqlToQuery(fragment as Parameters<typeof dialect.sqlToQuery>[0]);

@@ -406,11 +406,11 @@ describe("inbound abuse policy", () => {
     });
 
     expect(
-      Date.parse((secondBlock as { expiresAt: string }).expiresAt) -
+      Date.parse((secondBlock as unknown as { expiresAt: string }).expiresAt) -
         Date.parse("2026-03-22T11:00:01.000Z")
     ).toBe(2 * 60 * 60 * 1000);
     expect(
-      Date.parse((firstBlock as { expiresAt: string }).expiresAt) -
+      Date.parse((firstBlock as unknown as { expiresAt: string }).expiresAt) -
         Date.parse("2026-03-22T10:00:00.000Z")
     ).toBe(60 * 60 * 1000);
   });

@@ -4,12 +4,12 @@ import { createExtensionRouter } from "@/modules/extension/router";
 
 type TestAuthApi = AppHonoEnv["Variables"]["auth"]["api"];
 
-const buildApp = (api: Partial<TestAuthApi>) => {
+const buildApp = (api: Partial<Record<keyof TestAuthApi, unknown>>) => {
   const app = new Hono<AppHonoEnv>();
 
   app.use("*", async (c, next) => {
     c.set("auth", {
-      api: api as TestAuthApi,
+      api: api as unknown as TestAuthApi,
     } as AppHonoEnv["Variables"]["auth"]);
     await next();
   });

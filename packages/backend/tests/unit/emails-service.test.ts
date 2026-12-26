@@ -5,6 +5,7 @@ import {
   getEmailRaw,
   listEmails,
 } from "@/modules/emails/service";
+import { expectStatus } from "../fixtures/expect-status";
 
 const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
@@ -73,7 +74,7 @@ describe("emails service", () => {
       queryPayload: {},
     });
 
-    expect(result.status).toBe(400);
+    expectStatus(result, 400);
     expect(result.body).toEqual({ error: "address or addressId is required" });
   });
 
@@ -122,7 +123,7 @@ describe("emails service", () => {
       queryPayload: { addressId: "address-1" },
     });
 
-    expect(result.status).toBe(200);
+    expectStatus(result, 200);
     expect(result.body.items[0]).toMatchObject({
       from: "john@example.com",
       sender: "John Smith <john@example.com>",
@@ -164,7 +165,7 @@ describe("emails service", () => {
     });
 
     expect(mocks.findAttachmentCountsForEmails).not.toHaveBeenCalled();
-    expect(result.status).toBe(200);
+    expectStatus(result, 200);
     expect(result.body.items[0]?.attachmentCount).toBe(0);
   });
 
@@ -197,7 +198,7 @@ describe("emails service", () => {
       queryPayload: { addressId: "address-1" },
     });
 
-    expect(result.status).toBe(200);
+    expectStatus(result, 200);
     expect(result.body.items[0]).toMatchObject({
       sender: null,
       senderLabel: "noname@example.com",
@@ -283,7 +284,7 @@ describe("emails service", () => {
       offset: 0,
     });
     expect(mocks.listEmailsForAddress).not.toHaveBeenCalled();
-    expect(result.status).toBe(200);
+    expectStatus(result, 200);
     expect(result.body.items[0]).toMatchObject({
       id: "email-2",
       senderLabel: "Jane Smith",
@@ -318,7 +319,7 @@ describe("emails service", () => {
       limit: 20,
       offset: 0,
     });
-    expect(result.status).toBe(200);
+    expectStatus(result, 200);
   });
 
   it("rejects search requests that also pass after, before, or order", async () => {
@@ -586,7 +587,7 @@ describe("emails service", () => {
       queryPayload: {},
     });
 
-    expect(result.status).toBe(200);
+    expectStatus(result, 200);
     expect(result.body.attachments[0]?.inlinePath).toBe(
       "/api/emails/email-1/attachments/att-image?inline=1"
     );
@@ -637,7 +638,7 @@ describe("emails service", () => {
     expect(
       mocks.findEmailAttachmentsByEmailAndOrganization
     ).not.toHaveBeenCalled();
-    expect(result.status).toBe(200);
+    expectStatus(result, 200);
     expect(result.body.attachments).toEqual([]);
     expect(result.body.html).toContain('src="cid:image-1"');
   });

@@ -233,7 +233,7 @@ describe("extension auth service", () => {
       })
     ).rejects.toThrow("D1 write failed");
 
-    const authApi = auth.api as {
+    const authApi = auth.api as unknown as {
       createApiKey: ReturnType<typeof vi.fn>;
       deleteApiKey: ReturnType<typeof vi.fn>;
     };

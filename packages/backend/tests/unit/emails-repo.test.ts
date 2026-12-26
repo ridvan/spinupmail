@@ -1,4 +1,4 @@
-import { SQLiteDialect } from "drizzle-orm/sqlite-core";
+import { SQLiteAsyncDialect } from "drizzle-orm/sqlite-core";
 import {
   buildDeleteEmailSearchEntriesByAddressIdStatement,
   buildDeleteEmailByIdAndAddressStatement,
@@ -23,7 +23,7 @@ import {
   searchEmailsForAddress,
 } from "@/modules/emails/repo";
 
-const dialect = new SQLiteDialect();
+const dialect = new SQLiteAsyncDialect();
 
 const createPreparedStatement = (query: string) => {
   const statement = {
@@ -122,7 +122,7 @@ describe("emails repo", () => {
     const statement = buildDeleteEmailSearchEntryByEmailIdStatement(
       db,
       "email-1"
-    ) as { query: string; values: unknown[] };
+    ) as unknown as { query: string; values: unknown[] };
 
     expect(statement.query).toContain(
       "DELETE FROM emails_search WHERE email_id = ?"
@@ -142,7 +142,7 @@ describe("emails repo", () => {
     const statement = buildDeleteEmailSearchEntriesByAddressIdStatement(
       db,
       "address-1"
-    ) as { query: string; values: unknown[] };
+    ) as unknown as { query: string; values: unknown[] };
 
     expect(statement.query).toContain("DELETE FROM emails_search");
     expect(statement.query).toContain(
@@ -163,7 +163,7 @@ describe("emails repo", () => {
     const statement = buildDecrementAddressEmailCountStatement(
       db,
       "address-1"
-    ) as { query: string; values: unknown[] };
+    ) as unknown as { query: string; values: unknown[] };
 
     expect(statement.query).toContain("UPDATE email_addresses");
     expect(statement.query).toContain(
@@ -194,7 +194,7 @@ describe("emails repo", () => {
       db,
       emailId: "email-1",
       senderAddress: "sender@example.com",
-    }) as { query: string; values: unknown[] };
+    }) as unknown as { query: string; values: unknown[] };
 
     expect(built.query).toContain("INSERT INTO emails_search");
     expect(built.values).toEqual(["", "", "sender@example.com", "", "email-1"]);
@@ -222,7 +222,7 @@ describe("emails repo", () => {
       db,
       "email-1",
       "address-1"
-    ) as { query: string; values: unknown[] };
+    ) as unknown as { query: string; values: unknown[] };
 
     expect(statement.query).toContain(
       "DELETE FROM emails WHERE id = ? AND address_id = ?"
@@ -232,7 +232,8 @@ describe("emails repo", () => {
 
   it("deletes multiple email search entries when ids are provided", async () => {
     const statement = createPreparedStatement("");
-    statement.run = vi.fn().mockResolvedValue(undefined);
+    const run = vi.fn().mockResolvedValue(undefined);
+    Object.assign(statement, { run });
     const db = {
       $client: {
         prepare: vi.fn((query: string) => {
@@ -246,7 +247,7 @@ describe("emails repo", () => {
 
     expect(statement.query).toContain("WHERE email_id IN (?, ?)");
     expect(statement.values).toEqual(["email-1", "email-2"]);
-    expect(statement.run).toHaveBeenCalledTimes(1);
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it("returns no search results for punctuation-only queries without touching the database", async () => {

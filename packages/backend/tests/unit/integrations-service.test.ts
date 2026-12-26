@@ -223,7 +223,7 @@ describe("integrations service", () => {
   });
 
   it("schedules saved notification using execution context", async () => {
-    let resolveNotification: (() => void) | null = null;
+    let resolveNotification = () => {};
     mocks.sendSavedNotification.mockImplementationOnce(
       () =>
         new Promise<void>(resolve => {
@@ -261,7 +261,7 @@ describe("integrations service", () => {
 
     expect(result.status).toBe(201);
     expect(waitUntil).toHaveBeenCalledTimes(1);
-    resolveNotification?.();
+    resolveNotification();
   });
 
   it("uses the env-backed integration cap when creating integrations", async () => {

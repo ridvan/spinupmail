@@ -80,7 +80,7 @@ const buildApp = (authApiOverrides?: Record<string, unknown>) => {
         }),
         ...authApiOverrides,
       },
-    } as AppHonoEnv["Variables"]["auth"]);
+    } as unknown as AppHonoEnv["Variables"]["auth"]);
     await next();
   });
 
@@ -196,7 +196,7 @@ describe("organizations router", () => {
     );
 
     expect(response.status).toBe(201);
-    const body = await response.json();
+    const body = (await response.json()) as Record<string, unknown>;
     expect(body.organization).toEqual({
       id: "org-1",
       name: "Acme Org",
