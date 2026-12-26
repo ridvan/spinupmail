@@ -134,10 +134,8 @@ export const readRawWithLimit = async (
   maxBytes: number
 ) => {
   const reader = (stream as ReadableStream<Uint8Array>).getReader();
-  const decoder = new TextDecoder();
   let bytes = 0;
   let truncated = false;
-  const parts: string[] = [];
   const chunks: Uint8Array[] = [];
 
   while (true) {
@@ -148,7 +146,6 @@ export const readRawWithLimit = async (
     if (bytes + value.length > maxBytes) {
       const slice = value.slice(0, Math.max(0, maxBytes - bytes));
       if (slice.length > 0) {
-        parts.push(decoder.decode(slice, { stream: true }));
         chunks.push(slice);
         bytes += slice.length;
       }
@@ -157,12 +154,9 @@ export const readRawWithLimit = async (
       break;
     }
 
-    parts.push(decoder.decode(value, { stream: true }));
     chunks.push(value);
     bytes += value.length;
   }
-
-  parts.push(decoder.decode());
 
   const totalBytes = Math.min(bytes, maxBytes);
   const rawBytes =
@@ -179,7 +173,10 @@ export const readRawWithLimit = async (
         })();
 
   return {
-    raw: parts.join(""),
+    /** Decoded on access: most callers only need the bytes. */
+    get raw() {
+      return new TextDecoder().decode(rawBytes);
+    },
     rawBytes,
     bytes: totalBytes,
     truncated,
@@ -345,7 +342,10 @@ export const extractBodiesFromRaw = async (
             );
 
     return { html, text, attachments };
-  } catch {
-    return { attachments: [] as ParsedEmailAttachment[] };
+  } catch (error) {
+    return {
+      attachments: [] as ParsedEmailAttachment[],
+      parseError: error,
+    };
   }
 };

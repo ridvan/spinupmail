@@ -13,7 +13,6 @@ const mocks = vi.hoisted(() => ({
   deleteAddressByIdAndOrganization: vi.fn(),
   buildDeleteAddressSubscriptionsByAddressAndEventTypeStatement: vi.fn(),
   buildInsertAddressSubscriptionsStatements: vi.fn(),
-  deleteEmailSearchEntriesByAddressId: vi.fn(),
   deleteR2ObjectsByPrefix: vi.fn(),
   updateAddressByIdAndOrganization: vi.fn(),
 }));
@@ -52,11 +51,6 @@ vi.mock("@/modules/organizations/access", () => ({
   getOrganizationMemberRole: mocks.getOrganizationMemberRole,
   isOrganizationAdminRole: (role: string | null | undefined) =>
     role === "owner" || role === "admin",
-}));
-
-vi.mock("@/modules/emails/repo", () => ({
-  deleteEmailSearchEntriesByAddressId:
-    mocks.deleteEmailSearchEntriesByAddressId,
 }));
 
 vi.mock("@/shared/utils/r2", () => ({
@@ -102,7 +96,6 @@ describe("email addresses service", () => {
     });
     mocks.getOrganizationMemberRole.mockResolvedValue("admin");
     mocks.deleteAddressByIdAndOrganization.mockResolvedValue(undefined);
-    mocks.deleteEmailSearchEntriesByAddressId.mockResolvedValue(undefined);
     mocks.deleteR2ObjectsByPrefix.mockResolvedValue(undefined);
   });
 
@@ -1052,7 +1045,6 @@ describe("email addresses service", () => {
       addressId: "address-1",
     });
 
-    expect(mocks.deleteEmailSearchEntriesByAddressId).not.toHaveBeenCalled();
     expect(mocks.deleteAddressByIdAndOrganization).not.toHaveBeenCalled();
     expect(result).toEqual({
       status: 500,
@@ -1060,7 +1052,7 @@ describe("email addresses service", () => {
     });
   });
 
-  it("deletes FTS search rows before deleting the address record", async () => {
+  it("deletes the address record", async () => {
     mocks.findAddressByIdAndOrganization.mockResolvedValue({
       id: "address-1",
       address: "inbox@example.com",
@@ -1072,19 +1064,10 @@ describe("email addresses service", () => {
       addressId: "address-1",
     });
 
-    expect(mocks.deleteEmailSearchEntriesByAddressId).toHaveBeenCalledWith(
-      {},
-      "address-1"
-    );
     expect(mocks.deleteAddressByIdAndOrganization).toHaveBeenCalledWith(
       {},
       "address-1",
       "org-1"
-    );
-    expect(
-      mocks.deleteEmailSearchEntriesByAddressId.mock.invocationCallOrder[0]
-    ).toBeLessThan(
-      mocks.deleteAddressByIdAndOrganization.mock.invocationCallOrder[0]
     );
     expect(result).toEqual({
       status: 200,

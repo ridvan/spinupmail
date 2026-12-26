@@ -15,7 +15,7 @@ import {
   sanitizeFilename,
 } from "@/shared/utils/string";
 import { clampNumber, parseOptionalTimestamp } from "@/shared/utils/dates";
-import { chunkArray, getRawEmailR2Key } from "@/shared/utils/r2";
+import { deleteR2Objects, getRawEmailR2Key } from "@/shared/utils/r2";
 import { normalizeAddress, parseSenderIdentity } from "@/shared/validation";
 import { getDb } from "@/platform/db/client";
 import {
@@ -30,7 +30,6 @@ import {
 import {
   buildDecrementAddressEmailCountStatement,
   buildDeleteEmailByIdAndAddressStatement,
-  buildDeleteEmailSearchEntryByEmailIdStatement,
   countEmailsForAddress,
   countSearchEmailsForAddress,
   findAddressByIdAndOrganization,
@@ -310,9 +309,7 @@ export const deleteEmail = async ({
     ];
 
     try {
-      for (const batch of chunkArray(r2Keys, 1000)) {
-        await env.R2_BUCKET.delete(batch);
-      }
+      await deleteR2Objects(env.R2_BUCKET, r2Keys);
     } catch (error) {
       console.error("[email] Failed to delete email files from R2", {
         organizationId,
@@ -327,13 +324,16 @@ export const deleteEmail = async ({
   }
 
   await db.$client.batch([
+    buildDecrementAddressEmailCountStatement(
+      db,
+      emailRow.addressId,
+      emailRow.id
+    ),
     buildDeleteEmailByIdAndAddressStatement(
       db,
       emailRow.id,
       emailRow.addressId
     ),
-    buildDeleteEmailSearchEntryByEmailIdStatement(db, emailRow.id),
-    buildDecrementAddressEmailCountStatement(db, emailRow.addressId),
   ]);
 
   return {

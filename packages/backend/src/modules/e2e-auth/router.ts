@@ -5,10 +5,7 @@ import type { TestCookie, TestHelpers } from "better-auth/plugins";
 import type { AppHonoEnv } from "@/app/types";
 import { createEmailAddress } from "@/modules/email-addresses/service";
 import { findAddressByIdAndOrganization } from "@/modules/emails/repo";
-import {
-  insertInboundEmail,
-  updateAddressLastReceivedAt,
-} from "@/modules/inbound-email/repo";
+import { insertInboundEmail } from "@/modules/inbound-email/repo";
 import { getDb } from "@/platform/db/client";
 import { getE2ETestSecret, isE2ETestUtilsEnabled } from "@/shared/env";
 
@@ -323,9 +320,7 @@ export const createE2EAuthTestRouter = () => {
       rawSize: new TextEncoder().encode(raw).length,
       rawTruncated: false,
       receivedAt,
-      countAlreadyReserved: false,
     });
-    await updateAddressLastReceivedAt(db, address.id, receivedAt);
 
     return c.json({
       id: emailId,

@@ -2,7 +2,6 @@ const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
   findAddressByIdAndOrganization: vi.fn(),
   insertInboundEmail: vi.fn(),
-  updateAddressLastReceivedAt: vi.fn(),
 }));
 
 vi.mock("@/platform/db/client", () => ({
@@ -15,7 +14,6 @@ vi.mock("@/modules/emails/repo", () => ({
 
 vi.mock("@/modules/inbound-email/repo", () => ({
   insertInboundEmail: mocks.insertInboundEmail,
-  updateAddressLastReceivedAt: mocks.updateAddressLastReceivedAt,
 }));
 
 import { Hono } from "hono";
@@ -69,7 +67,6 @@ describe("e2e auth router", () => {
       address: "qa@spinupmail.com",
     });
     mocks.insertInboundEmail.mockResolvedValue({ inserted: true });
-    mocks.updateAddressLastReceivedAt.mockResolvedValue(undefined);
   });
 
   it("returns 404 when E2E helpers are disabled", async () => {

@@ -636,7 +636,7 @@ Attachment handling is part of the inbound email pipeline:
 
 Limits:
 
-- `EMAIL_MAX_BYTES`: max raw email bytes read/parsed by Worker (default `524288`).
+- `EMAIL_MAX_BYTES`: max raw email bytes read/parsed by Worker (default `15728640`). Base64 makes attachments about 37% larger inside the raw message, so keep this well above `EMAIL_ATTACHMENT_MAX_BYTES`. A message over the limit is stored with `rawTruncated: true`, without the attachment it was cut off in.
 - `EMAIL_BODY_MAX_BYTES`: max HTML/text bytes stored per email row in D1 (`524288` default). Oversized bodies are dropped to avoid DB write failures.
 - `EMAIL_ATTACHMENT_MAX_BYTES`: max size per attachment uploaded to R2 (default `10485760`).
 - `EMAIL_ATTACHMENT_MAX_TOTAL_BYTES_PER_ORGANIZATION`: max total attachment storage across all emails in one organization (default `104857600`, or 100 MB).

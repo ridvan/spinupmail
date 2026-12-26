@@ -45,7 +45,7 @@ These settings control how much inbound mail Spinupmail accepts and stores.
 
 | Variable                                            | Default                                                 |
 | --------------------------------------------------- | ------------------------------------------------------- |
-| `EMAIL_MAX_BYTES`                                   | `10485760` bytes for the raw inbound message            |
+| `EMAIL_MAX_BYTES`                                   | `15728640` bytes for the raw inbound message            |
 | `EMAIL_BODY_MAX_BYTES`                              | `524288` bytes persisted per email body in D1           |
 | `EMAIL_ATTACHMENT_MAX_BYTES`                        | `10485760` bytes per attachment                         |
 | `EMAIL_ATTACHMENT_MAX_TOTAL_BYTES_PER_ORGANIZATION` | `104857600` bytes total per organization                |
@@ -56,6 +56,11 @@ These settings control how much inbound mail Spinupmail accepts and stores.
 | `OPERATIONAL_EVENT_MAX_METADATA_BYTES`              | `4096` bytes of serialized metadata per event           |
 | `OPERATIONAL_EVENT_NOISY_RATE_LIMIT_MAX`            | `1` stored noisy event per normalized identity/window   |
 | `OPERATIONAL_EVENT_NOISY_RATE_LIMIT_WINDOW_SECONDS` | `300` seconds                                           |
+
+Base64 encoding makes attachments about 37% larger inside the raw message, so
+keep `EMAIL_MAX_BYTES` well above `EMAIL_ATTACHMENT_MAX_BYTES`. A message over
+the limit is stored with `rawTruncated: true`, without the attachment it was cut
+off in.
 
 Oversized message bodies are dropped before D1 persistence to avoid write
 failures. Oversized attachments are skipped, and new attachments are also

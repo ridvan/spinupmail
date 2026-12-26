@@ -8,6 +8,13 @@ export const chunkArray = <T>(items: T[], chunkSize: number): T[][] => {
   return chunks;
 };
 
+/** R2 deletes at most 1000 keys per call. */
+export const deleteR2Objects = async (bucket: R2Bucket, keys: string[]) => {
+  for (const batch of chunkArray(keys, 1000)) {
+    await bucket.delete(batch);
+  }
+};
+
 export const deleteR2ObjectsByPrefix = async ({
   bucket,
   prefix,
@@ -29,9 +36,7 @@ export const deleteR2ObjectsByPrefix = async ({
     cursor = listed.truncated ? listed.cursor : undefined;
   } while (cursor);
 
-  for (const batch of chunkArray(keysToDelete, 1000)) {
-    await bucket.delete(batch);
-  }
+  await deleteR2Objects(bucket, keysToDelete);
 };
 
 export const getRawEmailR2Key = ({

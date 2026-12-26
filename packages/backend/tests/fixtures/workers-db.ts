@@ -145,7 +145,7 @@ export const buildRawWithAttachments = (sizes: number[]) => {
 /** Delivers a message and waits for its background work, as the platform does. */
 export const deliver = async (
   message: ReturnType<typeof buildMessage>,
-  overrides: Partial<CloudflareBindings> = {}
+  overrides: Record<string, unknown> = {}
 ) => {
   const ctx = createExecutionContext();
   try {

@@ -21,7 +21,6 @@ const mocks = vi.hoisted(() => ({
   findEmailRawSourceByIdAndOrganization: vi.fn(),
   findAttachmentByIdsAndOrganization: vi.fn(),
   buildDeleteEmailByIdAndAddressStatement: vi.fn(),
-  buildDeleteEmailSearchEntryByEmailIdStatement: vi.fn(),
   buildDecrementAddressEmailCountStatement: vi.fn(),
   findEmailDeleteTargetByIdAndOrganization: vi.fn(),
   findAttachmentKeysByEmailAndOrganization: vi.fn(),
@@ -36,8 +35,6 @@ vi.mock("@/modules/emails/repo", () => ({
     mocks.buildDecrementAddressEmailCountStatement,
   buildDeleteEmailByIdAndAddressStatement:
     mocks.buildDeleteEmailByIdAndAddressStatement,
-  buildDeleteEmailSearchEntryByEmailIdStatement:
-    mocks.buildDeleteEmailSearchEntryByEmailIdStatement,
   findAddressByIdAndOrganization: mocks.findAddressByIdAndOrganization,
   findAddressByValueAndOrganization: mocks.findAddressByValueAndOrganization,
   countEmailsForAddress: mocks.countEmailsForAddress,
@@ -349,9 +346,8 @@ describe("emails service", () => {
     });
   });
 
-  it("deletes the email row, FTS entry, and count in one batch", async () => {
+  it("deletes the email row and updates the count in one batch", async () => {
     const deleteEmailStatement = { query: "delete email" };
-    const deleteSearchStatement = { query: "delete search" };
     const decrementCountStatement = { query: "decrement count" };
     const batch = vi.fn().mockResolvedValue([]);
     const db = {
@@ -369,9 +365,6 @@ describe("emails service", () => {
     mocks.buildDeleteEmailByIdAndAddressStatement.mockReturnValue(
       deleteEmailStatement
     );
-    mocks.buildDeleteEmailSearchEntryByEmailIdStatement.mockReturnValue(
-      deleteSearchStatement
-    );
     mocks.buildDecrementAddressEmailCountStatement.mockReturnValue(
       decrementCountStatement
     );
@@ -387,17 +380,14 @@ describe("emails service", () => {
       "email-1",
       "address-1"
     );
-    expect(
-      mocks.buildDeleteEmailSearchEntryByEmailIdStatement
-    ).toHaveBeenCalledWith(db, "email-1");
     expect(mocks.buildDecrementAddressEmailCountStatement).toHaveBeenCalledWith(
       db,
-      "address-1"
+      "address-1",
+      "email-1"
     );
     expect(batch).toHaveBeenCalledWith([
-      deleteEmailStatement,
-      deleteSearchStatement,
       decrementCountStatement,
+      deleteEmailStatement,
     ]);
     expect(batch).toHaveBeenCalledTimes(1);
     expect(result).toEqual({

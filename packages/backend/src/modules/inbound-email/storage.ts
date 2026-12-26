@@ -63,6 +63,7 @@ export const persistAttachments = async ({
   organizationId,
   addressId,
   userId,
+  onFailure,
 }: {
   attachments: ParsedEmailAttachment[];
   env: CloudflareBindings;
@@ -71,6 +72,8 @@ export const persistAttachments = async ({
   organizationId: string;
   addressId: string;
   userId: string;
+  /** Called for each attachment that could not be stored. */
+  onFailure?: (attachment: ParsedEmailAttachment, error: unknown) => void;
 }) => {
   if (attachments.length === 0) return;
   if (!isEmailAttachmentsEnabled(env)) return;
@@ -175,6 +178,7 @@ export const persistAttachments = async ({
         `[email] Failed to persist attachment ${attachment.filename} for email ${emailId}`,
         error
       );
+      onFailure?.(attachment, error);
     }
   }
 };

@@ -7,7 +7,25 @@ Versioning for tagged releases.
 
 ## [Unreleased]
 
-- No unreleased changes yet.
+### Changed
+
+- Raised the default `EMAIL_MAX_BYTES` from 512 KB to 15 MB so an attachment at
+  the default 10 MB attachment limit fits. Deployments that set the variable
+  should raise it above `EMAIL_ATTACHMENT_MAX_BYTES` by at least 40%.
+
+### Fixed
+
+- Attachments from messages over `EMAIL_MAX_BYTES` are no longer stored cut off
+  as if they were complete.
+- Temporary database failures no longer bounce incoming mail permanently; the
+  sending server is asked to retry.
+- Incoming mail, its search entry and its inbox count are stored in one
+  transaction.
+- Deleting an organization, address or user now removes its emails from the
+  search index. The migration also removes entries left behind earlier.
+- Admin events about mail that was not stored, such as full inboxes, are
+  recorded again.
+- The create address form keeps a username typed while the page is loading.
 
 ## [0.3.0](https://github.com/ridvan/spinupmail/releases/tag/v0.3.0) - 2026-04-25
 

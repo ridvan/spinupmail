@@ -6,7 +6,6 @@ const mocks = vi.hoisted(() => ({
   insertAddress: vi.fn(),
   listSampleEmailsForAddress: vi.fn(),
   insertInboundEmail: vi.fn(),
-  updateAddressLastReceivedAt: vi.fn(),
 }));
 
 vi.mock("@/platform/db/client", () => ({
@@ -22,7 +21,6 @@ vi.mock("@/modules/email-addresses/repo", () => ({
 vi.mock("@/modules/inbound-email/repo", () => ({
   listSampleEmailsForAddress: mocks.listSampleEmailsForAddress,
   insertInboundEmail: mocks.insertInboundEmail,
-  updateAddressLastReceivedAt: mocks.updateAddressLastReceivedAt,
 }));
 
 import { seedStarterInbox } from "@/modules/organizations/starter-inbox";
@@ -35,7 +33,6 @@ describe("starter inbox provisioning", () => {
     mocks.insertAddress.mockResolvedValue(true);
     mocks.listSampleEmailsForAddress.mockResolvedValue([]);
     mocks.insertInboundEmail.mockResolvedValue({ inserted: true });
-    mocks.updateAddressLastReceivedAt.mockResolvedValue(undefined);
   });
 
   it("creates one auto-created address and seeds two sample emails", async () => {
@@ -84,7 +81,6 @@ describe("starter inbox provisioning", () => {
     expect(firstEmail?.rawSize).toBe(
       new TextEncoder().encode(firstEmail?.raw ?? "").length
     );
-    expect(mocks.updateAddressLastReceivedAt).toHaveBeenCalledTimes(1);
     expect(result.starterAddressId).toBe("addr-uuid");
     expect(result.seededSampleEmailCount).toBe(2);
     expect(result.createdStarterAddress).toBe(true);
@@ -172,7 +168,6 @@ describe("starter inbox provisioning", () => {
     expect(mocks.insertAddress).not.toHaveBeenCalled();
     expect(mocks.insertInboundEmail).not.toHaveBeenCalled();
     expect(mocks.listSampleEmailsForAddress).not.toHaveBeenCalled();
-    expect(mocks.updateAddressLastReceivedAt).not.toHaveBeenCalled();
     expect(result).toEqual({
       starterAddressId: "address-1",
       starterAddress: "starter@spinupmail.com",

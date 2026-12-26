@@ -1,10 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { emailAddresses, emailAttachments, emails } from "@/db";
 import type { AppDb } from "@/platform/db/client";
-import {
-  buildDeleteEmailSearchEntriesByAddressIdStatement,
-  buildInsertEmailSearchEntryStatement,
-} from "@/modules/emails/repo";
+import { getRawEmailR2Key } from "@/shared/utils/r2";
 
 export const findAddressByRecipient = (db: AppDb, recipient: string) =>
   db
@@ -33,41 +30,6 @@ export const findInboundEmailByAddressAndMessageId = (
       and(eq(emails.addressId, addressId), eq(emails.messageId, messageId))
     )
     .get();
-
-export const getInboxReservationCounts = async (
-  db: AppDb,
-  values: {
-    addressId: string;
-    organizationId: string;
-  }
-) => {
-  const row = await db.$client
-    .prepare(
-      `
-        SELECT
-          email_count AS addressEmailCount,
-          (
-            SELECT coalesce(sum(email_count), 0)
-            FROM email_addresses
-            WHERE organization_id = ?
-          ) AS organizationEmailCount
-        FROM email_addresses
-        WHERE id = ? AND organization_id = ?
-      `
-    )
-    .bind(values.organizationId, values.addressId, values.organizationId)
-    .first<{
-      addressEmailCount: number | string | null;
-      organizationEmailCount: number | string | null;
-    }>();
-
-  if (!row) return null;
-
-  return {
-    addressEmailCount: Number(row.addressEmailCount ?? 0),
-    organizationEmailCount: Number(row.organizationEmailCount ?? 0),
-  };
-};
 
 export const getOrganizationAttachmentStorageUsage = async (
   db: AppDb,
@@ -161,27 +123,131 @@ export const listSampleEmailsForAddress = (db: AppDb, addressId: string) =>
     .from(emails)
     .where(and(eq(emails.addressId, addressId), eq(emails.isSample, true)));
 
+export type InboundEmailValues = {
+  id: string;
+  addressId: string;
+  messageId?: string;
+  sender?: string;
+  from: string;
+  to: string;
+  subject?: string;
+  headers?: string;
+  bodyHtml?: string;
+  bodyText?: string;
+  raw?: string;
+  rawSize: number;
+  rawTruncated: boolean;
+  isSample?: boolean;
+  receivedAt: Date;
+};
+
+export type InboxLimits = {
+  maxAddressEmails: number;
+  maxOrganizationEmails: number;
+  /** Empty a full inbox to make room instead of refusing the new email. */
+  clearWhenFull: boolean;
+};
+
+export type InsertInboundEmailResult =
+  | {
+      inserted: true;
+      /** R2 objects of the emails removed to make room. */
+      clearedObjectKeys: string[];
+    }
+  | {
+      inserted: false;
+      reason:
+        | "duplicate"
+        | "address_limit"
+        | "organization_limit"
+        | "address_not_found";
+    };
+
+const ORGANIZATION_EMAIL_COUNT_SQL = `(
+  SELECT coalesce(sum(email_count), 0)
+  FROM email_addresses AS siblings
+  WHERE siblings.organization_id = address.organization_id
+)`;
+
+/**
+ * True when the inbox is full and emptying it would make the new email fit.
+ * Binds: ?1 address id, ?2 address limit, ?3 organization limit, ?4 message id.
+ */
+const SHOULD_CLEAR_INBOX_SQL = `
+  EXISTS (
+    SELECT 1
+    FROM email_addresses AS address
+    WHERE address.id = ?1
+      AND address.email_count >= ?2
+      AND ${ORGANIZATION_EMAIL_COUNT_SQL} - address.email_count < ?3
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM emails WHERE address_id = ?1 AND message_id = ?4
+  )
+`;
+
+const buildClearInboxStatements = (
+  db: AppDb,
+  values: InboundEmailValues,
+  limits: InboxLimits
+) =>
+  [
+    `SELECT organization_id AS organizationId
+     FROM email_addresses
+     WHERE id = ?1 AND ${SHOULD_CLEAR_INBOX_SQL}`,
+    `SELECT r2_key AS r2Key
+     FROM email_attachments
+     WHERE address_id = ?1 AND ${SHOULD_CLEAR_INBOX_SQL}`,
+    `SELECT id FROM emails WHERE address_id = ?1 AND ${SHOULD_CLEAR_INBOX_SQL}`,
+    `DELETE FROM emails WHERE address_id = ?1 AND ${SHOULD_CLEAR_INBOX_SQL}`,
+    `UPDATE email_addresses
+     SET email_count = 0
+     WHERE id = ?1 AND ${SHOULD_CLEAR_INBOX_SQL}`,
+  ].map(sql =>
+    db.$client
+      .prepare(sql)
+      .bind(
+        values.addressId,
+        limits.maxAddressEmails,
+        limits.maxOrganizationEmails,
+        values.messageId ?? null
+      )
+  );
+
+const readClearedObjectKeys = (addressId: string, results: D1Result[]) => {
+  const organizationId = (
+    results[0]?.results[0] as { organizationId: string } | undefined
+  )?.organizationId;
+  if (!organizationId) return [];
+
+  const attachments = (results[1]?.results ?? []) as Array<{ r2Key: string }>;
+  const emails = (results[2]?.results ?? []) as Array<{ id: string }>;
+
+  return [
+    ...attachments.map(row => row.r2Key),
+    ...emails.map(row =>
+      getRawEmailR2Key({ organizationId, addressId, emailId: row.id })
+    ),
+  ];
+};
+
+/**
+ * Stores an email with its search entry and inbox count in one transaction, so
+ * a failure at any point leaves nothing behind and the sender can safely retry.
+ * Omit `limits` for emails that are not subject to inbox quotas.
+ */
 export const insertInboundEmail = async (
   db: AppDb,
-  values: {
-    id: string;
-    addressId: string;
-    messageId?: string;
-    sender?: string;
-    from: string;
-    to: string;
-    subject?: string;
-    headers?: string;
-    bodyHtml?: string;
-    bodyText?: string;
-    raw?: string;
-    rawSize: number;
-    rawTruncated: boolean;
-    isSample?: boolean;
-    receivedAt: Date;
-    countAlreadyReserved: boolean;
-  }
-) => {
+  values: InboundEmailValues,
+  limits?: InboxLimits
+): Promise<InsertInboundEmailResult> => {
+  const maxAddressEmails = limits?.maxAddressEmails ?? Number.MAX_SAFE_INTEGER;
+  const maxOrganizationEmails =
+    limits?.maxOrganizationEmails ?? Number.MAX_SAFE_INTEGER;
+  const clearStatements = limits?.clearWhenFull
+    ? buildClearInboxStatements(db, values, limits)
+    : [];
+
   const insertEmailStatement = db.$client
     .prepare(
       `
@@ -202,7 +268,14 @@ export const insertInboundEmail = async (
           is_sample,
           received_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15
+        WHERE EXISTS (
+          SELECT 1
+          FROM email_addresses AS address
+          WHERE address.id = ?2
+            AND address.email_count < ?16
+            AND ${ORGANIZATION_EMAIL_COUNT_SQL} < ?17
+        )
       `
     )
     .bind(
@@ -217,139 +290,96 @@ export const insertInboundEmail = async (
       values.bodyHtml ?? null,
       values.bodyText ?? null,
       values.raw ?? null,
-      values.rawSize ?? null,
+      values.rawSize,
       values.rawTruncated ? 1 : 0,
       values.isSample ? 1 : 0,
-      values.receivedAt.getTime()
+      values.receivedAt.getTime(),
+      maxAddressEmails,
+      maxOrganizationEmails
     );
 
-  const insertResults = await db.$client.batch([insertEmailStatement]);
-  const inserted = Number(insertResults[0]?.meta?.changes ?? 0) > 0;
-
-  if (!inserted) {
-    return { inserted: false };
-  }
-
-  const followUpStatements = [
-    buildInsertEmailSearchEntryStatement({
-      db,
-      emailId: values.id,
-      subject: values.subject,
-      sender: values.sender,
-      senderAddress: values.from,
-      bodyText: values.bodyText,
-    }),
-  ];
-
-  if (!values.countAlreadyReserved) {
-    followUpStatements.unshift(
-      db.$client
-        .prepare(
-          `
-            UPDATE email_addresses
-            SET email_count = email_count + 1
-            WHERE id = ?
-          `
+  // Sharing the email's rowid lets the delete trigger find this entry. REPLACE
+  // keeps a stray entry on that rowid from ever blocking incoming mail.
+  const insertSearchEntryStatement = db.$client
+    .prepare(
+      `
+        INSERT OR REPLACE INTO emails_search (
+          rowid,
+          subject,
+          sender,
+          sender_address,
+          body_text,
+          email_id
         )
-        .bind(values.addressId)
-    );
-  }
+        SELECT
+          rowid,
+          coalesce(subject, ''),
+          coalesce(sender, ''),
+          "from",
+          coalesce(body_text, ''),
+          id
+        FROM emails
+        WHERE id = ?
+      `
+    )
+    .bind(values.id);
 
-  await db.$client.batch(followUpStatements);
-
-  return { inserted: true };
-};
-
-export const reserveInboxSlot = ({
-  db,
-  addressId,
-  organizationId,
-  addressEmailCount,
-  organizationEmailCount,
-  maxReceivedEmailCount,
-  maxOrganizationReceivedEmailCount,
-}: {
-  db: AppDb;
-  addressId: string;
-  organizationId: string;
-  addressEmailCount: number;
-  organizationEmailCount: number;
-  maxReceivedEmailCount: number;
-  maxOrganizationReceivedEmailCount: number;
-}) =>
-  db.$client
+  const updateAddressStatement = db.$client
     .prepare(
       `
         UPDATE email_addresses
-        SET email_count = email_count + 1
-        WHERE id = ?
-          AND organization_id = ?
-          AND email_count = ?
-          AND email_count < ?
-          AND (
-            SELECT coalesce(sum(email_count), 0)
-            FROM email_addresses
-            WHERE organization_id = ?
-          ) = ?
-          AND ? < ?
+        SET
+          email_count = email_count + 1,
+          last_received_at = max(coalesce(last_received_at, 0), ?1)
+        WHERE id = ?2 AND EXISTS (SELECT 1 FROM emails WHERE id = ?3)
+      `
+    )
+    .bind(values.receivedAt.getTime(), values.addressId, values.id);
+
+  const explainStatement = db.$client
+    .prepare(
+      `
+        SELECT
+          EXISTS (SELECT 1 FROM emails WHERE id = ?1) AS inserted,
+          EXISTS (
+            SELECT 1 FROM emails WHERE address_id = ?2 AND message_id = ?3
+          ) AS hasMessageId,
+          address.email_count >= ?4 AS isAddressFull
+        FROM email_addresses AS address
+        WHERE address.id = ?2
       `
     )
     .bind(
-      addressId,
-      organizationId,
-      addressEmailCount,
-      maxReceivedEmailCount,
-      organizationId,
-      organizationEmailCount,
-      organizationEmailCount,
-      maxOrganizationReceivedEmailCount
-    )
-    .run()
-    .then(result => result.meta.changes > 0);
+      values.id,
+      values.addressId,
+      values.messageId ?? null,
+      maxAddressEmails
+    );
 
-export const incrementAddressEmailCount = (db: AppDb, addressId: string) =>
-  db
-    .update(emailAddresses)
-    .set({
-      emailCount: sql`${emailAddresses.emailCount} + 1`,
-    })
-    .where(eq(emailAddresses.id, addressId))
-    .run();
-
-export const decrementAddressEmailCount = (db: AppDb, addressId: string) =>
-  db
-    .update(emailAddresses)
-    .set({
-      emailCount: sql`max(${emailAddresses.emailCount} - 1, 0)`,
-    })
-    .where(eq(emailAddresses.id, addressId))
-    .run();
-
-export const resetAddressEmailCount = (db: AppDb, addressId: string) =>
-  db
-    .update(emailAddresses)
-    .set({
-      emailCount: 0,
-    })
-    .where(eq(emailAddresses.id, addressId))
-    .run();
-
-export const deleteEmailsForAddress = async (db: AppDb, addressId: string) => {
-  await db.$client.batch([
-    buildDeleteEmailSearchEntriesByAddressIdStatement(db, addressId),
-    db.$client
-      .prepare(`DELETE FROM emails WHERE address_id = ?`)
-      .bind(addressId),
+  const results = await db.$client.batch([
+    ...clearStatements,
+    insertEmailStatement,
+    insertSearchEntryStatement,
+    updateAddressStatement,
+    explainStatement,
   ]);
-};
+  const outcome = results.at(-1)?.results[0] as
+    | { inserted: number; hasMessageId: number; isAddressFull: number }
+    | undefined;
 
-export const updateAddressLastReceivedAt = (
-  db: AppDb,
-  addressId: string,
-  receivedAt: Date
-) =>
-  db
-    .update(emailAddresses)
-    .set({ lastReceivedAt: receivedAt })
-    .where(eq(emailAddresses.id, addressId))
-    .run();
+  if (!outcome) return { inserted: false, reason: "address_not_found" };
+  if (outcome.inserted) {
+    return {
+      inserted: true,
+      clearedObjectKeys: limits?.clearWhenFull
+        ? readClearedObjectKeys(values.addressId, results)
+        : [],
+    };
+  }
+  if (outcome.hasMessageId) return { inserted: false, reason: "duplicate" };
+
+  return {
+    inserted: false,
+    reason: outcome.isAddressFull ? "address_limit" : "organization_limit",
+  };
+};

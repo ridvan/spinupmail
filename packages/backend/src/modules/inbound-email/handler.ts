@@ -2,128 +2,392 @@ import type {
   ExecutionContext,
   ForwardableEmailMessage,
 } from "@cloudflare/workers-types";
-import { recordOperationalEventSafely } from "@/modules/admin/operational-events";
 import { dispatchEmailReceivedEvent } from "@/modules/integrations/service";
 import { getDb } from "@/platform/db/client";
 import {
-  EMAIL_BODY_MAX_BYTES_DEFAULT,
-  EMAIL_MAX_BYTES_DEFAULT,
-} from "@/shared/constants";
-import {
   getMaxReceivedEmailsPerAddress,
   getMaxReceivedEmailsPerOrganization,
-  isEmailAttachmentsEnabled,
   parseBooleanEnv,
-  parsePositiveNumber,
 } from "@/shared/env";
-import { deleteR2ObjectsByPrefix } from "@/shared/utils/r2";
+import { deleteR2Objects } from "@/shared/utils/r2";
 import {
   getMaxReceivedEmailActionFromMeta,
   getMaxReceivedEmailCountFromMeta,
   normalizeAddress,
-  parseSenderIdentity,
   parseAddressMeta,
+  parseSenderIdentity,
 } from "@/shared/validation";
+import {
+  checkInboundAbusePreflight,
+  recordAcceptedInboundEmailAbuse,
+} from "./abuse";
+import { normalizeInboundRawSize } from "./diagnostics";
 import { toStoredHeadersJson } from "./dto";
-import {
-  logInboundError,
-  logInboundInfo,
-  normalizeInboundRawSize,
-} from "./diagnostics";
-import {
-  capTextForStorage,
-  extractBodiesFromRaw,
-  readRawWithLimit,
-  sanitizeEmailHtml,
-} from "./parser";
-import {
-  decrementAddressEmailCount,
-  deleteEmailsForAddress,
-  findAddressByRecipient,
-  findInboundEmailByAddressAndMessageId,
-  getInboxReservationCounts,
-  insertInboundEmail,
-  reserveInboxSlot,
-  resetAddressEmailCount,
-  updateAddressLastReceivedAt,
-} from "./repo";
-import { persistAttachments, persistRawEmailToR2 } from "./storage";
+import { readInboundMessage, type InboundMessage } from "./message";
 import {
   shouldAcceptSenderDomain,
   validateAddressAvailability,
 } from "./policy";
 import {
-  checkInboundAbusePreflight,
-  recordAcceptedInboundEmailAbuse,
-} from "./abuse";
+  findAddressByRecipient,
+  findInboundEmailByAddressAndMessageId,
+  insertInboundEmail,
+  type InboxLimits,
+} from "./repo";
+import { createInboundReporter, type InboundReporter } from "./reporter";
+import { persistAttachments, persistRawEmailToR2 } from "./storage";
 
-type InboxReservationResult =
-  | { reserved: true }
-  | {
-      reserved: false;
-      reason: "address_limit" | "organization_limit" | "not_found" | "conflict";
-    };
+type InboundRequest = {
+  message: ForwardableEmailMessage;
+  env: CloudflareBindings;
+  ctx: ExecutionContext;
+  report: InboundReporter;
+};
 
-const getReservationFailureReason = (result: InboxReservationResult) =>
-  result.reserved ? null : result.reason;
-
-const reserveInboxSlotWithLimits = async ({
-  db,
-  addressId,
-  organizationId,
-  maxReceivedEmailCount,
-  maxOrganizationReceivedEmailCount,
-}: {
-  db: ReturnType<typeof getDb>;
+type RecipientInbox = {
   addressId: string;
   organizationId: string;
-  maxReceivedEmailCount: number;
-  maxOrganizationReceivedEmailCount: number;
-}): Promise<InboxReservationResult> => {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const counts = await getInboxReservationCounts(db, {
-      addressId,
-      organizationId,
+  userId: string;
+  meta: string | null;
+};
+
+/** Finds the inbox for a message, rejecting mail that can never be delivered. */
+const resolveInbox = async ({
+  message,
+  env,
+  report,
+}: InboundRequest): Promise<RecipientInbox | null> => {
+  const recipient = normalizeAddress(message.to);
+  if (!recipient.includes("@")) {
+    report.event({
+      severity: "warning",
+      type: "inbound_rejected",
+      message: "Inbound email rejected because the recipient was invalid",
+      metadata: { reason: "invalid_recipient" },
     });
-    if (!counts) {
-      return { reserved: false, reason: "not_found" };
-    }
-
-    if (counts.addressEmailCount >= maxReceivedEmailCount) {
-      return { reserved: false, reason: "address_limit" };
-    }
-
-    if (counts.organizationEmailCount >= maxOrganizationReceivedEmailCount) {
-      return { reserved: false, reason: "organization_limit" };
-    }
-
-    const reserved = await reserveInboxSlot({
-      db,
-      addressId,
-      organizationId,
-      addressEmailCount: counts.addressEmailCount,
-      organizationEmailCount: counts.organizationEmailCount,
-      maxReceivedEmailCount,
-      maxOrganizationReceivedEmailCount,
-    });
-    if (reserved) return { reserved: true };
+    message.setReject("Invalid recipient address");
+    return null;
   }
 
-  const counts = await getInboxReservationCounts(db, {
-    addressId,
-    organizationId,
+  const address = await findAddressByRecipient(getDb(env), recipient);
+  if (!address) {
+    report.event({
+      severity: "info",
+      type: "inbound_rejected",
+      message: "Inbound email rejected because the address is not registered",
+      metadata: { reason: "address_not_registered" },
+    });
+    message.setReject("Address not registered");
+    return null;
+  }
+
+  report.addContext({
+    addressId: address.id,
+    organizationId: address.organizationId ?? undefined,
   });
-  if (!counts) {
-    return { reserved: false, reason: "not_found" };
-  }
-  if (counts.addressEmailCount >= maxReceivedEmailCount) {
-    return { reserved: false, reason: "address_limit" };
-  }
-  if (counts.organizationEmailCount >= maxOrganizationReceivedEmailCount) {
-    return { reserved: false, reason: "organization_limit" };
+
+  const availability = validateAddressAvailability(address);
+  if (!availability.allowed) {
+    report.event({
+      severity: "info",
+      type: "inbound_rejected",
+      message: "Inbound email rejected because the address is unavailable",
+      metadata: { reason: availability.reason },
+    });
+    message.setReject(availability.reason);
+    return null;
   }
 
-  return { reserved: false, reason: "conflict" };
+  return {
+    addressId: address.id,
+    organizationId: address.organizationId!,
+    userId: address.userId,
+    meta: address.meta,
+  };
+};
+
+/**
+ * Applies the checks that need no message body. Refused mail is dropped without
+ * telling the sender. Returns the abuse counters to update once it is stored.
+ */
+const checkSenderPolicies = async (
+  { message, env, report }: InboundRequest,
+  inbox: RecipientInbox,
+  messageId: string | null
+) => {
+  if (messageId) {
+    const existing = await findInboundEmailByAddressAndMessageId(
+      getDb(env),
+      inbox.addressId,
+      messageId
+    );
+    if (existing) {
+      report.info("Duplicate inbound delivery skipped");
+      report.event({
+        severity: "info",
+        type: "inbound_duplicate",
+        message: "Duplicate inbound email delivery skipped",
+        metadata: { messageId },
+      });
+      return null;
+    }
+  }
+
+  const senderRaw = message.from ?? message.headers.get("from");
+  const senderPolicy = shouldAcceptSenderDomain({
+    meta: inbox.meta,
+    senderRaw,
+  });
+  if (!senderPolicy.allowed) {
+    const metadata = {
+      reason: "disallowed_sender_domain",
+      senderDomain: senderPolicy.senderDomain ?? "unknown",
+      allowedFromDomains: senderPolicy.allowedFromDomains,
+    };
+    report.info("Dropped email from disallowed sender domain", metadata);
+    report.event({
+      severity: "info",
+      type: "inbound_rejected",
+      message: "Inbound email dropped by sender-domain policy",
+      metadata,
+    });
+    return null;
+  }
+
+  const abuseCheck = await checkInboundAbusePreflight({
+    env,
+    addressId: inbox.addressId,
+    meta: inbox.meta,
+    senderRaw,
+  });
+  if (!abuseCheck.allowed) {
+    report.event({
+      severity: "warning",
+      type: "inbound_abuse_block",
+      message: "Inbound email blocked by abuse policy",
+      metadata: {
+        reason: abuseCheck.reason,
+        senderDomain: abuseCheck.senderDomain,
+      },
+    });
+    return null;
+  }
+
+  return {
+    abuseContext: "context" in abuseCheck ? abuseCheck.context : undefined,
+  };
+};
+
+const getInboxLimits = (
+  env: CloudflareBindings,
+  inbox: RecipientInbox
+): InboxLimits => {
+  const meta = parseAddressMeta(inbox.meta);
+  const addressHardLimit = getMaxReceivedEmailsPerAddress(env);
+
+  return {
+    maxAddressEmails: Math.min(
+      getMaxReceivedEmailCountFromMeta(meta) ?? addressHardLimit,
+      addressHardLimit
+    ),
+    maxOrganizationEmails: getMaxReceivedEmailsPerOrganization(env),
+    clearWhenFull: getMaxReceivedEmailActionFromMeta(meta) === "cleanAll",
+  };
+};
+
+const storeEmail = async (
+  { message, env, report }: InboundRequest,
+  inbox: RecipientInbox,
+  email: { id: string; messageId: string | null; rawSize: number },
+  content: InboundMessage
+) => {
+  const limits = getInboxLimits(env, inbox);
+  const result = await insertInboundEmail(
+    getDb(env),
+    {
+      id: email.id,
+      addressId: inbox.addressId,
+      messageId: email.messageId ?? undefined,
+      sender: parseSenderIdentity(message.headers.get("from"))?.formatted,
+      from: message.from ?? "unknown",
+      to: message.to,
+      subject: message.headers.get("subject") ?? undefined,
+      headers: toStoredHeadersJson(
+        message.headers,
+        parseBooleanEnv(env.EMAIL_STORE_HEADERS_IN_DB, false)
+      ),
+      bodyHtml: content.bodyHtml,
+      bodyText: content.bodyText,
+      raw: content.rawForDb,
+      rawSize: email.rawSize,
+      rawTruncated: content.truncated,
+      receivedAt: new Date(),
+    },
+    limits
+  );
+
+  if (result.inserted) {
+    report.addContext({ emailStored: true });
+    report.info("Inbound email stored");
+    return result;
+  }
+
+  report.info("Inbound email not stored", { reason: result.reason, ...limits });
+  switch (result.reason) {
+    case "duplicate":
+      break;
+    case "address_limit":
+      report.event({
+        severity: "warning",
+        type: "inbound_limit_reached",
+        message:
+          "Inbound email dropped because address inbox limit was reached",
+        metadata: { reason: result.reason, ...limits },
+      });
+      break;
+    case "organization_limit":
+      report.event({
+        severity: "warning",
+        type: "inbound_limit_reached",
+        message:
+          "Inbound email rejected because organization inbox limit was reached",
+        metadata: { reason: result.reason, ...limits },
+      });
+      message.setReject("Organization inbox limit reached");
+      break;
+    case "address_not_found":
+      // The inbox was deleted while this message was being processed.
+      message.setReject("Address not registered");
+      break;
+  }
+  return null;
+};
+
+/**
+ * Work that follows a stored email. The email is already accepted, so nothing
+ * here may throw: the sender would retry and create a duplicate.
+ */
+const scheduleFollowUps = (
+  { message, env, ctx, report }: InboundRequest,
+  inbox: RecipientInbox,
+  emailId: string,
+  content: InboundMessage,
+  clearedObjectKeys: string[]
+) => {
+  const location = {
+    env,
+    emailId,
+    organizationId: inbox.organizationId,
+    addressId: inbox.addressId,
+  };
+
+  const storeFiles = async () => {
+    await persistRawEmailToR2({ ...location, rawBytes: content.rawBytes });
+    await persistAttachments({
+      ...location,
+      attachments: content.attachments,
+      db: getDb(env),
+      userId: inbox.userId,
+      onFailure: (attachment, error) =>
+        report.failure(
+          "inbound_storage_failed",
+          "Inbound email attachment could not be stored",
+          error,
+          { filename: attachment.filename }
+        ),
+    });
+  };
+  ctx.waitUntil(
+    storeFiles().catch(error =>
+      report.failure(
+        "inbound_storage_failed",
+        "Inbound email storage persistence failed",
+        error
+      )
+    )
+  );
+
+  if (clearedObjectKeys.length > 0 && env.R2_BUCKET) {
+    ctx.waitUntil(
+      deleteR2Objects(env.R2_BUCKET, clearedObjectKeys).catch(error =>
+        report.failure(
+          "inbound_storage_failed",
+          "Failed to clean stored files after inbox limit cleanup",
+          error,
+          { reason: "limit_cleanup_failed" }
+        )
+      )
+    );
+  }
+
+  ctx.waitUntil(
+    dispatchEmailReceivedEvent({
+      ...location,
+      attachmentCount: content.attachments.length,
+    }).catch(error =>
+      report.failure(
+        "integration_dispatch_failed",
+        "Integration dispatch failed after inbound email receipt",
+        error
+      )
+    )
+  );
+
+  const forwardTo = env.EMAIL_FORWARD_TO?.trim();
+  if (forwardTo) {
+    ctx.waitUntil(
+      message
+        .forward(forwardTo)
+        .catch(error => report.info("Forward failed", { forwardTo, error }))
+    );
+  }
+};
+
+const receiveEmail = async (request: InboundRequest) => {
+  const { message, env, report } = request;
+
+  const inbox = await resolveInbox(request);
+  if (!inbox) return;
+
+  const emailId = crypto.randomUUID();
+  const messageId = message.headers.get("message-id");
+  report.addContext({ messageId });
+
+  const accepted = await checkSenderPolicies(request, inbox, messageId);
+  if (!accepted) return;
+
+  report.addContext({ emailId });
+  const rawSize = normalizeInboundRawSize(message.rawSize);
+  if (!rawSize.ok) {
+    report.failure(
+      "inbound_rejected",
+      "Inbound email rejected because rawSize was invalid",
+      rawSize.reason,
+      { reason: rawSize.reason, rawSizeType: rawSize.receivedType }
+    );
+    message.setReject("Invalid message size");
+    return;
+  }
+  report.addContext({ rawSize: rawSize.value });
+
+  const content = await readInboundMessage(message, env, report);
+  const stored = await storeEmail(
+    request,
+    inbox,
+    { id: emailId, messageId, rawSize: rawSize.value },
+    content
+  );
+  if (!stored) return;
+
+  if (accepted.abuseContext) {
+    try {
+      await recordAcceptedInboundEmailAbuse({ context: accepted.abuseContext });
+    } catch (error) {
+      report.info("Failed to record inbound abuse counters", { error });
+    }
+  }
+
+  scheduleFollowUps(request, inbox, emailId, content, stored.clearedObjectKeys);
 };
 
 export const handleIncomingEmail = async (
@@ -131,597 +395,18 @@ export const handleIncomingEmail = async (
   env: CloudflareBindings,
   ctx: ExecutionContext
 ) => {
-  let reservedAddressId: string | null = null;
-  let reservedOrganizationId: string | null = null;
-  let emailId: string | null = null;
-  let addressId: string | null = null;
-  let messageId: string | null = null;
-  let normalizedRawSize: number | null = null;
-  let rawTruncated = false;
-
-  const logFields = (extra: Record<string, unknown> = {}) => ({
-    emailId,
-    addressId,
-    messageId,
-    rawSize: normalizedRawSize,
-    rawTruncated,
-    ...extra,
-  });
-  const trackOperationalEvent = (
-    input: Omit<Parameters<typeof recordOperationalEventSafely>[0], "env">
-  ) => {
-    ctx.waitUntil(recordOperationalEventSafely({ env, ...input }));
-  };
+  const report = createInboundReporter(env, ctx);
 
   try {
-    const recipient = normalizeAddress(message.to);
-    const atIndex = recipient.lastIndexOf("@");
-
-    if (atIndex === -1) {
-      trackOperationalEvent({
-        severity: "warning",
-        type: "inbound_rejected",
-        message: "Inbound email rejected because the recipient was invalid",
-        metadata: { reason: "invalid_recipient" },
-      });
-      message.setReject("Invalid recipient address");
-      return;
-    }
-
-    const db = getDb(env);
-    const addressRow = await findAddressByRecipient(db, recipient);
-
-    if (!addressRow) {
-      trackOperationalEvent({
-        severity: "info",
-        type: "inbound_rejected",
-        message: "Inbound email rejected because the address is not registered",
-        metadata: { reason: "address_not_registered" },
-      });
-      message.setReject("Address not registered");
-      return;
-    }
-
-    const availability = validateAddressAvailability(addressRow);
-    if (!availability.allowed) {
-      trackOperationalEvent({
-        severity: "info",
-        type: "inbound_rejected",
-        organizationId: addressRow.organizationId,
-        addressId: addressRow.id,
-        message: "Inbound email rejected because the address is unavailable",
-        metadata: { reason: availability.reason },
-      });
-      message.setReject(availability.reason);
-      return;
-    }
-    addressId = addressRow.id;
-    const organizationId = addressRow.organizationId!;
-    messageId = message.headers.get("message-id");
-    emailId = crypto.randomUUID();
-
-    if (messageId) {
-      const existingEmail = await findInboundEmailByAddressAndMessageId(
-        db,
-        addressRow.id,
-        messageId
-      );
-
-      if (existingEmail) {
-        logInboundInfo(
-          "[email] Duplicate inbound delivery skipped",
-          logFields()
-        );
-        trackOperationalEvent({
-          severity: "info",
-          type: "inbound_duplicate",
-          organizationId,
-          addressId: addressRow.id,
-          message: "Duplicate inbound email delivery skipped",
-          metadata: { messageId },
-        });
-        return;
-      }
-    }
-
-    const senderRaw = message.from ?? message.headers.get("from");
-    const senderPolicy = shouldAcceptSenderDomain({
-      meta: addressRow.meta,
-      senderRaw,
-    });
-
-    if (!senderPolicy.allowed) {
-      logInboundInfo(
-        "[email] Dropped email from disallowed sender domain",
-        logFields({
-          to: recipient,
-          from: senderRaw ?? "unknown",
-          senderDomain: senderPolicy.senderDomain ?? "unknown",
-          allowedFromDomains: senderPolicy.allowedFromDomains,
-        })
-      );
-      trackOperationalEvent({
-        severity: "info",
-        type: "inbound_rejected",
-        organizationId,
-        addressId: addressRow.id,
-        message: "Inbound email dropped by sender-domain policy",
-        metadata: {
-          reason: "disallowed_sender_domain",
-          senderDomain: senderPolicy.senderDomain ?? "unknown",
-          allowedFromDomains: senderPolicy.allowedFromDomains,
-        },
-      });
-      return;
-    }
-
-    const abuseCheck = await checkInboundAbusePreflight({
-      env,
-      addressId: addressRow.id,
-      meta: addressRow.meta,
-      senderRaw,
-    });
-    if (!abuseCheck.allowed) {
-      trackOperationalEvent({
-        severity: "warning",
-        type: "inbound_abuse_block",
-        organizationId,
-        addressId: addressRow.id,
-        message: "Inbound email blocked by abuse policy",
-        metadata: {
-          reason: abuseCheck.reason,
-          senderDomain: abuseCheck.senderDomain,
-        },
-      });
-      return;
-    }
-    const addressMeta = parseAddressMeta(addressRow.meta);
-    const addressHardLimit = getMaxReceivedEmailsPerAddress(env);
-    const organizationHardLimit = getMaxReceivedEmailsPerOrganization(env);
-    const configuredMaxReceivedEmailCount =
-      getMaxReceivedEmailCountFromMeta(addressMeta);
-    const maxReceivedEmailCount = Math.min(
-      configuredMaxReceivedEmailCount ?? addressHardLimit,
-      addressHardLimit
-    );
-    const maxReceivedEmailAction =
-      getMaxReceivedEmailActionFromMeta(addressMeta);
-
-    const maxBytes =
-      parsePositiveNumber(env.EMAIL_MAX_BYTES) ?? EMAIL_MAX_BYTES_DEFAULT;
-    const maxBodyBytes =
-      parsePositiveNumber(env.EMAIL_BODY_MAX_BYTES) ??
-      EMAIL_BODY_MAX_BYTES_DEFAULT;
-
-    const rawSizeResult = normalizeInboundRawSize(message.rawSize);
-    if (!rawSizeResult.ok) {
-      logInboundError(
-        "[email] Rejected inbound email due to invalid rawSize",
-        logFields({
-          rawSizeType: rawSizeResult.receivedType,
-          rawSizeValue: rawSizeResult.receivedValue,
-          reason: rawSizeResult.reason,
-        })
-      );
-      trackOperationalEvent({
-        severity: "error",
-        type: "inbound_rejected",
-        organizationId,
-        addressId: addressRow.id,
-        emailId,
-        message: "Inbound email rejected because rawSize was invalid",
-        metadata: {
-          reason: rawSizeResult.reason,
-          rawSizeType: rawSizeResult.receivedType,
-        },
-      });
-      message.setReject("Temporary processing error");
-      return;
-    }
-
-    normalizedRawSize = rawSizeResult.value;
-    const attachmentsEnabled = isEmailAttachmentsEnabled(env);
-    let raw = "";
-    let rawBytes!: Awaited<ReturnType<typeof readRawWithLimit>>["rawBytes"];
-    let bodyHtml: string | undefined;
-    let bodyText: string | undefined;
-    let attachments: Awaited<
-      ReturnType<typeof extractBodiesFromRaw>
-    >["attachments"] = [];
-
-    try {
-      const readResult = await readRawWithLimit(message.raw, maxBytes);
-      raw = readResult.raw;
-      rawBytes = readResult.rawBytes;
-      rawTruncated = readResult.truncated;
-
-      const parsedBodies = await extractBodiesFromRaw(rawBytes, {
-        includeAttachments: attachmentsEnabled,
-      });
-      const sanitizedHtml = parsedBodies.html
-        ? await sanitizeEmailHtml(parsedBodies.html)
-        : undefined;
-
-      bodyHtml = capTextForStorage(sanitizedHtml, maxBodyBytes);
-      bodyText = capTextForStorage(parsedBodies.text, maxBodyBytes);
-      attachments = parsedBodies.attachments;
-
-      logInboundInfo(
-        "[email] Parsed inbound email",
-        logFields({
-          rawBytesLength: rawBytes.byteLength,
-          rawLength: raw.length,
-          bodyHtmlLength: bodyHtml?.length ?? 0,
-          bodyTextLength: bodyText?.length ?? 0,
-          attachmentCount: attachments.length,
-        })
-      );
-    } catch (error) {
-      logInboundError(
-        "[email] Failed to parse inbound email",
-        logFields({ error })
-      );
-      trackOperationalEvent({
-        severity: "error",
-        type: "inbound_parse_failed",
-        organizationId,
-        addressId: addressRow.id,
-        emailId,
-        message: "Inbound email parsing failed",
-        metadata: {
-          error: error instanceof Error ? error.message : String(error),
-        },
-      });
-      message.setReject("Temporary processing error");
-      return;
-    }
-
-    const storeHeadersInDb = parseBooleanEnv(
-      env.EMAIL_STORE_HEADERS_IN_DB,
-      false
-    );
-    const storeRawInDb = parseBooleanEnv(env.EMAIL_STORE_RAW_IN_DB, false);
-
-    const headersJson = toStoredHeadersJson(message.headers, storeHeadersInDb);
-    const receivedAt = new Date();
-    const senderHeaderValue = message.headers.get("from");
-    const senderValue = parseSenderIdentity(senderHeaderValue)?.formatted;
-    const fromValue = message.from ?? "unknown";
-    const toValue = message.to || recipient;
-
-    let inboxSlotReserved = false;
-    let reservationDecision = "reserved";
-    let reservationResult = await reserveInboxSlotWithLimits({
-      db,
-      addressId: addressRow.id,
-      organizationId,
-      maxReceivedEmailCount,
-      maxOrganizationReceivedEmailCount: organizationHardLimit,
-    });
-    inboxSlotReserved = reservationResult.reserved;
-    let reservationFailureReason =
-      getReservationFailureReason(reservationResult);
-    reservationDecision = inboxSlotReserved
-      ? "reserved"
-      : (reservationFailureReason ?? "conflict");
-
-    if (
-      !inboxSlotReserved &&
-      reservationFailureReason === "address_limit" &&
-      maxReceivedEmailAction === "cleanAll"
-    ) {
-      if (env.R2_BUCKET) {
-        try {
-          await Promise.all([
-            deleteR2ObjectsByPrefix({
-              bucket: env.R2_BUCKET,
-              prefix: `email-attachments/${organizationId}/${addressRow.id}/`,
-            }),
-            deleteR2ObjectsByPrefix({
-              bucket: env.R2_BUCKET,
-              prefix: `email-raw/${organizationId}/${addressRow.id}/`,
-            }),
-          ]);
-        } catch (error) {
-          logInboundError(
-            "[email] Failed to clean address files after limit reached",
-            logFields({
-              organizationId,
-              error,
-            })
-          );
-          trackOperationalEvent({
-            severity: "error",
-            type: "inbound_storage_failed",
-            organizationId,
-            addressId: addressRow.id,
-            emailId,
-            message: "Failed to clean stored files after inbox limit cleanup",
-            metadata: {
-              reason: "limit_cleanup_failed",
-              error: error instanceof Error ? error.message : String(error),
-            },
-          });
-          message.setReject("Temporary processing error");
-          return;
-        }
-      }
-
-      await deleteEmailsForAddress(db, addressRow.id);
-      await resetAddressEmailCount(db, addressRow.id);
-      reservationResult = await reserveInboxSlotWithLimits({
-        db,
-        addressId: addressRow.id,
-        organizationId,
-        maxReceivedEmailCount,
-        maxOrganizationReceivedEmailCount: organizationHardLimit,
-      });
-      inboxSlotReserved = reservationResult.reserved;
-      reservationFailureReason = getReservationFailureReason(reservationResult);
-      reservationDecision = inboxSlotReserved
-        ? "reserved_after_cleanup"
-        : reservationFailureReason === "organization_limit"
-          ? "organization_limit_after_cleanup"
-          : reservationFailureReason === "address_limit"
-            ? "rejected_after_cleanup"
-            : (reservationFailureReason ?? "conflict");
-    }
-
-    if (!inboxSlotReserved) {
-      logInboundInfo(
-        "[email] Inbound reservation decision",
-        logFields({
-          decision: reservationDecision,
-          maxReceivedEmailCount,
-          maxReceivedEmailAction,
-          organizationHardLimit,
-        })
-      );
-
-      if (reservationFailureReason === "organization_limit") {
-        trackOperationalEvent({
-          severity: "warning",
-          type: "inbound_limit_reached",
-          organizationId,
-          addressId: addressRow.id,
-          emailId,
-          message:
-            "Inbound email rejected because organization inbox limit was reached",
-          metadata: {
-            reason: reservationFailureReason,
-            organizationHardLimit,
-          },
-        });
-        message.setReject("Organization inbox limit reached");
-        return;
-      }
-      if (reservationFailureReason === "address_limit") {
-        trackOperationalEvent({
-          severity: "warning",
-          type: "inbound_limit_reached",
-          organizationId,
-          addressId: addressRow.id,
-          emailId,
-          message:
-            "Inbound email dropped because address inbox limit was reached",
-          metadata: {
-            reason: reservationFailureReason,
-            maxReceivedEmailCount,
-            maxReceivedEmailAction,
-          },
-        });
-        return;
-      }
-
-      trackOperationalEvent({
-        severity: "error",
-        type: "system_error",
-        organizationId,
-        addressId: addressRow.id,
-        emailId,
-        message: "Inbound email reservation failed unexpectedly",
-        metadata: { reason: reservationFailureReason ?? "conflict" },
-      });
-      message.setReject("Temporary processing error");
-      return;
-    }
-
-    reservedAddressId = addressRow.id;
-    reservedOrganizationId = organizationId;
-
-    logInboundInfo(
-      "[email] Inbound reservation decision",
-      logFields({
-        decision: reservationDecision,
-        maxReceivedEmailCount,
-        maxReceivedEmailAction,
-        organizationHardLimit,
-      })
-    );
-
-    logInboundInfo(
-      "[email] Inbound email insert attempt",
-      logFields({
-        storeHeadersInDb,
-        storeRawInDb,
-      })
-    );
-
-    let insertResult: Awaited<ReturnType<typeof insertInboundEmail>>;
-    try {
-      insertResult = await insertInboundEmail(db, {
-        id: emailId,
-        addressId: addressRow.id,
-        messageId: messageId ?? undefined,
-        sender: senderValue,
-        from: fromValue,
-        to: toValue,
-        subject: message.headers.get("subject") ?? undefined,
-        headers: headersJson,
-        bodyHtml,
-        bodyText,
-        raw: storeRawInDb ? raw : undefined,
-        rawSize: normalizedRawSize,
-        rawTruncated,
-        receivedAt,
-        countAlreadyReserved: inboxSlotReserved,
-      });
-    } catch (error) {
-      logInboundError(
-        "[email] Inbound email insert failed",
-        logFields({ error })
-      );
-      trackOperationalEvent({
-        severity: "error",
-        type: "system_error",
-        organizationId,
-        addressId: addressRow.id,
-        emailId,
-        message: "Inbound email database insert failed",
-        metadata: {
-          error: error instanceof Error ? error.message : String(error),
-        },
-      });
-      throw error;
-    }
-
-    if (!insertResult.inserted) {
-      if (reservedAddressId) {
-        await decrementAddressEmailCount(db, reservedAddressId);
-        reservedAddressId = null;
-        reservedOrganizationId = null;
-      }
-
-      logInboundInfo(
-        "[email] Inbound email insert not applied",
-        logFields({ reason: "duplicate" })
-      );
-      return;
-    }
-
-    logInboundInfo("[email] Inbound email insert succeeded", logFields());
-
-    reservedAddressId = null;
-    reservedOrganizationId = null;
-
-    if ("context" in abuseCheck) {
-      try {
-        await recordAcceptedInboundEmailAbuse({
-          context: abuseCheck.context,
-        });
-      } catch (error) {
-        logInboundError(
-          "[email] Failed to record inbound abuse counters",
-          logFields({ error })
-        );
-      }
-    }
-
-    ctx.waitUntil(
-      (async () => {
-        await persistRawEmailToR2({
-          env,
-          rawBytes,
-          emailId,
-          organizationId,
-          addressId: addressRow.id,
-        });
-
-        await persistAttachments({
-          attachments,
-          env,
-          db: getDb(env),
-          emailId,
-          organizationId,
-          addressId: addressRow.id,
-          userId: addressRow.userId,
-        });
-      })().catch(error =>
-        recordOperationalEventSafely({
-          env,
-          severity: "error",
-          type: "inbound_storage_failed",
-          organizationId,
-          addressId: addressRow.id,
-          emailId,
-          message: "Inbound email storage persistence failed",
-          metadata: {
-            error: error instanceof Error ? error.message : String(error),
-          },
-        })
-      )
-    );
-
-    ctx.waitUntil(updateAddressLastReceivedAt(db, addressRow.id, receivedAt));
-
-    ctx.waitUntil(
-      dispatchEmailReceivedEvent({
-        env,
-        organizationId,
-        addressId: addressRow.id,
-        emailId,
-        attachmentCount: attachments.length,
-      }).catch(error => {
-        logInboundError("[email] Integration dispatch failed", {
-          ...logFields(),
-          organizationId,
-          error,
-        });
-        return recordOperationalEventSafely({
-          env,
-          severity: "error",
-          type: "integration_dispatch_failed",
-          organizationId,
-          addressId: addressRow.id,
-          emailId,
-          message: "Integration dispatch failed after inbound email receipt",
-          metadata: {
-            error: error instanceof Error ? error.message : String(error),
-          },
-        });
-      })
-    );
-
-    const forwardTo = env.EMAIL_FORWARD_TO?.trim();
-    if (forwardTo) {
-      ctx.waitUntil(
-        message.forward(forwardTo).catch(error => {
-          logInboundError("[email] Forward failed", {
-            ...logFields(),
-            recipient,
-            forwardTo,
-            error,
-          });
-        })
-      );
-    }
+    await receiveEmail({ message, env, ctx, report });
   } catch (error) {
-    if (reservedAddressId) {
-      try {
-        await decrementAddressEmailCount(getDb(env), reservedAddressId);
-      } catch (decrementError) {
-        logInboundError(
-          "[email] Failed to rollback address email_count after processing error",
-          {
-            ...logFields(),
-            organizationId: reservedOrganizationId,
-            decrementError,
-          }
-        );
-      }
-    }
-    logInboundError("[email] Unhandled processing error", logFields({ error }));
-    trackOperationalEvent({
-      severity: "error",
-      type: "system_error",
-      organizationId: reservedOrganizationId,
-      addressId: reservedAddressId ?? addressId,
-      emailId,
-      message: "Unhandled inbound email processing error",
-      metadata: {
-        error: error instanceof Error ? error.message : String(error),
-      },
-    });
-    message.setReject("Temporary processing error");
+    report.failure(
+      "system_error",
+      "Unhandled inbound email processing error",
+      error
+    );
+    // Cloudflare turns a thrown error into a temporary failure, so the sender
+    // retries. setReject() would bounce the email for good.
+    throw error;
   }
 };

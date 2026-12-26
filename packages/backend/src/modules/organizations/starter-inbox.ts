@@ -12,10 +12,7 @@ import {
   findAutoCreatedAddressByOrganization,
   insertAddress,
 } from "@/modules/email-addresses/repo";
-import {
-  insertInboundEmail,
-  updateAddressLastReceivedAt,
-} from "@/modules/inbound-email/repo";
+import { insertInboundEmail } from "@/modules/inbound-email/repo";
 
 const LOCAL_PART_MAX_ATTEMPTS = 24;
 const ADJECTIVES = [
@@ -410,21 +407,8 @@ const ensureStarterSampleEmails = async ({
       rawSize: getRawSize(raw),
       rawTruncated: false,
       receivedAt: sample.receivedAt,
-      countAlreadyReserved: false,
       isSample: true,
     });
-  }
-
-  const latestReceivedAt = samples.reduce<Date | null>(
-    (latest, sample) =>
-      latest === null || sample.receivedAt.getTime() > latest.getTime()
-        ? sample.receivedAt
-        : latest,
-    null
-  );
-
-  if (latestReceivedAt) {
-    await updateAddressLastReceivedAt(db, addressId, latestReceivedAt);
   }
 
   return {

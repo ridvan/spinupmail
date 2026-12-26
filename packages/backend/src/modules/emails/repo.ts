@@ -105,98 +105,6 @@ export const findAddressByValueAndOrganization = (
     )
     .get();
 
-export const insertEmailSearchEntry = async ({
-  db,
-  emailId,
-  subject,
-  sender,
-  senderAddress,
-  bodyText,
-}: {
-  db: AppDb;
-  emailId: string;
-  subject?: string | null;
-  sender?: string | null;
-  senderAddress: string;
-  bodyText?: string | null;
-}) => {
-  await db.$client
-    .prepare(
-      `
-        INSERT INTO emails_search (
-          subject,
-          sender,
-          sender_address,
-          body_text,
-          email_id
-        )
-        VALUES (?, ?, ?, ?, ?)
-      `
-    )
-    .bind(subject ?? "", sender ?? "", senderAddress, bodyText ?? "", emailId)
-    .run();
-};
-
-export const buildInsertEmailSearchEntryStatement = ({
-  db,
-  emailId,
-  subject,
-  sender,
-  senderAddress,
-  bodyText,
-}: {
-  db: AppDb;
-  emailId: string;
-  subject?: string | null;
-  sender?: string | null;
-  senderAddress: string;
-  bodyText?: string | null;
-}) =>
-  db.$client
-    .prepare(
-      `
-        INSERT INTO emails_search (
-          subject,
-          sender,
-          sender_address,
-          body_text,
-          email_id
-        )
-        VALUES (?, ?, ?, ?, ?)
-      `
-    )
-    .bind(subject ?? "", sender ?? "", senderAddress, bodyText ?? "", emailId);
-
-export const deleteEmailSearchEntryByEmailId = async (
-  db: AppDb,
-  emailId: string
-) => {
-  await db.$client
-    .prepare(`DELETE FROM emails_search WHERE email_id = ?`)
-    .bind(emailId)
-    .run();
-};
-
-export const deleteEmailSearchEntriesByAddressId = async (
-  db: AppDb,
-  addressId: string
-) => {
-  await buildDeleteEmailSearchEntriesByAddressIdStatement(db, addressId).run();
-};
-
-export const deleteEmailSearchEntriesByEmailIds = async (
-  db: AppDb,
-  emailIds: string[]
-) => {
-  if (emailIds.length === 0) return;
-
-  const placeholders = emailIds.map(() => "?").join(", ");
-  await db.$client
-    .prepare(`DELETE FROM emails_search WHERE email_id IN (${placeholders})`)
-    .bind(...emailIds)
-    .run();
-};
-
 export const buildDeleteEmailByIdAndAddressStatement = (
   db: AppDb,
   emailId: string,
@@ -206,67 +114,21 @@ export const buildDeleteEmailByIdAndAddressStatement = (
     .prepare(`DELETE FROM emails WHERE id = ? AND address_id = ?`)
     .bind(emailId, addressId);
 
-export const buildDeleteEmailSearchEntryByEmailIdStatement = (
-  db: AppDb,
-  emailId: string
-) =>
-  db.$client
-    .prepare(`DELETE FROM emails_search WHERE email_id = ?`)
-    .bind(emailId);
-
-export const buildDeleteEmailSearchEntriesByEmailIdsStatement = (
-  db: AppDb,
-  emailIds: string[]
-) => {
-  if (emailIds.length === 0) {
-    throw new Error("emailIds must not be empty");
-  }
-
-  const placeholders = emailIds.map(() => "?").join(", ");
-  return db.$client
-    .prepare(`DELETE FROM emails_search WHERE email_id IN (${placeholders})`)
-    .bind(...emailIds);
-};
-
-export const maybeBuildDeleteEmailSearchEntriesByEmailIdsStatement = (
-  db: AppDb,
-  emailIds: string[]
-) => {
-  if (emailIds.length === 0) {
-    return null;
-  }
-
-  return buildDeleteEmailSearchEntriesByEmailIdsStatement(db, emailIds);
-};
-
-export const buildDeleteEmailSearchEntriesByAddressIdStatement = (
-  db: AppDb,
-  addressId: string
-) =>
-  db.$client
-    .prepare(
-      `
-        DELETE FROM emails_search
-        WHERE email_id IN (
-          SELECT id FROM emails WHERE address_id = ?
-        )
-      `
-    )
-    .bind(addressId);
-
+/** Run before deleting the email; a repeated delete then leaves the count alone. */
 export const buildDecrementAddressEmailCountStatement = (
   db: AppDb,
-  addressId: string
+  addressId: string,
+  emailId: string
 ) =>
   db.$client
     .prepare(
       `
         UPDATE email_addresses
         SET email_count = max(email_count - 1, 0)
-        WHERE id = ?
+        WHERE id = ? AND EXISTS (SELECT 1 FROM emails WHERE id = ?)
       `
     )
-    .bind(addressId);
+    .bind(addressId, emailId);
 
 export const listEmailsForAddress = ({
   db,
@@ -613,22 +475,3 @@ export const findAttachmentKeysByEmailAndOrganization = (
         eq(emailAttachments.organizationId, organizationId)
       )
     );
-
-export const deleteEmailByIdAndAddress = (
-  db: AppDb,
-  emailId: string,
-  addressId: string
-) =>
-  db
-    .delete(emails)
-    .where(and(eq(emails.id, emailId), eq(emails.addressId, addressId)))
-    .run();
-
-export const decrementAddressEmailCount = (db: AppDb, addressId: string) =>
-  db
-    .update(emailAddresses)
-    .set({
-      emailCount: sql`max(${emailAddresses.emailCount} - 1, 0)`,
-    })
-    .where(eq(emailAddresses.id, addressId))
-    .run();

@@ -1,13 +1,7 @@
 import { SQLiteAsyncDialect } from "drizzle-orm/sqlite-core";
 import {
-  buildDeleteEmailSearchEntriesByAddressIdStatement,
   buildDeleteEmailByIdAndAddressStatement,
-  buildDeleteEmailSearchEntriesByEmailIdsStatement,
-  buildDeleteEmailSearchEntryByEmailIdStatement,
   buildDecrementAddressEmailCountStatement,
-  buildInsertEmailSearchEntryStatement,
-  deleteEmailSearchEntriesByEmailIds,
-  deleteEmailSearchEntryByEmailId,
   findAddressByIdAndOrganization,
   findAddressByValueAndOrganization,
   findAttachmentByIdsAndOrganization,
@@ -17,9 +11,7 @@ import {
   findEmailDeleteTargetByIdAndOrganization,
   findEmailDetailByIdAndOrganization,
   findEmailRawSourceByIdAndOrganization,
-  insertEmailSearchEntry,
   listEmailsForAddress,
-  maybeBuildDeleteEmailSearchEntriesByEmailIdsStatement,
   searchEmailsForAddress,
 } from "@/modules/emails/repo";
 
@@ -82,75 +74,6 @@ type AppDbLike = {
 };
 
 describe("emails repo", () => {
-  it("rejects empty email id lists in the strict builder", () => {
-    const db = {
-      $client: {
-        prepare: vi.fn((query: string) => createPreparedStatement(query)),
-      },
-    } as unknown as Parameters<
-      typeof buildDeleteEmailSearchEntriesByEmailIdsStatement
-    >[0];
-
-    expect(() =>
-      buildDeleteEmailSearchEntriesByEmailIdsStatement(db, [])
-    ).toThrowError("emailIds must not be empty");
-  });
-
-  it("returns null for empty email id lists in the conditional builder", () => {
-    const db = {
-      $client: {
-        prepare: vi.fn((query: string) => createPreparedStatement(query)),
-      },
-    } as unknown as Parameters<
-      typeof maybeBuildDeleteEmailSearchEntriesByEmailIdsStatement
-    >[0];
-
-    expect(
-      maybeBuildDeleteEmailSearchEntriesByEmailIdsStatement(db, [])
-    ).toBeNull();
-  });
-
-  it("builds a single-email FTS delete statement", () => {
-    const db = {
-      $client: {
-        prepare: vi.fn((query: string) => createPreparedStatement(query)),
-      },
-    } as unknown as Parameters<
-      typeof buildDeleteEmailSearchEntryByEmailIdStatement
-    >[0];
-
-    const statement = buildDeleteEmailSearchEntryByEmailIdStatement(
-      db,
-      "email-1"
-    ) as unknown as { query: string; values: unknown[] };
-
-    expect(statement.query).toContain(
-      "DELETE FROM emails_search WHERE email_id = ?"
-    );
-    expect(statement.values).toEqual(["email-1"]);
-  });
-
-  it("builds an address-scoped FTS delete statement", () => {
-    const db = {
-      $client: {
-        prepare: vi.fn((query: string) => createPreparedStatement(query)),
-      },
-    } as unknown as Parameters<
-      typeof buildDeleteEmailSearchEntriesByAddressIdStatement
-    >[0];
-
-    const statement = buildDeleteEmailSearchEntriesByAddressIdStatement(
-      db,
-      "address-1"
-    ) as unknown as { query: string; values: unknown[] };
-
-    expect(statement.query).toContain("DELETE FROM emails_search");
-    expect(statement.query).toContain(
-      "SELECT id FROM emails WHERE address_id = ?"
-    );
-    expect(statement.values).toEqual(["address-1"]);
-  });
-
   it("builds a decrement statement for the address email count", () => {
     const db = {
       $client: {
@@ -162,51 +85,15 @@ describe("emails repo", () => {
 
     const statement = buildDecrementAddressEmailCountStatement(
       db,
-      "address-1"
+      "address-1",
+      "email-1"
     ) as unknown as { query: string; values: unknown[] };
 
     expect(statement.query).toContain("UPDATE email_addresses");
     expect(statement.query).toContain(
       "SET email_count = max(email_count - 1, 0)"
     );
-    expect(statement.values).toEqual(["address-1"]);
-  });
-
-  it("builds and executes insert/delete search-entry statements with normalized empty fields", async () => {
-    const run = vi.fn().mockResolvedValue(undefined);
-    const prepare = vi.fn().mockImplementation((query: string) => {
-      const statement = createPreparedStatement(query) as {
-        query: string;
-        values: unknown[];
-        bind: (...values: unknown[]) => unknown;
-        run?: () => Promise<void>;
-      };
-      statement.run = run;
-      return statement;
-    });
-    const db = {
-      $client: {
-        prepare,
-      },
-    } as unknown as Parameters<typeof insertEmailSearchEntry>[0]["db"];
-
-    const built = buildInsertEmailSearchEntryStatement({
-      db,
-      emailId: "email-1",
-      senderAddress: "sender@example.com",
-    }) as unknown as { query: string; values: unknown[] };
-
-    expect(built.query).toContain("INSERT INTO emails_search");
-    expect(built.values).toEqual(["", "", "sender@example.com", "", "email-1"]);
-
-    await insertEmailSearchEntry({
-      db,
-      emailId: "email-2",
-      senderAddress: "sender@example.com",
-    });
-    await deleteEmailSearchEntryByEmailId(db, "email-2");
-
-    expect(run).toHaveBeenCalledTimes(2);
+    expect(statement.values).toEqual(["address-1", "email-1"]);
   });
 
   it("builds address-scoped delete statements for email rows", () => {
@@ -228,26 +115,6 @@ describe("emails repo", () => {
       "DELETE FROM emails WHERE id = ? AND address_id = ?"
     );
     expect(statement.values).toEqual(["email-1", "address-1"]);
-  });
-
-  it("deletes multiple email search entries when ids are provided", async () => {
-    const statement = createPreparedStatement("");
-    const run = vi.fn().mockResolvedValue(undefined);
-    Object.assign(statement, { run });
-    const db = {
-      $client: {
-        prepare: vi.fn((query: string) => {
-          statement.query = query;
-          return statement;
-        }),
-      },
-    } as unknown as Parameters<typeof deleteEmailSearchEntriesByEmailIds>[0];
-
-    await deleteEmailSearchEntriesByEmailIds(db, ["email-1", "email-2"]);
-
-    expect(statement.query).toContain("WHERE email_id IN (?, ?)");
-    expect(statement.values).toEqual(["email-1", "email-2"]);
-    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it("returns no search results for punctuation-only queries without touching the database", async () => {
