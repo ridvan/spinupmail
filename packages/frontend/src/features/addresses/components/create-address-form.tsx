@@ -1,29 +1,19 @@
 import { useForm } from "@tanstack/react-form";
-import {
-  Cancel01Icon,
-  ConnectIcon,
-  Delete02Icon,
-  ShuffleIcon,
-  TelegramIcon,
-} from "@/lib/hugeicons";
+import { Cancel01Icon, Delete02Icon, ShuffleIcon } from "@/lib/hugeicons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { z } from "zod";
 import { Link } from "react-router";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
-  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
-  FieldLegend,
   FieldLabel,
+  FieldLegend,
   FieldSet,
-  FieldTitle,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -34,7 +24,6 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { SendIcon, type SendIconHandle } from "@/components/ui/send";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -44,7 +33,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
@@ -57,13 +45,8 @@ import {
 } from "@/features/addresses/lib/forced-local-part-prefix";
 import {
   ADDRESS_LOCAL_PART_MAX_LENGTH,
-  ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS,
   ADDRESS_TTL_MAX_MINUTES,
-  ALLOWED_FROM_DOMAIN_MAX_LENGTH,
-  ALLOWED_FROM_DOMAINS_MAX_ITEMS,
-  addressPartRegex,
-  domainRegex,
-  hasReservedLocalPartKeyword,
+  DEFAULT_MAX_RECEIVED_EMAILS_PER_ADDRESS,
   normalizeDomainToken,
   uniqueDomains,
 } from "@/features/addresses/schemas/address-form";
@@ -73,6 +56,15 @@ import type {
   IntegrationProvider,
   OrganizationIntegrationSummary,
 } from "@/lib/api";
+import {
+  type CreateAddressFormValues,
+  createAddressSchema,
+  getNormalizedSelectedDomain,
+  getSingleAvailableDomain,
+} from "@/features/addresses/schemas/create-address-form";
+import { generateRandomLocalPart } from "@/features/addresses/lib/random-local-part";
+import { useAvailableIntegrations } from "@/features/addresses/lib/address-integrations";
+import { CreateAddressIntegrationsField } from "@/features/addresses/components/create-address-integrations-field";
 
 type CreateAddressFormProps = {
   domains: string[];
@@ -83,214 +75,6 @@ type CreateAddressFormProps = {
   canManageIntegrations?: boolean;
   integrations?: OrganizationIntegrationSummary[];
 };
-
-type CreateAddressFormValues = {
-  localPart: string;
-  ttlMinutes: number | undefined;
-  domain: string;
-  allowedFromDomains: string[];
-  integrationIds: string[];
-  maxReceivedEmailCount: number | undefined;
-  maxReceivedEmailAction: "cleanAll" | "dropNew" | "";
-  acceptedRiskNotice: boolean;
-};
-
-const RANDOM_LOCAL_PART_PRIMARY_WORDS = [
-  "reply",
-  "relay",
-  "route",
-  "inbox",
-  "sender",
-  "signal",
-  "thread",
-  "parcel",
-  "letter",
-  "dispatch",
-  "courier",
-  "post",
-  "mail",
-  "note",
-  "drop",
-  "queue",
-];
-
-const RANDOM_LOCAL_PART_SECONDARY_WORDS = [
-  "desk",
-  "dock",
-  "hub",
-  "lane",
-  "port",
-  "box",
-  "bridge",
-  "flow",
-  "grid",
-  "line",
-  "pulse",
-  "stack",
-  "beam",
-  "gate",
-  "point",
-  "room",
-];
-
-const getRandomItem = <Item,>(items: Item[]) =>
-  items[Math.floor(Math.random() * items.length)];
-
-const generateRandomSuffix = () =>
-  Math.floor(Math.random() * (36 * 36))
-    .toString(36)
-    .padStart(2, "0");
-
-const buildRandomLocalPart = () =>
-  `${getRandomItem(RANDOM_LOCAL_PART_PRIMARY_WORDS)}-${getRandomItem(RANDOM_LOCAL_PART_SECONDARY_WORDS)}-${generateRandomSuffix()}`;
-
-const generateRandomLocalPart = (
-  currentValue = "",
-  maxLength = ADDRESS_LOCAL_PART_MAX_LENGTH
-) => {
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    const candidate = buildRandomLocalPart();
-    if (
-      candidate !== currentValue &&
-      candidate.length <= maxLength &&
-      addressPartRegex.test(candidate) &&
-      !hasReservedLocalPartKeyword(candidate)
-    ) {
-      return candidate;
-    }
-  }
-
-  const fallbackCandidate =
-    ["relay-x1", "note-x1", "queue-x1", "box-x1", "x1"].find(
-      candidate => candidate !== currentValue && candidate.length <= maxLength
-    ) ?? "";
-
-  return fallbackCandidate || (maxLength > 0 ? "x" : "");
-};
-
-const DEFAULT_MAX_RECEIVED_EMAILS_PER_ADDRESS = 100;
-
-const INTEGRATION_PROVIDER_LABELS: Record<IntegrationProvider, string> = {
-  telegram: "Telegram",
-};
-
-const getIntegrationProviderIcon = (provider: IntegrationProvider) => {
-  switch (provider) {
-    case "telegram":
-      return TelegramIcon;
-  }
-};
-
-const getIntegrationConnectionSummary = (
-  integration: OrganizationIntegrationSummary
-) => {
-  switch (integration.provider) {
-    case "telegram":
-      return (
-        integration.publicConfig.chatLabel ?? integration.publicConfig.chatId
-      );
-  }
-};
-
-const getNormalizedSelectedDomain = (value: string) =>
-  normalizeDomainToken(value);
-
-const getSingleAvailableDomain = (availableDomains: string[]) =>
-  availableDomains.length === 1 ? (availableDomains[0] ?? "") : "";
-
-const createAddressSchema = (
-  availableDomains: string[],
-  localPartMaxLength: number,
-  maxReceivedEmailsPerAddress: number
-) =>
-  z.object({
-    localPart: z
-      .string()
-      .trim()
-      .min(1, "Username is required")
-      .max(localPartMaxLength, {
-        message: `Username must be ${localPartMaxLength} characters or fewer`,
-      })
-      .refine(value => addressPartRegex.test(value), {
-        message:
-          "Username can contain letters, numbers, dot, underscore, plus, and dash",
-      })
-      .refine(value => !hasReservedLocalPartKeyword(value), {
-        message: "This username is reserved and cannot be used",
-      }),
-    ttlMinutes: z.union([
-      z
-        .number()
-        .int({ message: "TTL must be a whole number" })
-        .positive({ message: "TTL must be a positive number" })
-        .max(ADDRESS_TTL_MAX_MINUTES, {
-          message: `TTL must be ${ADDRESS_TTL_MAX_MINUTES} minutes or less`,
-        }),
-      z.undefined(),
-    ]),
-    domain: z.string().superRefine((value, ctx) => {
-      const normalizedDomain = getNormalizedSelectedDomain(value);
-      const selectedDomain =
-        normalizedDomain || getSingleAvailableDomain(availableDomains);
-
-      if (!selectedDomain) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Domain is required",
-        });
-        return;
-      }
-
-      if (!availableDomains.includes(selectedDomain)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Select one of the available domains",
-        });
-      }
-    }),
-    allowedFromDomains: z
-      .array(z.string().trim())
-      .max(ALLOWED_FROM_DOMAINS_MAX_ITEMS, {
-        message: `You can add up to ${ALLOWED_FROM_DOMAINS_MAX_ITEMS} allowed sender domains`,
-      })
-      .refine(
-        values =>
-          values.every(
-            domain => domain.length <= ALLOWED_FROM_DOMAIN_MAX_LENGTH
-          ),
-        `Each allowed sender domain must be ${ALLOWED_FROM_DOMAIN_MAX_LENGTH} characters or fewer`
-      )
-      .refine(
-        values => values.every(domain => domainRegex.test(domain)),
-        "Use valid hostnames like `example.com`"
-      ),
-    integrationIds: z.array(z.string()),
-    maxReceivedEmailCount: z
-      .union([
-        z
-          .number()
-          .int({ message: "Max received emails must be a whole number" })
-          .positive({
-            message: "Max received emails must be a positive number",
-          })
-          .max(maxReceivedEmailsPerAddress, {
-            message: `Max received emails must be ${maxReceivedEmailsPerAddress} or less`,
-          }),
-        z.undefined(),
-      ])
-      .refine(value => value !== undefined, {
-        message: "Max received emails is required",
-      }),
-    maxReceivedEmailAction: z
-      .union([z.enum(ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS), z.literal("")])
-      .refine(value => value !== "", {
-        message: "Choose what happens when the limit is reached",
-      }),
-    acceptedRiskNotice: z.boolean().refine(value => value, {
-      message:
-        "You must accept the Terms and Privacy Policy to create an address",
-    }),
-  });
 
 export const CreateAddressForm = ({
   domains,
@@ -307,46 +91,14 @@ export const CreateAddressForm = ({
   const [selectedIntegrationProvider, setSelectedIntegrationProvider] =
     useState<IntegrationProvider | "">("");
   const availableDomains = useMemo(() => uniqueDomains(domains), [domains]);
-  const availableIntegrations = useMemo(
-    () =>
-      integrations.filter(
-        integration =>
-          integration.status === "active" &&
-          integration.supportedEventTypes.includes("email.received")
-      ),
-    [integrations]
-  );
-  const availableIntegrationsByProvider = useMemo(() => {
-    const grouped = {} as Record<
-      IntegrationProvider,
-      OrganizationIntegrationSummary[]
-    >;
-
-    for (const integration of availableIntegrations) {
-      const currentIntegrations = grouped[integration.provider] ?? [];
-      grouped[integration.provider] = [...currentIntegrations, integration];
-    }
-
-    return grouped;
-  }, [availableIntegrations]);
-  const availableIntegrationProviders = useMemo(
-    () => Object.keys(availableIntegrationsByProvider) as IntegrationProvider[],
-    [availableIntegrationsByProvider]
-  );
-  const availableIntegrationIds = useMemo(
-    () => new Set(availableIntegrations.map(integration => integration.id)),
-    [availableIntegrations]
-  );
+  const available = useAvailableIntegrations(integrations);
+  const { availableIntegrationsByProvider, availableIntegrationIds } =
+    available;
   const resolvedSelectedIntegrationProvider =
     selectedIntegrationProvider &&
     availableIntegrationsByProvider[selectedIntegrationProvider]?.length
       ? selectedIntegrationProvider
       : "";
-  const areIntegrationsEnabled = resolvedSelectedIntegrationProvider !== "";
-  const selectedProviderIntegrations = resolvedSelectedIntegrationProvider
-    ? (availableIntegrationsByProvider[resolvedSelectedIntegrationProvider] ??
-      [])
-    : [];
   const defaultDomain = availableDomains[0] ?? "";
   const localPartMaxLength = getCustomLocalPartMaxLength(
     ADDRESS_LOCAL_PART_MAX_LENGTH,
@@ -694,160 +446,13 @@ export const CreateAddressForm = ({
           <form.Field
             name="integrationIds"
             children={field => (
-              <Field className="border-t border-border/70 pt-4">
-                <div className="flex items-center gap-3">
-                  <span className="flex items-center gap-2">
-                    <HugeiconsIcon
-                      icon={ConnectIcon}
-                      strokeWidth={1.9}
-                      className="size-4 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                    <FieldTitle>Integrations</FieldTitle>
-                  </span>
-                  <div className="ml-auto flex items-center gap-2">
-                    <Badge variant="outline">
-                      {field.state.value.length}/{availableIntegrations.length}
-                    </Badge>
-                    <Switch
-                      aria-label="Enable integrations"
-                      className="cursor-pointer"
-                      checked={areIntegrationsEnabled}
-                      disabled={availableIntegrationProviders.length === 0}
-                      onCheckedChange={checked => {
-                        if (checked) {
-                          setSelectedIntegrationProvider(
-                            availableIntegrationProviders[0] ?? ""
-                          );
-                          return;
-                        }
-
-                        setSelectedIntegrationProvider("");
-                        field.handleChange([]);
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {areIntegrationsEnabled ? (
-                  <FieldGroup className="gap-4 pt-2">
-                    <FieldSet>
-                      <FieldLegend variant="label">Providers</FieldLegend>
-                      <RadioGroup
-                        value={resolvedSelectedIntegrationProvider}
-                        onValueChange={value =>
-                          setSelectedIntegrationProvider(
-                            value as IntegrationProvider
-                          )
-                        }
-                        className="w-full gap-2 sm:grid-cols-3"
-                      >
-                        {availableIntegrationProviders.map(provider => {
-                          const ProviderIcon =
-                            getIntegrationProviderIcon(provider);
-                          const providerFieldId = `address-integration-provider-${provider}`;
-
-                          return (
-                            <label
-                              key={provider}
-                              htmlFor={providerFieldId}
-                              className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md border border-border/80 px-3 py-2 text-sm transition-colors hover:bg-muted/45"
-                            >
-                              <RadioGroupItem
-                                id={providerFieldId}
-                                value={provider}
-                              />
-                              <HugeiconsIcon
-                                icon={ProviderIcon}
-                                strokeWidth={1.9}
-                                className="size-4 shrink-0 text-muted-foreground"
-                                aria-hidden="true"
-                              />
-                              <span className="min-w-0 font-medium">
-                                {INTEGRATION_PROVIDER_LABELS[provider]}
-                              </span>
-                              <Badge
-                                className="ml-auto"
-                                variant="outline"
-                                aria-hidden="true"
-                              >
-                                {
-                                  availableIntegrationsByProvider[provider]
-                                    ?.length
-                                }
-                              </Badge>
-                            </label>
-                          );
-                        })}
-                      </RadioGroup>
-                    </FieldSet>
-
-                    {resolvedSelectedIntegrationProvider ? (
-                      <FieldSet>
-                        <FieldLegend variant="label">Connections</FieldLegend>
-
-                        <ScrollArea className="mt-1 max-h-52 border-y border-border/70">
-                          <FieldGroup className="gap-0">
-                            {selectedProviderIntegrations.map(integration => {
-                              const checked = field.state.value.includes(
-                                integration.id
-                              );
-                              const integrationFieldId = `address-integration-${integration.id}`;
-
-                              return (
-                                <Field
-                                  key={integration.id}
-                                  orientation="horizontal"
-                                  className="border-b border-border/70 py-2.5 last:border-b-0"
-                                >
-                                  <Checkbox
-                                    id={integrationFieldId}
-                                    checked={checked}
-                                    className="mt-0.75! cursor-pointer"
-                                    onCheckedChange={nextChecked =>
-                                      field.handleChange(
-                                        nextChecked
-                                          ? [
-                                              ...field.state.value,
-                                              integration.id,
-                                            ]
-                                          : field.state.value.filter(
-                                              value => value !== integration.id
-                                            )
-                                      )
-                                    }
-                                  />
-                                  <FieldContent className="min-w-0">
-                                    <FieldLabel
-                                      htmlFor={integrationFieldId}
-                                      className="w-full cursor-pointer"
-                                    >
-                                      {integration.name}
-                                    </FieldLabel>
-                                    <FieldDescription>
-                                      {"Send emails to "}
-                                      {
-                                        INTEGRATION_PROVIDER_LABELS[
-                                          integration.provider
-                                        ]
-                                      }{" "}
-                                      {"("}
-                                      {getIntegrationConnectionSummary(
-                                        integration
-                                      )}
-                                      {")"}
-                                    </FieldDescription>
-                                  </FieldContent>
-                                </Field>
-                              );
-                            })}
-                          </FieldGroup>
-                        </ScrollArea>
-                      </FieldSet>
-                    ) : null}
-                  </FieldGroup>
-                ) : null}
-              </Field>
+              <CreateAddressIntegrationsField
+                value={field.state.value}
+                onChange={field.handleChange}
+                provider={resolvedSelectedIntegrationProvider}
+                onProviderChange={setSelectedIntegrationProvider}
+                available={available}
+              />
             )}
           />
         ) : null}

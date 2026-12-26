@@ -1,21 +1,9 @@
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  ArrowUpDownIcon,
-  Calendar03Icon,
-  Clock03Icon,
-  Copy01Icon,
-  Tick02Icon,
-} from "@/lib/hugeicons";
+import { ArrowUpDownIcon, Copy01Icon } from "@/lib/hugeicons";
 import { parseAsString, useQueryState } from "nuqs";
 import { NuqsAdapter } from "nuqs/adapters/react-router/v7";
-import {
-  Link,
-  Navigate,
-  useLocation,
-  useNavigate,
-  useParams,
-} from "react-router";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -37,27 +25,10 @@ import {
   type ChevronRightIconHandle,
 } from "@/components/ui/chevron-right";
 import { Button } from "@/components/ui/button";
-import { CopyIcon, type CopyIconHandle } from "@/components/ui/copy";
-import { DeleteIcon, type DeleteIconHandle } from "@/components/ui/delete";
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { SearchIcon, type SearchIconHandle } from "@/components/ui/search";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  SquarePenIcon,
-  type SquarePenIconHandle,
-} from "@/components/ui/square-pen";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { XIcon, type XIconHandle } from "@/components/ui/x";
 import {
   Table,
@@ -69,22 +40,22 @@ import {
 } from "@/components/ui/table";
 import { EditAddressSheet } from "@/features/addresses/components/edit-address-sheet";
 import {
-  useAddressQuery,
   useAddressesQuery,
+  useAddressQuery,
   useDeleteAddressMutation,
 } from "@/features/addresses/hooks/use-addresses";
 import { useTimezone } from "@/features/timezone/hooks/use-timezone";
-import {
-  formatDateTimeInTimeZone,
-  getCalendarDayDiff,
-  getDayKey,
-} from "@/features/timezone/lib/date-format";
 import type {
   EmailAddress,
   EmailAddressSortBy,
   OrganizationIntegrationSummary,
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import {
+  AllowedSendersBadgeSkeleton,
+  UpdatingIndicator,
+} from "@/features/addresses/components/address-list-cells";
+import { AddressTableRow } from "@/features/addresses/components/address-list-row";
 
 type AddressListProps = {
   domains: string[];
@@ -95,327 +66,12 @@ type AddressListProps = {
 };
 
 const PAGE_SIZE = 10;
+
 const ADDRESS_LIMIT_FALLBACK = 100;
-const ALLOWED_SENDER_VISIBLE_COUNT = 2;
+
 const LOADING_SKELETON_ROW_COUNT = 3;
+
 const ADDRESS_SEARCH_DEBOUNCE_MS = 250;
-const allowedSenderBadgeClass =
-  "h-6 rounded-md border border-border/70 bg-muted/80 px-2 text-xs dark:bg-muted/60";
-
-type AddressRowActionsProps = {
-  address: EmailAddress;
-  isDeletePending: boolean;
-  disabled?: boolean;
-  onEdit: (address: EmailAddress) => void;
-  onDelete: (address: EmailAddress) => void;
-};
-
-const AddressRowActions = ({
-  address,
-  isDeletePending,
-  disabled = false,
-  onEdit,
-  onDelete,
-}: AddressRowActionsProps) => {
-  const editIconRef = React.useRef<SquarePenIconHandle>(null);
-  const deleteIconRef = React.useRef<DeleteIconHandle>(null);
-
-  return (
-    <TableCell className="text-right">
-      <div className="flex items-center justify-end gap-1">
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                disabled={disabled}
-                className="cursor-pointer disabled:cursor-not-allowed"
-                aria-label={`Edit ${address.address}`}
-                onMouseEnter={() => {
-                  editIconRef.current?.startAnimation();
-                }}
-                onMouseLeave={() => {
-                  editIconRef.current?.stopAnimation();
-                }}
-                onClick={() => onEdit(address)}
-              />
-            }
-          >
-            <SquarePenIcon ref={editIconRef} size={16} aria-hidden="true" />
-          </TooltipTrigger>
-          <TooltipContent side="top">Edit</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                disabled={disabled || isDeletePending}
-                className="cursor-pointer disabled:cursor-not-allowed"
-                aria-label={`Delete ${address.address}`}
-                onMouseEnter={() => {
-                  deleteIconRef.current?.startAnimation();
-                }}
-                onMouseLeave={() => {
-                  deleteIconRef.current?.stopAnimation();
-                }}
-                onClick={() => onDelete(address)}
-              />
-            }
-          >
-            <DeleteIcon ref={deleteIconRef} size={16} aria-hidden="true" />
-          </TooltipTrigger>
-          <TooltipContent side="top">Delete</TooltipContent>
-        </Tooltip>
-      </div>
-    </TableCell>
-  );
-};
-
-const formatExactDateTime = (value: string | null, timeZone: string) => {
-  if (!value) return "Never";
-  return formatDateTimeInTimeZone({
-    value,
-    timeZone,
-    options: {
-      dateStyle: "medium",
-      timeStyle: "short",
-    },
-    fallback: "Never",
-  });
-};
-
-const formatRelativeTimestamp = (value: string | null, timeZone: string) => {
-  if (!value) return "Never";
-
-  const parsedDate = new Date(value);
-  if (Number.isNaN(parsedDate.getTime())) return "Never";
-
-  const now = new Date();
-  const diffMs = now.getTime() - parsedDate.getTime();
-  const calendarDayDiff = getCalendarDayDiff({
-    value,
-    timeZone,
-    now,
-  });
-
-  if (diffMs < 60_000) {
-    return "Just now";
-  }
-
-  if (diffMs < 60 * 60 * 1000 && calendarDayDiff === 0) {
-    return `${Math.max(1, Math.floor(diffMs / (60 * 1000)))}m ago`;
-  }
-
-  if (diffMs < 24 * 60 * 60 * 1000 && calendarDayDiff === 0) {
-    return `${Math.max(1, Math.floor(diffMs / (60 * 60 * 1000)))}h ago`;
-  }
-
-  if (calendarDayDiff === 1) {
-    return "Yesterday";
-  }
-
-  if ((calendarDayDiff ?? Number.POSITIVE_INFINITY) < 7) {
-    return formatDateTimeInTimeZone({
-      value,
-      timeZone,
-      options: {
-        weekday: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      },
-      fallback: "Recent",
-    });
-  }
-
-  const nowDayKey = getDayKey(now, timeZone);
-  const dateDayKey = getDayKey(value, timeZone);
-  const isCurrentYear = Boolean(
-    nowDayKey && dateDayKey && nowDayKey.slice(0, 4) === dateDayKey.slice(0, 4)
-  );
-
-  return formatDateTimeInTimeZone({
-    value,
-    timeZone,
-    options: isCurrentYear
-      ? {
-          month: "short",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        }
-      : {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        },
-    fallback: "Recent",
-  });
-};
-
-const TimestampCell = ({
-  icon,
-  text,
-  exactText,
-  muted = false,
-}: {
-  icon: typeof Clock03Icon | typeof Calendar03Icon;
-  text: string;
-  exactText?: string;
-  muted?: boolean;
-}) => {
-  const content = (
-    <div
-      className={cn(
-        "flex min-w-0 items-center gap-2 text-[0.78rem] sm:text-xs",
-        muted ? "text-muted-foreground" : "text-foreground"
-      )}
-    >
-      <HugeiconsIcon
-        icon={icon}
-        strokeWidth={1.9}
-        className="-mt-px size-3.5 shrink-0 opacity-70"
-      />
-      <span className="truncate">{text}</span>
-    </div>
-  );
-
-  if (!exactText) {
-    return content;
-  }
-
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<div className="w-fit cursor-default" />}>
-        {content}
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={6}>
-        {exactText}
-      </TooltipContent>
-    </Tooltip>
-  );
-};
-
-const UpdatingIndicator = () => (
-  <div className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground">
-    <span className="size-1.5 animate-pulse rounded-full bg-foreground/60" />
-    Updating
-  </div>
-);
-
-const AddressLinkCell = ({
-  address,
-  addressId,
-}: {
-  address: string;
-  addressId: string;
-}) => {
-  const [didCopyAddress, setDidCopyAddress] = React.useState(false);
-  const copyResetTimeoutRef = React.useRef<number | null>(null);
-  const copyIconRef = React.useRef<CopyIconHandle | null>(null);
-  const openInboxIconRef = React.useRef<ChevronRightIconHandle | null>(null);
-
-  React.useEffect(() => {
-    return () => {
-      if (copyResetTimeoutRef.current !== null) {
-        window.clearTimeout(copyResetTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  const handleCopyAddress = React.useCallback(async () => {
-    if (!navigator.clipboard?.writeText) return;
-
-    try {
-      await navigator.clipboard.writeText(address);
-      setDidCopyAddress(true);
-
-      if (copyResetTimeoutRef.current !== null) {
-        window.clearTimeout(copyResetTimeoutRef.current);
-      }
-
-      copyResetTimeoutRef.current = window.setTimeout(() => {
-        setDidCopyAddress(false);
-      }, 1600);
-    } catch {
-      // Ignore copy failures silently.
-    }
-  }, [address]);
-
-  return (
-    <div className="flex items-center gap-1">
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className="cursor-pointer text-muted-foreground hover:text-foreground"
-              aria-label="Copy address"
-              onClick={() => void handleCopyAddress()}
-              onMouseEnter={() => {
-                copyIconRef.current?.startAnimation();
-              }}
-              onMouseLeave={() => {
-                copyIconRef.current?.stopAnimation();
-              }}
-            />
-          }
-        >
-          {didCopyAddress ? (
-            <HugeiconsIcon
-              icon={Tick02Icon}
-              strokeWidth={2}
-              className="size-3.5"
-            />
-          ) : (
-            <CopyIcon ref={copyIconRef} size={14} aria-hidden="true" />
-          )}
-        </TooltipTrigger>
-        <TooltipContent side="top">Copy address</TooltipContent>
-      </Tooltip>
-      <div className="min-w-0 flex-1">
-        <div className="relative inline-flex max-w-full items-center">
-          <Link
-            className="block max-w-full truncate text-xs sm:text-sm hover:underline"
-            to={`/inbox/${encodeURIComponent(addressId)}`}
-          >
-            {address}
-          </Link>
-          <Link
-            className="mt-px pointer-events-none absolute top-1/2 left-[calc(100%+0.5rem)] hidden -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-sm bg-card/95 px-1 py-0.5 text-[11px] text-muted-foreground opacity-0 transition-all duration-150 hover:text-foreground lg:inline-flex sm:translate-x-1 sm:group-hover/row:pointer-events-auto sm:group-hover/row:translate-x-0 sm:group-hover/row:opacity-100 sm:focus-visible:pointer-events-auto sm:focus-visible:translate-x-0 sm:focus-visible:opacity-100"
-            to={`/inbox/${encodeURIComponent(addressId)}`}
-            tabIndex={-1}
-            aria-hidden="true"
-            onMouseEnter={() => {
-              openInboxIconRef.current?.startAnimation();
-            }}
-            onMouseLeave={() => {
-              openInboxIconRef.current?.stopAnimation();
-            }}
-          >
-            Open
-            <ChevronRightIcon
-              ref={openInboxIconRef}
-              aria-hidden="true"
-              size={12}
-            />
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 const toErrorMessage = (error: unknown, fallback: string) => {
   if (error instanceof Error && error.message) return error.message;
@@ -450,155 +106,6 @@ const isNotFoundError = (error: unknown) => {
     error instanceof Error ? error.message.trim().toLowerCase() : "";
   return message.includes("not found");
 };
-
-const AllowedSendersBadges = ({ domains }: { domains?: string[] }) => {
-  const allowedDomains = domains?.filter(Boolean) ?? [];
-
-  if (allowedDomains.length === 0) {
-    return (
-      <Badge
-        variant="secondary"
-        className={`${allowedSenderBadgeClass} min-w-24 justify-center text-muted-foreground`}
-      >
-        Any domain
-      </Badge>
-    );
-  }
-
-  const visibleDomains = allowedDomains.slice(0, ALLOWED_SENDER_VISIBLE_COUNT);
-  const hiddenDomains = allowedDomains.slice(ALLOWED_SENDER_VISIBLE_COUNT);
-
-  return (
-    <div className="group flex flex-wrap items-center gap-1">
-      {visibleDomains.map(domain => (
-        <Badge
-          key={domain}
-          variant="secondary"
-          className={allowedSenderBadgeClass}
-        >
-          <span className="max-w-[10rem] truncate">{domain}</span>
-        </Badge>
-      ))}
-      {hiddenDomains.length > 0 ? (
-        <HoverCard>
-          <HoverCardTrigger
-            delay={200}
-            render={
-              <Badge
-                variant="secondary"
-                className={`${allowedSenderBadgeClass} cursor-pointer`}
-              />
-            }
-          >
-            +{hiddenDomains.length}
-          </HoverCardTrigger>
-          <HoverCardContent align="start" className="w-64 p-0">
-            <p className="border-b px-2 py-1.5 text-xs font-medium text-muted-foreground">
-              Other allowed senders
-            </p>
-            <ScrollArea className="max-h-48">
-              <div className="flex flex-wrap gap-1.5 p-2">
-                {hiddenDomains.map(domain => (
-                  <Badge
-                    key={domain}
-                    variant="secondary"
-                    className={allowedSenderBadgeClass}
-                  >
-                    <span className="max-w-[12rem] truncate">{domain}</span>
-                  </Badge>
-                ))}
-              </div>
-            </ScrollArea>
-          </HoverCardContent>
-        </HoverCard>
-      ) : null}
-    </div>
-  );
-};
-
-const AllowedSendersBadgeSkeleton = () => (
-  <Badge
-    variant="secondary"
-    className={`${allowedSenderBadgeClass} min-w-24 justify-center`}
-  >
-    <Skeleton className="h-3 w-16 rounded-sm" />
-  </Badge>
-);
-
-type AddressTableRowProps = {
-  address: EmailAddress;
-  timeZone: string;
-  canManageIntegrations: boolean;
-  isDeletePending: boolean;
-  onEdit: (address: EmailAddress) => void;
-  onDelete: (address: EmailAddress) => void;
-};
-
-const AddressTableRow = React.memo(
-  ({
-    address,
-    timeZone,
-    canManageIntegrations,
-    isDeletePending,
-    onEdit,
-    onDelete,
-  }: AddressTableRowProps) => {
-    const addressIntegrations = address.integrations ?? [];
-
-    return (
-      <TableRow className="group/row transition-colors hover:bg-muted/30">
-        <TableCell className="max-w-56 font-medium">
-          <AddressLinkCell address={address.address} addressId={address.id} />
-        </TableCell>
-        <TableCell>
-          <TimestampCell
-            icon={Calendar03Icon}
-            exactText={formatExactDateTime(address.createdAt, timeZone)}
-            text={formatRelativeTimestamp(address.createdAt, timeZone)}
-          />
-        </TableCell>
-        <TableCell>
-          {address.lastReceivedAt ? (
-            <TimestampCell
-              icon={Clock03Icon}
-              exactText={formatExactDateTime(address.lastReceivedAt, timeZone)}
-              text={formatRelativeTimestamp(address.lastReceivedAt, timeZone)}
-            />
-          ) : (
-            <TimestampCell icon={Clock03Icon} text="No activity yet" muted />
-          )}
-        </TableCell>
-        <TableCell className="max-w-72">
-          <AllowedSendersBadges domains={address.allowedFromDomains} />
-        </TableCell>
-        <TableCell>
-          {addressIntegrations.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {addressIntegrations.map(integration => (
-                <Badge
-                  key={`${address.id}:${integration.id}`}
-                  variant="secondary"
-                >
-                  {integration.name}
-                </Badge>
-              ))}
-            </div>
-          ) : (
-            <span className="text-xs text-muted-foreground">
-              {canManageIntegrations ? "Not connected" : "None"}
-            </span>
-          )}
-        </TableCell>
-        <AddressRowActions
-          address={address}
-          isDeletePending={isDeletePending}
-          onEdit={onEdit}
-          onDelete={onDelete}
-        />
-      </TableRow>
-    );
-  }
-);
 
 const AddressListContent = ({
   domains,
