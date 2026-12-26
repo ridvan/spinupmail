@@ -18,6 +18,9 @@ Versioning for tagged releases.
   the default 10 MB attachment limit fits. Deployments that set the variable
   should raise it above `EMAIL_ATTACHMENT_MAX_BYTES` by at least 40%.
 
+- Dashboard pages load on demand, which cuts the initial JavaScript from 677 KB
+  to 185 KB gzipped.
+
 ### Security
 
 - Blocking remote content in emails now also covers protocol-relative and
