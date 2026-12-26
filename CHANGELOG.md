@@ -18,7 +18,15 @@ Versioning for tagged releases.
   the default 10 MB attachment limit fits. Deployments that set the variable
   should raise it above `EMAIL_ATTACHMENT_MAX_BYTES` by at least 40%.
 
+### Security
+
+- Blocking remote content in emails now also covers protocol-relative and
+  unusually written URLs, `image-set()` and escaped CSS. Senders could use them
+  to load a tracking image in the dashboard or the browser extension.
+
 ### Fixed
+
+- The browser extension shows images attached inline to an email.
 
 - Attachments from messages over `EMAIL_MAX_BYTES` are no longer stored cut off
   as if they were complete.

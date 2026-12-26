@@ -1,0 +1,25 @@
+{
+  "name": "@spinupmail/email-html",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./browser": "./src/browser.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "css-tree": "^3.2.1",
+    "dompurify": "^3.5.2"
+  },
+  "devDependencies": {
+    "@types/css-tree": "^3.2.0",
+    "@typescript/native": "npm:typescript@^7.1.2",
+    "jsdom": "^31.3.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^5.1.2"
+  }
+}

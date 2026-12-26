@@ -53,6 +53,12 @@ jobs:
       - name: SDK typecheck
         run: pnpm run typecheck:sdk
 
+      - name: Email HTML typecheck
+        run: pnpm run typecheck:email-html
+
+      - name: Email HTML tests
+        run: pnpm run test:email-html
+
       - name: Lite Router build
         run: pnpm run build:lite-router
 

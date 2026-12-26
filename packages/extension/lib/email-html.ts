@@ -1,81 +1,16 @@
-import createDOMPurify from "dompurify";
+import {
+  formatSrcset,
+  parseSrcset,
+  URL_ATTRIBUTES,
+  type SrcsetCandidate,
+} from "@spinupmail/email-html";
+import {
+  prepareEmailHtmlForRender as prepareEmailHtml,
+  type PrepareEmailHtmlOptions,
+} from "@spinupmail/email-html/browser";
 import type { ExtensionConnection } from "@/lib/types";
 import { extensionApi, normalizeBaseUrl } from "@/lib/api";
 
-const ALLOWED_TAGS = [
-  "a",
-  "b",
-  "blockquote",
-  "body",
-  "br",
-  "caption",
-  "center",
-  "code",
-  "col",
-  "colgroup",
-  "div",
-  "em",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "h5",
-  "h6",
-  "head",
-  "hr",
-  "html",
-  "i",
-  "img",
-  "li",
-  "ol",
-  "p",
-  "pre",
-  "s",
-  "small",
-  "span",
-  "strong",
-  "sub",
-  "sup",
-  "table",
-  "tbody",
-  "td",
-  "tfoot",
-  "th",
-  "thead",
-  "title",
-  "tr",
-  "u",
-  "ul",
-];
-
-const ALLOWED_ATTRIBUTES = [
-  "align",
-  "alt",
-  "background",
-  "bgcolor",
-  "border",
-  "cellpadding",
-  "cellspacing",
-  "colspan",
-  "content",
-  "dir",
-  "height",
-  "href",
-  "lang",
-  "poster",
-  "rel",
-  "role",
-  "rowspan",
-  "src",
-  "srcset",
-  "target",
-  "title",
-  "type",
-  "valign",
-  "width",
-];
-
-const REMOTE_ATTRIBUTES = ["background", "poster", "src"] as const;
 const HOST_STYLES = `
   :host {
     display: block;
@@ -120,198 +55,47 @@ const HOST_STYLES = `
   }
 `;
 
-const normalizeAssetUrl = (value: string) => value.trim();
-const isRemoteUrl = (value: string) =>
-  value.startsWith("http://") ||
-  value.startsWith("https://") ||
-  value.startsWith("//");
-
 const isInternalApiPath = (value: string) => value.startsWith("/api/");
 const BLOB_UNAVAILABLE_PLACEHOLDER =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
 
-const parseSrcset = (value: string) =>
-  value
-    .split(",")
-    .map(segment => {
-      const [url, descriptor] = segment.trim().split(/\s+/, 2);
-      return { descriptor: descriptor ?? "", url: url ?? "" };
-    })
-    .filter(candidate => candidate.url.length > 0);
-
-const formatSrcset = (
-  candidates: Array<{
-    descriptor: string;
-    url: string;
-  }>
+/**
+ * The popup has its own look, so emails lose their styling. API images were
+ * already fetched into blob: URLs by hydrateEmailHtmlAssets.
+ */
+export const prepareEmailHtmlForRender = (
+  options: Pick<
+    PrepareEmailHtmlOptions,
+    "html" | "allowRemoteContent" | "ownerDocument"
+  >
 ) =>
-  candidates
-    .map(candidate =>
-      candidate.descriptor
-        ? `${candidate.url} ${candidate.descriptor}`
-        : candidate.url
-    )
-    .join(", ");
-
-const serializeSrcset = (
-  value: string,
-  allowRemoteContent: boolean,
-  onRemoteBlocked: () => void
-) => {
-  const sanitized = parseSrcset(value)
-    .flatMap(candidate => {
-      const normalized = normalizeAssetUrl(candidate.url);
-
-      if (
-        normalized.startsWith("data:") ||
-        normalized.startsWith("blob:") ||
-        isInternalApiPath(normalized)
-      ) {
-        return candidate.descriptor
-          ? `${normalized} ${candidate.descriptor}`
-          : normalized;
-      }
-
-      if (isRemoteUrl(normalized)) {
-        if (!allowRemoteContent) {
-          onRemoteBlocked();
-          return [];
-        }
-
-        return candidate.descriptor
-          ? `${normalized} ${candidate.descriptor}`
-          : normalized;
-      }
-
-      return [];
-    })
-    .filter(Boolean);
-
-  return sanitized.length > 0 ? sanitized.join(", ") : null;
-};
-
-const sanitizeHtmlDocument = ({
-  allowRemoteContent,
-  html,
-  ownerDocument,
-}: {
-  allowRemoteContent: boolean;
-  html: string;
-  ownerDocument: Document;
-}) => {
-  const fragment = ownerDocument.createDocumentFragment();
-  const view = ownerDocument.defaultView;
-
-  if (!view) {
-    return {
-      fragment,
-      remoteContentBlocked: false,
-    };
-  }
-
-  let remoteContentBlocked = false;
-  const onRemoteBlocked = () => {
-    remoteContentBlocked = true;
-  };
-
-  const DOMPurify = createDOMPurify(view);
-  const document = new view.DOMParser().parseFromString(html, "text/html");
-  const sanitizedRoot = DOMPurify.sanitize(document.documentElement, {
-    ALLOWED_ATTR: ALLOWED_ATTRIBUTES,
-    ALLOWED_TAGS: ALLOWED_TAGS,
-    ALLOW_DATA_ATTR: false,
-    ALLOW_UNKNOWN_PROTOCOLS: false,
-    FORCE_BODY: true,
-    IN_PLACE: true,
-    RETURN_DOM: true,
-    WHOLE_DOCUMENT: true,
+  prepareEmailHtml({
+    ...options,
+    allowBlobUrls: true,
+    resolveInternalUrl: url => (isInternalApiPath(url) ? url : null),
   });
-
-  const parsed =
-    sanitizedRoot instanceof view.HTMLHtmlElement
-      ? sanitizedRoot.ownerDocument
-      : document;
-
-  parsed.querySelectorAll<HTMLElement>("*").forEach(element => {
-    const srcset = element.getAttribute("srcset");
-    if (srcset) {
-      const sanitizedSrcset = serializeSrcset(
-        srcset,
-        allowRemoteContent,
-        onRemoteBlocked
-      );
-
-      if (sanitizedSrcset) {
-        element.setAttribute("srcset", sanitizedSrcset);
-      } else {
-        element.removeAttribute("srcset");
-      }
-    }
-
-    for (const attributeName of REMOTE_ATTRIBUTES) {
-      const value = element.getAttribute(attributeName);
-      if (!value) continue;
-
-      const normalized = normalizeAssetUrl(value);
-      if (
-        normalized.startsWith("data:") ||
-        normalized.startsWith("blob:") ||
-        normalized.startsWith("cid:") ||
-        isInternalApiPath(normalized)
-      ) {
-        if (normalized.startsWith("cid:")) {
-          element.removeAttribute(attributeName);
-        }
-        continue;
-      }
-
-      if (isRemoteUrl(normalized) && !allowRemoteContent) {
-        onRemoteBlocked();
-        element.removeAttribute(attributeName);
-      }
-    }
-
-    if (element.tagName.toLowerCase() === "a") {
-      const href = element.getAttribute("href");
-      if (href?.startsWith("http")) {
-        element.setAttribute("rel", "noopener noreferrer nofollow");
-        element.setAttribute("target", "_blank");
-      }
-    }
-  });
-
-  fragment.appendChild(ownerDocument.importNode(parsed.documentElement, true));
-
-  return {
-    fragment,
-    remoteContentBlocked,
-  };
-};
 
 const collectInternalAssetTargets = (document: Document) => {
   const targets: Array<
     | {
-        attribute: "background" | "poster" | "src";
+        attribute: (typeof URL_ATTRIBUTES)[number];
         element: Element;
         kind: "attribute";
         path: string;
       }
     | {
-        candidates: Array<{
-          descriptor: string;
-          url: string;
-        }>;
+        candidates: SrcsetCandidate[];
         element: Element;
         kind: "srcset";
       }
   > = [];
 
   document.querySelectorAll<HTMLElement>("*").forEach(element => {
-    for (const attribute of REMOTE_ATTRIBUTES) {
+    for (const attribute of URL_ATTRIBUTES) {
       const value = element.getAttribute(attribute);
       if (!value) continue;
 
-      const normalized = normalizeAssetUrl(value);
+      const normalized = value.trim();
       if (isInternalApiPath(normalized)) {
         targets.push({
           attribute,
@@ -328,11 +112,7 @@ const collectInternalAssetTargets = (document: Document) => {
     if (!srcset) return;
 
     const candidates = parseSrcset(srcset);
-    if (
-      !candidates.some(candidate =>
-        isInternalApiPath(normalizeAssetUrl(candidate.url))
-      )
-    ) {
+    if (!candidates?.some(candidate => isInternalApiPath(candidate.url))) {
       return;
     }
 
@@ -382,7 +162,7 @@ export const hydrateEmailHtmlAssets = async ({
       if (target.kind === "srcset") {
         const rewrittenCandidates = await Promise.all(
           target.candidates.map(async candidate => {
-            const normalized = normalizeAssetUrl(candidate.url);
+            const normalized = candidate.url;
             if (!isInternalApiPath(normalized)) {
               return candidate;
             }
@@ -454,8 +234,6 @@ export const hydrateEmailHtmlAssets = async ({
 };
 
 export const getEmailRendererHostStyles = () => HOST_STYLES;
-
-export const prepareEmailHtmlForRender = sanitizeHtmlDocument;
 
 export const isApiUrlForConnection = (
   value: string,

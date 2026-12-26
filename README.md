@@ -60,6 +60,7 @@ attachments), and manage everything through a secure Better Auth + Hono API and 
 - `packages/landing` — documentation and marketing site (Tanstack Start)
 - `packages/sdk` — public TypeScript SDK published as `spinupmail`
 - `packages/contracts` — shared API schemas and contract types
+- `packages/email-html` — shared email HTML and CSS sanitizing for the backend, dashboard and extension
 - `packages/e2e` — Playwright end-to-end tests
 - `packages/lite-router` — A minimal Cloudflare Email Routing Worker that
   forwards inbound email to signed JSON webhooks for external runtimes.

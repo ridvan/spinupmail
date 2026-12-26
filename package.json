@@ -27,10 +27,12 @@
     "typecheck:frontend": "pnpm -C packages/frontend typecheck",
     "typecheck:extension": "pnpm -C packages/extension typecheck",
     "typecheck:sdk": "pnpm -C packages/sdk typecheck",
+    "typecheck:email-html": "pnpm -C packages/email-html typecheck",
     "typecheck:landing": "pnpm -C packages/landing typecheck",
     "deploy:frontend": "pnpm -C packages/frontend deploy",
     "test:unit": "pnpm -C packages/backend test:unit && pnpm -C packages/frontend test:unit && pnpm -C packages/extension test:unit",
     "test:sdk": "pnpm -C packages/sdk test",
+    "test:email-html": "pnpm -C packages/email-html test",
     "test:lite-router": "pnpm -C packages/lite-router test",
     "test:package:sdk": "pnpm -C packages/sdk test:package",
     "test:package:lite-router": "pnpm -C packages/lite-router test:package",
@@ -39,14 +41,14 @@
     "test:integration:workers": "pnpm -C packages/backend test:integration:workers",
     "test:component": "pnpm -C packages/frontend test:component",
     "test:e2e": "pnpm -C packages/e2e test",
-    "test:ci": "pnpm run lint && pnpm run build:backend && pnpm run build:sdk && pnpm run build:lite-router && pnpm run build:extension && pnpm run typecheck:frontend && pnpm run typecheck:extension && pnpm run typecheck:sdk && pnpm run typecheck:lite-router && pnpm run typecheck:landing && pnpm run test:unit && pnpm run test:sdk && pnpm run test:lite-router && pnpm run test:package:sdk && pnpm run test:package:lite-router && pnpm run test:landing && pnpm run test:integration && pnpm run test:integration:workers && pnpm run test:component && pnpm run test:e2e",
+    "test:ci": "pnpm run lint && pnpm run build:backend && pnpm run build:sdk && pnpm run build:lite-router && pnpm run build:extension && pnpm run typecheck:frontend && pnpm run typecheck:extension && pnpm run typecheck:sdk && pnpm run typecheck:email-html && pnpm run typecheck:lite-router && pnpm run typecheck:landing && pnpm run test:unit && pnpm run test:sdk && pnpm run test:email-html && pnpm run test:lite-router && pnpm run test:package:sdk && pnpm run test:package:lite-router && pnpm run test:landing && pnpm run test:integration && pnpm run test:integration:workers && pnpm run test:component && pnpm run test:e2e",
     "dev:landing": "pnpm -C packages/landing dev",
     "build:landing": "pnpm -C packages/landing build",
     "deploy:landing": "pnpm -C packages/landing deploy",
     "lint": "pnpm run lint:root && pnpm run lint:landing",
     "lint:backend": "eslint packages/backend",
     "lint:landing": "pnpm -C packages/landing exec eslint .",
-    "lint:root": "eslint packages/contracts packages/backend packages/frontend packages/extension packages/sdk packages/lite-router eslint.config.mjs",
+    "lint:root": "eslint packages/contracts packages/email-html packages/backend packages/frontend packages/extension packages/sdk packages/lite-router eslint.config.mjs",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -68,7 +70,7 @@
     "vitest": "^5.1.2"
   },
   "lint-staged": {
-    "packages/{contracts,backend,frontend,extension,sdk,lite-router}/**/*.{js,mjs,cjs,ts,tsx}": [
+    "packages/{contracts,email-html,backend,frontend,extension,sdk,lite-router}/**/*.{js,mjs,cjs,ts,tsx}": [
       "pnpm exec eslint --quiet --fix --no-warn-ignored"
     ],
     "eslint.config.mjs": [
