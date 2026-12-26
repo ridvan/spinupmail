@@ -7,6 +7,11 @@ Versioning for tagged releases.
 
 ## [Unreleased]
 
+### Added
+
+- `EXPIRED_ADDRESS_RETENTION_DAYS` deletes expired addresses, with their emails
+  and files, after a number of days. It is off by default.
+
 ### Changed
 
 - Raised the default `EMAIL_MAX_BYTES` from 512 KB to 15 MB so an attachment at
@@ -30,6 +35,9 @@ Versioning for tagged releases.
   tries and stayed "retry scheduled".
 - Integration dispatches that stall are marked failed within about an hour, so
   they can be replayed, and replaying an old dispatch starts a new retry window.
+- Expired browser extension sign-in codes, which hold an API key, are deleted
+  hourly.
+- Deleting an organization reliably deletes its stored files.
 - `INTEGRATION_QUEUE_JITTER_SECONDS = "0"` turns jitter off.
 - The create address form keeps a username typed while the page is loading.
 

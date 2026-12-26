@@ -20,6 +20,7 @@ declare global {
     EMAIL_STORE_HEADERS_IN_DB?: string;
     EMAIL_STORE_RAW_IN_DB?: string;
     EMAIL_STORE_RAW_IN_R2?: string;
+    EXPIRED_ADDRESS_RETENTION_DAYS?: string;
     FORCED_MAIL_PREFIX?: string;
     EXTENSION_REDIRECT_ORIGINS?: string;
     GOOGLE_CLIENT_ID?: string;

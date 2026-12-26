@@ -168,6 +168,7 @@ Edit `packages/backend/wrangler.toml` with the created resource values:
   - `[vars].MAX_RECEIVED_EMAILS_PER_ADDRESS` (default: `100`)
   - `[vars].MAX_INTEGRATIONS_PER_ORGANIZATION` (default: `3`)
   - `[vars].MAX_INTEGRATION_DISPATCHES_PER_ORGANIZATION_PER_DAY` (default: `100`)
+  - `[vars].EXPIRED_ADDRESS_RETENTION_DAYS` (default: unset, expired addresses are kept)
   - `[vars].OPERATIONAL_EVENT_RETENTION_DAYS` (default: `30`)
   - `[vars].OPERATIONAL_EVENT_MAX_METADATA_BYTES` (default: `4096`)
   - `[vars].OPERATIONAL_EVENT_NOISY_RATE_LIMIT_WINDOW_SECONDS` and `[vars].OPERATIONAL_EVENT_NOISY_RATE_LIMIT_MAX` (default: `300` seconds and `1` stored event per noisy event identity)
@@ -643,6 +644,7 @@ Limits:
 - `EMAIL_ATTACHMENTS_ENABLED`: when `false`, inbound attachments are ignored and attachment UI/API surfaces are disabled (`true` by default).
 - `MAX_RECEIVED_EMAILS_PER_ORGANIZATION`: hard cap across all stored emails in one organization (default `1000`).
 - `MAX_RECEIVED_EMAILS_PER_ADDRESS`: hard cap across stored emails in one address (default `100`).
+- `EXPIRED_ADDRESS_RETENTION_DAYS`: delete expired addresses, with their emails and files, this many days after they expire. Unset by default, which keeps them, and their emails keep counting toward the organization limit. `0` deletes them within the hour. The first run also deletes every address that already expired longer ago than this.
 - `OPERATIONAL_EVENT_RETENTION_DAYS`: operational event rows older than this are pruned by the scheduled Worker (default `30`).
 - `OPERATIONAL_EVENT_MAX_METADATA_BYTES`: serialized metadata cap per operational event row (default `4096`).
 - `OPERATIONAL_EVENT_NOISY_RATE_LIMIT_WINDOW_SECONDS` / `OPERATIONAL_EVENT_NOISY_RATE_LIMIT_MAX`: cap repeated low-value inbound operational events such as rejects, duplicates, limit hits, and abuse blocks (default `1` stored event per `300` seconds per normalized event identity).

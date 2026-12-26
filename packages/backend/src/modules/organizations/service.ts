@@ -19,7 +19,6 @@ import {
 } from "./repo";
 import { getOrganizationMemberRole, isOrganizationOwnerRole } from "./access";
 import { seedStarterInbox } from "./starter-inbox";
-import { deleteR2ObjectsByPrefix } from "@/shared/utils/r2";
 import { consumeFixedWindowRateLimit } from "@/shared/rate-limiter";
 import { hashForRateLimitKey } from "@/shared/utils/crypto";
 import type { AuthInstance, AuthSession } from "@/app/types";
@@ -347,24 +346,6 @@ export const deleteOrganization = async ({
         error,
       }
     );
-  }
-
-  if (env.R2_BUCKET) {
-    void Promise.all([
-      deleteR2ObjectsByPrefix({
-        bucket: env.R2_BUCKET,
-        prefix: `email-attachments/${organizationId}/`,
-      }),
-      deleteR2ObjectsByPrefix({
-        bucket: env.R2_BUCKET,
-        prefix: `email-raw/${organizationId}/`,
-      }),
-    ]).catch(error => {
-      console.error("[organization] Failed to delete R2 objects", {
-        organizationId,
-        error,
-      });
-    });
   }
 
   return {

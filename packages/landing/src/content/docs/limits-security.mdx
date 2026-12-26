@@ -78,6 +78,18 @@ For inbox retention, Spinupmail enforces both limits together:
 - The total number of stored emails across all inboxes in the org cannot exceed
   `MAX_RECEIVED_EMAILS_PER_ORGANIZATION`.
 
+### Expired addresses
+
+An expired address stops receiving mail, but it and its emails are kept, and
+those emails keep counting toward the organization limit. Set
+`EXPIRED_ADDRESS_RETENTION_DAYS` to delete expired addresses, with their emails
+and files, that many days after they expire. `0` deletes them within the hour.
+
+<Callout tone="warning" title="Deletion also applies to old addresses">
+  The first run after setting this deletes every address that already expired
+  longer ago than the retention. This cannot be undone.
+</Callout>
+
 <Callout tone="warning" title="Attachment quota is enforced at org scope">
   The total attachment storage limit applies across all inboxes in the same
   organization, not per address and not per email.

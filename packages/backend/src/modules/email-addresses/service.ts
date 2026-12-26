@@ -14,7 +14,6 @@ import {
   getMaxReceivedEmailsPerAddress,
 } from "@/shared/env";
 import { isAddressConflictError } from "@/shared/errors";
-import { deleteR2ObjectsByPrefix } from "@/shared/utils/r2";
 import {
   applyMaxReceivedEmailLimitToMeta,
   applyForcedLocalPartPrefix,
@@ -69,6 +68,7 @@ import {
   updateAddressByIdAndOrganization,
 } from "./repo";
 import { toEmailAddressListItem } from "./dto";
+import { deleteStoredEmailFiles } from "./files";
 import type { AppHonoEnv } from "@/app/types";
 
 const ADDRESS_LIST_PAGE_DEFAULT = 1;
@@ -737,29 +737,21 @@ export const deleteEmailAddress = async ({
     };
   }
 
-  if (env.R2_BUCKET) {
-    try {
-      await Promise.all([
-        deleteR2ObjectsByPrefix({
-          bucket: env.R2_BUCKET,
-          prefix: `email-attachments/${organizationId}/${addressRow.id}/`,
-        }),
-        deleteR2ObjectsByPrefix({
-          bucket: env.R2_BUCKET,
-          prefix: `email-raw/${organizationId}/${addressRow.id}/`,
-        }),
-      ]);
-    } catch (error) {
-      console.error("[email] Failed to delete R2 objects for address cleanup", {
-        organizationId,
-        addressId: addressRow.id,
-        error,
-      });
-      return {
-        status: 500 as const,
-        body: { error: "failed to clean up address files" },
-      };
-    }
+  try {
+    await deleteStoredEmailFiles(env, {
+      organizationId,
+      addressId: addressRow.id,
+    });
+  } catch (error) {
+    console.error("[email] Failed to delete R2 objects for address cleanup", {
+      organizationId,
+      addressId: addressRow.id,
+      error,
+    });
+    return {
+      status: 500 as const,
+      body: { error: "failed to clean up address files" },
+    };
   }
 
   await deleteAddressByIdAndOrganization(db, addressRow.id, organizationId);

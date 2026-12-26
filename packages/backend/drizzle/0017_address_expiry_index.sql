@@ -1,0 +1,1 @@
+CREATE INDEX `email_addresses_expires_idx` ON `email_addresses` (`expires_at`);

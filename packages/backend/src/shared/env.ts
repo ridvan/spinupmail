@@ -248,6 +248,14 @@ export const getIntegrationQueueRetryConfig = (
   };
 };
 
+/** Days to keep expired addresses; undefined keeps them forever. */
+export const getExpiredAddressRetentionDays = (
+  env: Pick<CloudflareBindings, "EXPIRED_ADDRESS_RETENTION_DAYS">
+) => {
+  const configured = env.EXPIRED_ADDRESS_RETENTION_DAYS?.trim();
+  return configured === "0" ? 0 : parsePositiveInteger(configured);
+};
+
 export const getMaxTotalAttachmentStoragePerOrganization = (
   env?: Pick<
     CloudflareBindings,

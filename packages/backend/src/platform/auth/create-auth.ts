@@ -17,6 +17,7 @@ import {
   adminAccessControl,
   platformAdminRoles,
 } from "@/platform/auth/admin-access";
+import { deleteStoredEmailFiles } from "@/modules/email-addresses/files";
 import { assertAllowedAuthEmailDomain } from "./auth-domain-restriction";
 import { createEmailQualificationPlugin } from "./email-qualification-plugin";
 import {
@@ -281,6 +282,23 @@ function createAuth(
         organizationLimit: 3,
         membershipLimit: 10,
         requireEmailVerificationOnInvitation: true,
+        organizationHooks: {
+          // A hook rather than our own route, so that deleting through Better
+          // Auth's endpoint also removes the files.
+          afterDeleteOrganization: async ({ organization: deleted }) => {
+            if (!env) return;
+            const cleanup = deleteStoredEmailFiles(env, {
+              organizationId: deleted.id,
+            }).catch(error => {
+              // The organization is already gone, so the request succeeded.
+              console.error("[auth] Failed to delete organization files", {
+                organizationId: deleted.id,
+                error,
+              });
+            });
+            executionContext?.waitUntil(cleanup);
+          },
+        },
       }),
       apiKey({
         enableSessionForAPIKeys: true,

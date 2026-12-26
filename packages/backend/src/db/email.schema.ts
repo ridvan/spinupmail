@@ -34,6 +34,7 @@ export const emailAddresses = sqliteTable(
   },
   table => [
     index("email_addresses_domain_idx").on(table.domain),
+    index("email_addresses_expires_idx").on(table.expiresAt),
     uniqueIndex("email_addresses_org_id_uidx").on(
       table.organizationId,
       table.id

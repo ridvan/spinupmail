@@ -74,6 +74,10 @@ MAX_INTEGRATION_DISPATCHES_PER_ORGANIZATION_PER_DAY = "100"
 MAX_RECEIVED_EMAILS_PER_ORGANIZATION = "1000"
 MAX_RECEIVED_EMAILS_PER_ADDRESS = "100"
 OPERATIONAL_EVENT_RETENTION_DAYS = "30"
+# Optional: delete expired addresses, with their emails and files, this many days
+# after they expire. Unset keeps them forever. The first run also deletes every
+# address that already expired longer ago than this.
+# EXPIRED_ADDRESS_RETENTION_DAYS = "7"
 OPERATIONAL_EVENT_MAX_METADATA_BYTES = "4096"
 OPERATIONAL_EVENT_NOISY_RATE_LIMIT_WINDOW_SECONDS = "300"
 OPERATIONAL_EVENT_NOISY_RATE_LIMIT_MAX = "1"

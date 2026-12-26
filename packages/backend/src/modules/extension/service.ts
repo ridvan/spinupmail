@@ -402,6 +402,16 @@ export const createGoogleExtensionCompleteRedirect = async ({
   return url.toString();
 };
 
+/** Unclaimed handoffs hold a plaintext API key, so do not keep them around. */
+export const deleteExpiredExtensionHandoffs = (
+  env: Pick<CloudflareBindings, "SUM_DB">
+) =>
+  env.SUM_DB.prepare(
+    `DELETE FROM extension_auth_handoffs WHERE expires_at <= ?`
+  )
+    .bind(Date.now())
+    .run();
+
 export const exchangeExtensionCode = async ({
   env,
   code,

@@ -7,7 +7,6 @@ import { withFixedNow } from "../fixtures/time";
 
 const mocks = vi.hoisted(() => ({
   clearActiveOrganizationSessions: vi.fn(),
-  deleteR2ObjectsByPrefix: vi.fn(),
   findOrganizationById: vi.fn(),
   getDb: vi.fn(),
   getOrganizationMemberRole: vi.fn(),
@@ -42,15 +41,6 @@ vi.mock("@/modules/organizations/repo", async importOriginal => {
 vi.mock("@/modules/organizations/starter-inbox", () => ({
   seedStarterInbox: mocks.seedStarterInbox,
 }));
-
-vi.mock("@/shared/utils/r2", async importOriginal => {
-  const actual = await importOriginal<typeof import("@/shared/utils/r2")>();
-
-  return {
-    ...actual,
-    deleteR2ObjectsByPrefix: mocks.deleteR2ObjectsByPrefix,
-  };
-});
 
 const buildApp = (authApiOverrides?: Record<string, unknown>) => {
   const app = new Hono<AppHonoEnv>();
@@ -134,7 +124,6 @@ describe("organizations router", () => {
       name: "Acme Org",
     });
     mocks.getOrganizationMemberRole.mockResolvedValue("owner");
-    mocks.deleteR2ObjectsByPrefix.mockResolvedValue(undefined);
     mocks.clearActiveOrganizationSessions.mockResolvedValue(undefined);
     mocks.seedStarterInbox.mockResolvedValue({
       starterAddressId: "address-1",
@@ -304,14 +293,6 @@ describe("organizations router", () => {
       db: { id: "db" },
       organizationId: "org-1",
       userId: "user-1",
-    });
-    expect(mocks.deleteR2ObjectsByPrefix).toHaveBeenCalledWith({
-      bucket: {},
-      prefix: "email-attachments/org-1/",
-    });
-    expect(mocks.deleteR2ObjectsByPrefix).toHaveBeenCalledWith({
-      bucket: {},
-      prefix: "email-raw/org-1/",
     });
     expect(deleteOrganization).toHaveBeenCalledWith({
       body: { organizationId: "org-1" },
@@ -489,37 +470,5 @@ describe("organizations router", () => {
       });
       expect(deleteOrganization).not.toHaveBeenCalled();
     });
-  });
-
-  it("does not fail organization deletion when R2 cleanup fails", async () => {
-    mocks.deleteR2ObjectsByPrefix.mockRejectedValueOnce(new Error("r2 down"));
-    const deleteOrganization = vi.fn().mockResolvedValue({ deleted: true });
-    const app = buildApp({ deleteOrganization });
-
-    const response = await app.request(
-      "/api/organizations/org-1",
-      {
-        method: "DELETE",
-        headers: {
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ confirmationName: "Acme Org" }),
-      },
-      buildEnv({ R2_BUCKET: {} as R2Bucket })
-    );
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
-      id: "org-1",
-      deleted: true,
-    });
-    expect(deleteOrganization).toHaveBeenCalledWith({
-      body: { organizationId: "org-1" },
-      headers: expect.any(Headers),
-    });
-    expect(mocks.clearActiveOrganizationSessions).toHaveBeenCalledWith(
-      { id: "db" },
-      "org-1"
-    );
   });
 });
