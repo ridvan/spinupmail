@@ -8,6 +8,7 @@ import {
   organizationIntegrationSecrets,
   organizationIntegrations,
 } from "@/db";
+import { inList } from "@/platform/db/in-list";
 import type { AppDatabase, AppDb } from "@/platform/db/client";
 
 const integrationSelect = {
@@ -128,7 +129,7 @@ export const findIntegrationsByIdsAndOrganization = ({
         .from(organizationIntegrations)
         .where(
           and(
-            inArray(organizationIntegrations.id, ids),
+            inList(organizationIntegrations.id, ids),
             eq(organizationIntegrations.organizationId, organizationId)
           )
         );
@@ -345,7 +346,7 @@ export const listAddressSubscriptionsByAddressIds = ({
         )
         .where(
           and(
-            inArray(addressIntegrationSubscriptions.addressId, addressIds),
+            inList(addressIntegrationSubscriptions.addressId, addressIds),
             eq(addressIntegrationSubscriptions.organizationId, organizationId)
           )
         );

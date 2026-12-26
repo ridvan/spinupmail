@@ -35,6 +35,7 @@ Versioning for tagged releases.
   tries and stayed "retry scheduled".
 - Integration dispatches that stall are marked failed within about an hour, so
   they can be replayed, and replaying an old dispatch starts a new retry window.
+- Listing emails or admin organizations with `pageSize=100` no longer fails.
 - Expired browser extension sign-in codes, which hold an API key, are deleted
   hourly.
 - Deleting an organization reliably deletes its stored files.

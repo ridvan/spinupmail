@@ -14,6 +14,7 @@ import {
   sessions,
   users,
 } from "@/db";
+import { inList } from "@/platform/db/in-list";
 import type { AppDb } from "@/platform/db/client";
 import type {
   AdminOperationalEventSeverity,
@@ -554,7 +555,7 @@ export const findAdminOrganizationRollups = async (
           count: sql<number>`count(*)`,
         })
         .from(members)
-        .where(inArray(members.organizationId, organizationIds))
+        .where(inList(members.organizationId, organizationIds))
         .groupBy(members.organizationId),
       db
         .select({
@@ -563,7 +564,7 @@ export const findAdminOrganizationRollups = async (
           lastReceivedAt: sql<Date | null>`max(${emailAddresses.lastReceivedAt})`,
         })
         .from(emailAddresses)
-        .where(inArray(emailAddresses.organizationId, organizationIds))
+        .where(inList(emailAddresses.organizationId, organizationIds))
         .groupBy(emailAddresses.organizationId),
       db
         .select({
@@ -573,7 +574,7 @@ export const findAdminOrganizationRollups = async (
         })
         .from(emails)
         .innerJoin(emailAddresses, eq(emails.addressId, emailAddresses.id))
-        .where(inArray(emailAddresses.organizationId, organizationIds))
+        .where(inList(emailAddresses.organizationId, organizationIds))
         .groupBy(emailAddresses.organizationId),
       db
         .select({
@@ -582,9 +583,7 @@ export const findAdminOrganizationRollups = async (
           activeCount: sql<number>`sum(case when ${organizationIntegrations.status} = 'active' then 1 else 0 end)`,
         })
         .from(organizationIntegrations)
-        .where(
-          inArray(organizationIntegrations.organizationId, organizationIds)
-        )
+        .where(inList(organizationIntegrations.organizationId, organizationIds))
         .groupBy(organizationIntegrations.organizationId),
     ]);
 

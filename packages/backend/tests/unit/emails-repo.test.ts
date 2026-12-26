@@ -328,8 +328,8 @@ describe("emails repo", () => {
 
     const where = renderSql(state.where);
     expect(where.sql).toContain('"email_attachments"."organization_id" = ?');
-    expect(where.sql).toContain("in (?, ?)");
-    expect(where.params).toEqual(["org-1", "email-1", "email-2"]);
+    expect(where.sql).toContain("json_each(?)");
+    expect(where.params).toEqual(["org-1", '["email-1","email-2"]']);
     expect(state.groupBy).toHaveLength(1);
   });
 

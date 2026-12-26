@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { emailAddresses, emailAttachments, emails } from "@/db";
+import { inList } from "@/platform/db/in-list";
 import type { AppDb } from "@/platform/db/client";
 
 const EMAIL_SEARCH_MARKER_START = "__smfts_s__";
@@ -335,7 +336,7 @@ export const findAttachmentCountsForEmails = (
     .where(
       and(
         eq(emailAttachments.organizationId, organizationId),
-        inArray(emailAttachments.emailId, emailIds)
+        inList(emailAttachments.emailId, emailIds)
       )
     )
     .groupBy(emailAttachments.emailId);

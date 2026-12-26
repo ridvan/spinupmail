@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lte, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lte, lt, sql } from "drizzle-orm";
 import {
   emailAddresses,
   emailAttachments,
@@ -7,6 +7,7 @@ import {
   organizations,
   sessions,
 } from "@/db";
+import { inList } from "@/platform/db/in-list";
 import type { AppDb } from "@/platform/db/client";
 
 export const findOrganizationById = async (
@@ -56,7 +57,7 @@ export const findOrganizationCounts = async (
           count: sql<number>`count(*)`,
         })
         .from(members)
-        .where(inArray(members.organizationId, organizationIds))
+        .where(inList(members.organizationId, organizationIds))
         .groupBy(members.organizationId),
       db
         .select({
@@ -64,7 +65,7 @@ export const findOrganizationCounts = async (
           count: sql<number>`count(*)`,
         })
         .from(emailAddresses)
-        .where(inArray(emailAddresses.organizationId, organizationIds))
+        .where(inList(emailAddresses.organizationId, organizationIds))
         .groupBy(emailAddresses.organizationId),
       db
         .select({
@@ -73,7 +74,7 @@ export const findOrganizationCounts = async (
         })
         .from(emails)
         .innerJoin(emailAddresses, eq(emails.addressId, emailAddresses.id))
-        .where(inArray(emailAddresses.organizationId, organizationIds))
+        .where(inList(emailAddresses.organizationId, organizationIds))
         .groupBy(emailAddresses.organizationId),
     ]
   );
