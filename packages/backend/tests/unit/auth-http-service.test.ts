@@ -27,7 +27,7 @@ const buildApp = (
   });
 
   app.post("/api/auth/resend-verification", async c => {
-    const payload = await c.req.json();
+    const payload = (await c.req.json()) as { email?: string };
     return resendVerificationEmail(c, payload);
   });
 

@@ -215,8 +215,8 @@ describe("emails service", () => {
       organizationId: "org-1",
       queryPayload: {
         addressId: "address-1",
-        page: "3",
-        pageSize: "10",
+        page: 3,
+        pageSize: 10,
       },
     });
 
@@ -269,7 +269,7 @@ describe("emails service", () => {
       queryPayload: {
         addressId: "address-1",
         search: "  reset   pass  ",
-        limit: "10",
+        limit: 10,
       },
     });
 

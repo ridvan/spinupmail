@@ -8,26 +8,10 @@ import { hashForRateLimitKey } from "@/shared/utils/crypto";
 import { isValidEmail, normalizeAddress } from "@/shared/validation";
 import type { AppHonoEnv } from "@/app/types";
 import {
-  requestPasswordSetupLinkSchema,
-  resendVerificationSchema,
   type RequestPasswordSetupLinkInput,
   type ResendVerificationInput,
 } from "./schemas";
 import type { Context } from "hono";
-
-const parseResendBody = (payload: unknown): ResendVerificationInput => {
-  const parsed = resendVerificationSchema.safeParse(payload);
-  if (!parsed.success) return {};
-  return parsed.data;
-};
-
-const parsePasswordSetupBody = (
-  payload: unknown
-): RequestPasswordSetupLinkInput => {
-  const parsed = requestPasswordSetupLinkSchema.safeParse(payload);
-  if (!parsed.success) return {};
-  return parsed.data;
-};
 
 const getWindowRetryAfterSeconds = (
   nowSeconds: number,
@@ -36,9 +20,8 @@ const getWindowRetryAfterSeconds = (
 
 export const resendVerificationEmail = async (
   c: Context<AppHonoEnv>,
-  payload: unknown
+  body: ResendVerificationInput
 ) => {
-  const body = parseResendBody(payload);
   const emailRaw = typeof body.email === "string" ? body.email : "";
   const email = normalizeAddress(emailRaw);
   const callbackURL =
@@ -119,9 +102,8 @@ export const resendVerificationEmail = async (
 
 export const requestPasswordSetupLink = async (
   c: Context<AppHonoEnv>,
-  payload: unknown
+  body: RequestPasswordSetupLinkInput
 ) => {
-  const body = parsePasswordSetupBody(payload);
   const callbackURL =
     typeof body.callbackURL === "string" && body.callbackURL.trim().length > 0
       ? body.callbackURL.trim()

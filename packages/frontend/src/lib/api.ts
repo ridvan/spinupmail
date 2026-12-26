@@ -11,8 +11,19 @@ import type {
   AdminUserActionRequest,
   AdminUserDetailResponse,
   AddressIntegration,
+  CreateEmailAddressRequest,
   CreateIntegrationRequest,
+  CreateOrganizationResponse,
+  DeleteEmailAddressResponse,
   DeleteIntegrationResponse,
+  DomainConfig,
+  EmailActivityResponse,
+  EmailAddress,
+  EmailAddressListResponse,
+  EmailAddressSortBy,
+  EmailDetail,
+  EmailListResponse,
+  EmailSummaryResponse,
   IntegrationDispatch,
   IntegrationDispatchStatus,
   IntegrationEventType,
@@ -21,7 +32,11 @@ import type {
   ListIntegrationDispatchesResponse,
   OrganizationIntegration,
   OrganizationIntegrationSummary,
+  OrganizationStatsItem,
+  RecentAddressActivitySortBy,
+  SortDirection,
   TelegramIntegrationPublicConfig,
+  UpdateEmailAddressRequest,
   ValidateIntegrationConnectionResponse,
 } from "@spinupmail/contracts";
 
@@ -67,41 +82,6 @@ const appendOrganizationCacheKey = (
   return `${path}${separator}_org=${encodeURIComponent(organizationId)}`;
 };
 
-const apiFetch = async <T>(
-  path: string,
-  init?: RequestInit,
-  organizationId?: string | null
-) => {
-  const scopedPath = appendOrganizationCacheKey(path, organizationId);
-  const response = await fetch(resolveApiUrl(scopedPath), {
-    credentials: "include",
-    cache: "no-store",
-    headers: {
-      "Content-Type": "application/json",
-      ...(organizationId ? { "X-Org-Id": organizationId } : {}),
-      ...(init?.headers ?? {}),
-    },
-    ...init,
-  });
-
-  if (!response.ok) {
-    let message = response.statusText || "Request failed";
-    try {
-      const payload = (await response.clone().json()) as ApiError;
-      message =
-        normalizeApiErrorValue(payload.error) ??
-        normalizeApiErrorValue(payload.details) ??
-        message;
-    } catch {
-      const text = await response.text();
-      if (text) message = text;
-    }
-    throw new Error(message || "Request failed");
-  }
-
-  return (await response.json()) as T;
-};
-
 const readErrorMessage = async (response: Response) => {
   let message = response.statusText || "Request failed";
   try {
@@ -114,7 +94,31 @@ const readErrorMessage = async (response: Response) => {
     const text = await response.text();
     if (text) message = text;
   }
-  return message;
+  return message || "Request failed";
+};
+
+const apiFetch = async <T>(
+  path: string,
+  init?: RequestInit,
+  organizationId?: string | null
+) => {
+  const scopedPath = appendOrganizationCacheKey(path, organizationId);
+  const response = await fetch(resolveApiUrl(scopedPath), {
+    ...init,
+    credentials: "include",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      ...(organizationId ? { "X-Org-Id": organizationId } : {}),
+      ...(init?.headers ?? {}),
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(await readErrorMessage(response));
+  }
+
+  return (await response.json()) as T;
 };
 
 const parseFilenameFromDisposition = (headerValue: string | null) => {
@@ -137,6 +141,24 @@ const parseFilenameFromDisposition = (headerValue: string | null) => {
 
 const buildQueryString = (query: URLSearchParams) =>
   query.size > 0 ? `?${query.toString()}` : "";
+
+export type {
+  DomainConfig,
+  EmailActivityDay,
+  EmailActivityResponse,
+  EmailAddress,
+  EmailAddressListResponse,
+  EmailAddressSortBy,
+  EmailAttachment,
+  EmailDetail,
+  EmailListItem,
+  EmailListResponse,
+  EmailSummaryResponse as EmailSummary,
+  CreateOrganizationResponse,
+  OrganizationStatsItem,
+  RecentAddressActivitySortBy,
+  SortDirection,
+} from "@spinupmail/contracts";
 
 export type {
   AdminActivityResponse,
@@ -266,147 +288,6 @@ export const performAdminUserAction = async (body: AdminUserActionRequest) =>
     method: "POST",
     body: JSON.stringify(body),
   });
-
-export type EmailAddress = {
-  id: string;
-  address: string;
-  localPart: string;
-  domain: string;
-  meta?: unknown;
-  integrations: AddressIntegration[];
-  emailCount: number;
-  allowedFromDomains?: string[];
-  blockedSenderDomains?: string[];
-  inboundRatePolicy?: {
-    senderDomainSoftMax?: number;
-    senderDomainSoftWindowSeconds?: number;
-    senderDomainBlockMax?: number;
-    senderDomainBlockWindowSeconds?: number;
-    senderAddressBlockMax?: number;
-    senderAddressBlockWindowSeconds?: number;
-    inboxBlockMax?: number;
-    inboxBlockWindowSeconds?: number;
-    dedupeWindowSeconds?: number;
-    initialBlockSeconds?: number;
-    maxBlockSeconds?: number;
-  } | null;
-  maxReceivedEmailCount: number | null;
-  maxReceivedEmailAction: "cleanAll" | "dropNew" | null;
-  createdAt: string | null;
-  createdAtMs: number | null;
-  expiresAt: string | null;
-  expiresAtMs: number | null;
-  lastReceivedAt: string | null;
-  lastReceivedAtMs: number | null;
-};
-
-export type EmailAddressSortBy = "createdAt" | "address" | "lastReceivedAt";
-export type SortDirection = "asc" | "desc";
-export type RecentAddressActivitySortBy = "recentActivity" | "createdAt";
-
-export type EmailAddressListResponse = {
-  items: EmailAddress[];
-  page: number;
-  pageSize: number;
-  totalItems: number;
-  addressLimit: number;
-  totalPages: number;
-  sortBy: EmailAddressSortBy;
-  sortDirection: SortDirection;
-};
-
-export type EmailAttachment = {
-  id: string;
-  filename: string;
-  contentType: string;
-  size: number;
-  disposition: string | null;
-  contentId: string | null;
-  inlinePath: string;
-  downloadPath: string;
-};
-
-export type EmailListItem = {
-  id: string;
-  addressId: string;
-  to: string;
-  from: string;
-  sender?: string | null;
-  senderLabel: string;
-  subject?: string | null;
-  messageId?: string | null;
-  rawSize?: number | null;
-  rawTruncated: boolean;
-  isSample: boolean;
-  hasHtml: boolean;
-  hasText: boolean;
-  attachmentCount: number;
-  receivedAt: string | null;
-  receivedAtMs: number | null;
-};
-
-export type EmailListResponse = {
-  address: string;
-  addressId: string;
-  items: EmailListItem[];
-  page: number;
-  pageSize: number;
-  totalItems: number;
-  totalPages: number;
-};
-
-export type EmailDetail = {
-  id: string;
-  addressId: string;
-  address?: string;
-  to: string;
-  from: string;
-  sender?: string | null;
-  senderLabel: string;
-  subject?: string | null;
-  messageId?: string | null;
-  headers: unknown;
-  html?: string | null;
-  text?: string | null;
-  raw?: string | null;
-  rawSize?: number | null;
-  rawTruncated: boolean;
-  isSample: boolean;
-  rawDownloadPath?: string;
-  attachments: EmailAttachment[];
-  receivedAt: string | null;
-  receivedAtMs: number | null;
-};
-
-export type CreatedOrganization = {
-  id: string;
-  name: string;
-  slug: string;
-  logo?: string | null;
-};
-
-export type CreateOrganizationResponse = {
-  organization: CreatedOrganization;
-  starterAddressId: string | null;
-  seededSampleEmailCount: number;
-  starterInboxProvisioned?: boolean;
-  warning?: string;
-};
-
-export type DomainConfig = {
-  items: string[];
-  default: string | null;
-  forcedLocalPartPrefix: string | null;
-  maxReceivedEmailsPerOrganization: number;
-  maxReceivedEmailsPerAddress: number;
-};
-
-export type OrganizationStatsItem = {
-  organizationId: string;
-  memberCount: number;
-  addressCount: number;
-  emailCount: number;
-};
 
 export type ValidatedIntegrationConnection =
   ValidateIntegrationConnectionResponse;
@@ -567,16 +448,6 @@ export const deleteOrganization = async (
     }
   );
 
-export type EmailActivityDay = {
-  date: string;
-  count: number;
-};
-
-export type EmailActivityResponse = {
-  timezone: string;
-  daily: EmailActivityDay[];
-};
-
 export const listEmailActivity = async (options?: {
   days?: number;
   timezone?: string;
@@ -595,25 +466,11 @@ export const listEmailActivity = async (options?: {
   return data;
 };
 
-export type EmailSummary = {
-  totalEmailCount: number;
-  attachmentCount: number;
-  attachmentSizeTotal: number;
-  attachmentSizeLimit: number;
-  topDomains: { domain: string; count: number }[];
-  busiestInboxes: { addressId: string; address: string; count: number }[];
-  dormantInboxes: {
-    addressId: string;
-    address: string;
-    createdAt: string | null;
-  }[];
-};
-
 export const getEmailSummary = async (options?: {
   signal?: AbortSignal;
   organizationId?: string | null;
 }) => {
-  return apiFetch<EmailSummary>(
+  return apiFetch<EmailSummaryResponse>(
     "/api/organizations/stats/email-summary",
     { signal: options?.signal },
     options?.organizationId
@@ -621,26 +478,12 @@ export const getEmailSummary = async (options?: {
 };
 
 export const createEmailAddress = async (
-  payload: {
-    localPart?: string;
-    prefix?: string;
-    ttlMinutes?: number;
-    meta?: unknown;
-    domain?: string;
-    allowedFromDomains?: string[];
-    blockedSenderDomains?: string[];
-    inboundRatePolicy?: EmailAddress["inboundRatePolicy"];
-    maxReceivedEmailCount?: number;
-    maxReceivedEmailAction?: "cleanAll" | "dropNew";
-    integrationSubscriptions?: {
-      integrationId: string;
-      eventType: IntegrationEventType;
-    }[];
+  payload: Omit<CreateEmailAddressRequest, "acceptedRiskNotice"> & {
     acceptedRiskNotice: boolean;
   },
   options?: { organizationId?: string | null }
 ) => {
-  return apiFetch<EmailAddress & { id: string }>(
+  return apiFetch<EmailAddress>(
     "/api/email-addresses",
     {
       method: "POST",
@@ -654,7 +497,7 @@ export const deleteEmailAddress = async (
   addressId: string,
   options?: { organizationId?: string | null }
 ) => {
-  return apiFetch<{ id: string; address: string; deleted: boolean }>(
+  return apiFetch<DeleteEmailAddressResponse>(
     `/api/email-addresses/${encodeURIComponent(addressId)}`,
     {
       method: "DELETE",
@@ -665,21 +508,7 @@ export const deleteEmailAddress = async (
 
 export const updateEmailAddress = async (
   addressId: string,
-  payload: {
-    localPart?: string;
-    ttlMinutes?: number | null;
-    meta?: unknown;
-    domain?: string;
-    allowedFromDomains?: string[];
-    blockedSenderDomains?: string[] | null;
-    inboundRatePolicy?: EmailAddress["inboundRatePolicy"];
-    maxReceivedEmailCount?: number | null;
-    maxReceivedEmailAction?: "cleanAll" | "dropNew";
-    integrationSubscriptions?: {
-      integrationId: string;
-      eventType: IntegrationEventType;
-    }[];
-  },
+  payload: UpdateEmailAddressRequest,
   options?: { organizationId?: string | null }
 ) => {
   return apiFetch<EmailAddress>(

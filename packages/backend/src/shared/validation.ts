@@ -1,4 +1,18 @@
+import {
+  ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS,
+  ADDRESS_MAX_RECEIVED_EMAIL_COUNT_MAX,
+  DOMAIN_HOSTNAME_REGEX,
+  sanitizeLocalPart,
+} from "@spinupmail/contracts";
 import { normalizeDomain } from "./env";
+
+export {
+  ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS,
+  ADDRESS_MAX_RECEIVED_EMAIL_COUNT_MAX,
+  hasReservedLocalPartKeyword,
+  RESERVED_LOCAL_PART_KEYWORDS,
+  sanitizeLocalPart,
+} from "@spinupmail/contracts";
 
 export const normalizeAddress = (address: string) =>
   address.trim().toLowerCase();
@@ -66,17 +80,7 @@ export const isValidEmail = (value: string) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 export const isValidDomain = (value: string) =>
-  /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(
-    value
-  );
-
-export const sanitizeLocalPart = (value: string) => {
-  const cleaned = value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9._+-]/g, "");
-  return cleaned.replace(/^\.+|\.+$/g, "").slice(0, 64);
-};
+  DOMAIN_HOSTNAME_REGEX.test(value);
 
 const FORCED_LOCAL_PART_SEPARATOR = "-";
 
@@ -101,55 +105,6 @@ export const applyForcedLocalPartPrefix = (
   }
 
   return `${prefixedStart}${localPart}`;
-};
-
-export const RESERVED_LOCAL_PART_KEYWORDS = [
-  "abuse",
-  "admin",
-  "administrator",
-  "api",
-  "billing",
-  "compliance",
-  "contact",
-  "devops",
-  "do-not-reply",
-  "donotreply",
-  "help",
-  "hostmaster",
-  "info",
-  "legal",
-  "mailer-daemon",
-  "mailerdaemon",
-  "noreply",
-  "no-reply",
-  "ops",
-  "owner",
-  "postmaster",
-  "root",
-  "sales",
-  "security",
-  "support",
-  "superadmin",
-  "sysadmin",
-  "webmaster",
-] as const;
-const reservedLocalPartKeywordSet: ReadonlySet<string> = new Set(
-  RESERVED_LOCAL_PART_KEYWORDS
-);
-
-export const hasReservedLocalPartKeyword = (value: string) => {
-  const normalized = sanitizeLocalPart(value);
-  if (!normalized) return false;
-  const collapsed = normalized.replace(/[._+-]+/g, "");
-
-  if (reservedLocalPartKeywordSet.has(collapsed)) {
-    return true;
-  }
-
-  return normalized
-    .split(/[._+-]+/)
-    .filter(Boolean)
-    .some(token => reservedLocalPartKeywordSet.has(token));
 };
 
 export const parseAddressMeta = (meta: string | null | undefined): unknown => {
@@ -190,11 +145,6 @@ export const getBlockedSenderDomainsFromMeta = (meta: unknown) => {
   return normalizeBlockedSenderDomains(meta.blockedSenderDomains);
 };
 
-export const ADDRESS_MAX_RECEIVED_EMAIL_COUNT_MAX = 100_000;
-export const ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS = [
-  "cleanAll",
-  "dropNew",
-] as const;
 export type AddressMaxReceivedEmailAction =
   (typeof ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS)[number];
 

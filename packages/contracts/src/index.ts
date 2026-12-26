@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS } from "./address-rules";
+
+export * from "./address-rules";
 
 export const apiErrorSchema = z.object({
   error: z.string().min(1),
@@ -15,7 +18,9 @@ export const recentAddressActivitySortBySchema = z.enum([
   "recentActivity",
   "createdAt",
 ]);
-export const maxReceivedEmailActionSchema = z.enum(["cleanAll", "dropNew"]);
+export const maxReceivedEmailActionSchema = z.enum(
+  ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS
+);
 export const emailOrderSchema = sortDirectionSchema;
 
 export const inboundRatePolicySchema = z
@@ -750,6 +755,19 @@ export const emailSummaryResponseSchema = z.object({
   dormantInboxes: z.array(dormantInboxSchema),
 });
 
+export const createOrganizationResponseSchema = z.object({
+  organization: z.object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    slug: z.string().min(1),
+    logo: z.string().nullable().optional(),
+  }),
+  starterAddressId: z.string().nullable(),
+  seededSampleEmailCount: z.number().int().nonnegative(),
+  starterInboxProvisioned: z.boolean().optional(),
+  warning: z.string().optional(),
+});
+
 export const organizationPickerItemSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -945,4 +963,7 @@ export type ExtensionAuthExchangeResponse = z.infer<
 >;
 export type ExtensionAcceptInvitationRequest = z.infer<
   typeof extensionAcceptInvitationRequestSchema
+>;
+export type CreateOrganizationResponse = z.infer<
+  typeof createOrganizationResponseSchema
 >;

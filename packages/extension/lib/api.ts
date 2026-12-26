@@ -1,5 +1,6 @@
 import {
   createEmailAddressResponseSchema,
+  createOrganizationResponseSchema,
   domainConfigSchema,
   emailAddressSchema,
   emailListResponseSchema,
@@ -11,7 +12,6 @@ import {
   recentAddressActivityResponseSchema,
   emailDetailSchema,
 } from "@spinupmail/contracts";
-import { z } from "zod";
 import type { ExtensionConnection } from "@/lib/types";
 
 const parseApiError = async (response: Response) => {
@@ -64,19 +64,6 @@ const apiFetch = async <TSchema>(
 
   return parse((await response.json()) as unknown);
 };
-
-const createOrganizationResponseSchema = z.object({
-  organization: z.object({
-    id: z.string().min(1),
-    logo: z.string().nullable().optional(),
-    name: z.string().min(1),
-    slug: z.string().min(1),
-  }),
-  seededSampleEmailCount: z.number().int().nonnegative(),
-  starterAddressId: z.string().nullable(),
-  starterInboxProvisioned: z.boolean().optional(),
-  warning: z.string().optional(),
-});
 
 export const extensionApi = {
   async bootstrap(connection: ExtensionConnection) {
@@ -179,7 +166,6 @@ export const extensionApi = {
         acceptedRiskNotice: true;
         domain?: string;
         localPart?: string;
-        prefix?: string;
         ttlMinutes?: number;
       };
     }

@@ -5,6 +5,8 @@ import {
   ADDRESS_LOCAL_PART_MAX_LENGTH,
   ADDRESS_MAX_RECEIVED_EMAIL_COUNT_MAX,
   ADDRESS_TTL_MAX_MINUTES,
+} from "@spinupmail/contracts";
+import {
   createEmailAddressBodySchema,
   updateEmailAddressBodySchema,
 } from "@/modules/email-addresses/schemas";

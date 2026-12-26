@@ -1,14 +1,12 @@
 import {
-  createIntegrationRequestSchema,
   deleteIntegrationResponseSchema,
-  listIntegrationDispatchesParamsSchema,
   telegramIntegrationPublicConfigSchema,
   type AddressIntegration,
   type CreateIntegrationRequest,
   type IntegrationSubscription,
+  type ListIntegrationDispatchesParams,
   type OrganizationIntegrationSummary,
   type ValidateIntegrationConnectionRequest,
-  validateIntegrationConnectionRequestSchema,
 } from "@spinupmail/contracts";
 import type { WorkerExecutionContext } from "@/shared/worker-context";
 import { getDb } from "@/platform/db/client";
@@ -54,37 +52,6 @@ import {
 const INTEGRATION_DISPATCH_PAGE_DEFAULT = 1;
 const INTEGRATION_DISPATCH_PAGE_SIZE_DEFAULT = 5;
 const INTEGRATION_DISPATCH_PAGE_SIZE_MAX = 100;
-const parseCreateIntegrationBody = (
-  payload: unknown
-): CreateIntegrationRequest | null => {
-  const parsed = createIntegrationRequestSchema.safeParse(payload);
-  return parsed.success ? parsed.data : null;
-};
-
-const parseValidateIntegrationBody = (
-  payload: unknown
-): ValidateIntegrationConnectionRequest | null => {
-  const parsed = validateIntegrationConnectionRequestSchema.safeParse(payload);
-  return parsed.success ? parsed.data : null;
-};
-
-const parseListDispatchesQuery = (payload: unknown) => {
-  const source =
-    payload && typeof payload === "object"
-      ? (payload as Record<string, unknown>)
-      : {};
-  const parsed = listIntegrationDispatchesParamsSchema.safeParse({
-    ...source,
-    page: typeof source.page === "string" ? Number(source.page) : source.page,
-    pageSize:
-      typeof source.pageSize === "string"
-        ? Number(source.pageSize)
-        : source.pageSize,
-  });
-  if (!parsed.success) return {};
-  return parsed.data;
-};
-
 const clampInteger = (
   value: number | undefined,
   min: number,
@@ -380,12 +347,12 @@ export const validateIntegrationConnection = async ({
   env,
   organizationId,
   session,
-  payload,
+  payload: body,
 }: {
   env: CloudflareBindings;
   organizationId: string;
   session: AppHonoEnv["Variables"]["session"];
-  payload: unknown;
+  payload: ValidateIntegrationConnectionRequest;
 }) => {
   const adminCheck = await requireOrganizationAdmin({
     env,
@@ -393,14 +360,6 @@ export const validateIntegrationConnection = async ({
     session,
   });
   if (!adminCheck.ok) return adminCheck.response;
-
-  const body = parseValidateIntegrationBody(payload);
-  if (!body) {
-    return {
-      status: 400 as const,
-      body: { error: "invalid integration payload" },
-    };
-  }
 
   const adapter = getIntegrationAdapter(body.provider);
 
@@ -433,13 +392,13 @@ export const createIntegration = async ({
   env,
   organizationId,
   session,
-  payload,
+  payload: body,
   executionContext,
 }: {
   env: CloudflareBindings;
   organizationId: string;
   session: AppHonoEnv["Variables"]["session"];
-  payload: unknown;
+  payload: CreateIntegrationRequest;
   executionContext?: WorkerExecutionContext;
 }) => {
   const adminCheck = await requireOrganizationAdmin({
@@ -448,14 +407,6 @@ export const createIntegration = async ({
     session,
   });
   if (!adminCheck.ok) return adminCheck.response;
-
-  const body = parseCreateIntegrationBody(payload);
-  if (!body) {
-    return {
-      status: 400 as const,
-      body: { error: "invalid integration payload" },
-    };
-  }
 
   const integrationCount = await countIntegrationsByOrganization({
     db: adminCheck.db,
@@ -656,13 +607,13 @@ export const listIntegrationDispatches = async ({
   organizationId,
   session,
   integrationId,
-  queryPayload,
+  queryPayload: query,
 }: {
   env: CloudflareBindings;
   organizationId: string;
   session: AppHonoEnv["Variables"]["session"];
   integrationId: string;
-  queryPayload: unknown;
+  queryPayload: ListIntegrationDispatchesParams;
 }) => {
   const adminCheck = await requireOrganizationAdmin({
     env,
@@ -683,7 +634,6 @@ export const listIntegrationDispatches = async ({
     };
   }
 
-  const query = parseListDispatchesQuery(queryPayload);
   const page = clampInteger(
     query.page,
     1,

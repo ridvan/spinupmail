@@ -3,8 +3,8 @@ import {
   isEmailAttachmentsEnabled,
 } from "@/shared/env";
 import {
-  createOrganizationBodySchema,
-  deleteOrganizationBodySchema,
+  type CreateOrganizationBody,
+  type DeleteOrganizationBody,
 } from "./schemas";
 import { clampNumber } from "@/shared/utils/dates";
 import { getDb } from "@/platform/db/client";
@@ -111,17 +111,9 @@ export const createOrganization = async ({
   auth: AuthInstance;
   headers: Headers;
   session: AuthSession;
-  payload: unknown;
+  payload: CreateOrganizationBody;
 }) => {
-  const parsed = createOrganizationBodySchema.safeParse(payload);
-  if (!parsed.success) {
-    return {
-      status: 400 as const,
-      body: { error: "Organization name must be between 2 and 64 characters" },
-    };
-  }
-
-  const name = parsed.data.name.trim();
+  const { name } = payload;
   const allowedDomains = getAllowedDomains(env);
   if (allowedDomains.length === 0) {
     return {
@@ -257,16 +249,8 @@ export const deleteOrganization = async ({
   headers: Headers;
   session: AuthSession;
   organizationId: string;
-  payload: unknown;
+  payload: DeleteOrganizationBody;
 }) => {
-  const parsed = deleteOrganizationBodySchema.safeParse(payload);
-  if (!parsed.success) {
-    return {
-      status: 400 as const,
-      body: { error: "confirmation name is required" },
-    };
-  }
-
   const db = getDb(env);
   const organization = await findOrganizationById(db, organizationId);
   if (!organization) {
@@ -306,7 +290,7 @@ export const deleteOrganization = async ({
     };
   }
 
-  if (parsed.data.confirmationName !== organization.name) {
+  if (payload.confirmationName !== organization.name) {
     return {
       status: 400 as const,
       body: { error: "organization name confirmation does not match" },

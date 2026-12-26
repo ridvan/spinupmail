@@ -19,9 +19,6 @@ import { deleteR2Objects, getRawEmailR2Key } from "@/shared/utils/r2";
 import { normalizeAddress, parseSenderIdentity } from "@/shared/validation";
 import { getDb } from "@/platform/db/client";
 import {
-  emailAttachmentQuerySchema,
-  emailDetailQuerySchema,
-  listEmailsQuerySchema,
   EMAIL_SEARCH_MAX_LENGTH,
   type EmailAttachmentQuery,
   type EmailDetailQuery,
@@ -45,53 +42,6 @@ import {
   searchEmailsForAddress,
 } from "./repo";
 import { toAttachmentResponse } from "./dto";
-
-const parseListQuery = (payload: unknown): ListEmailsQuery => {
-  const parsed = listEmailsQuerySchema.safeParse(payload);
-  if (!parsed.success) {
-    if (!payload || typeof payload !== "object") return {};
-
-    const candidate = payload as Record<string, unknown>;
-    const toNumber = (value: unknown) => {
-      if (typeof value === "number") return value;
-      if (typeof value !== "string") return undefined;
-
-      const parsedValue = Number(value);
-      return Number.isFinite(parsedValue) ? parsedValue : undefined;
-    };
-
-    return {
-      address:
-        typeof candidate.address === "string" ? candidate.address : undefined,
-      addressId:
-        typeof candidate.addressId === "string"
-          ? candidate.addressId
-          : undefined,
-      search:
-        typeof candidate.search === "string" ? candidate.search : undefined,
-      limit: toNumber(candidate.limit),
-      page: toNumber(candidate.page),
-      pageSize: toNumber(candidate.pageSize),
-      order: typeof candidate.order === "string" ? candidate.order : undefined,
-      after: typeof candidate.after === "string" ? candidate.after : undefined,
-      before:
-        typeof candidate.before === "string" ? candidate.before : undefined,
-    };
-  }
-  return parsed.data;
-};
-
-const parseDetailQuery = (payload: unknown): EmailDetailQuery => {
-  const parsed = emailDetailQuerySchema.safeParse(payload);
-  if (!parsed.success) return {};
-  return parsed.data;
-};
-
-const parseAttachmentQuery = (payload: unknown): EmailAttachmentQuery => {
-  const parsed = emailAttachmentQuerySchema.safeParse(payload);
-  if (!parsed.success) return {};
-  return parsed.data;
-};
 
 const normalizeEmailSearch = (value: string | undefined) => {
   const normalized =
@@ -128,13 +78,12 @@ const buildAttachmentHeaders = ({
 export const listEmails = async ({
   env,
   organizationId,
-  queryPayload,
+  queryPayload: query,
 }: {
   env: CloudflareBindings;
   organizationId: string;
-  queryPayload: unknown;
+  queryPayload: ListEmailsQuery;
 }) => {
-  const query = parseListQuery(queryPayload);
   const addressParam = query.address;
   const addressIdParam = query.addressId;
   const page = clampNumber(query.page ?? null, 1, Number.MAX_SAFE_INTEGER, 1);
@@ -349,14 +298,13 @@ export const getEmailDetail = async ({
   env,
   organizationId,
   emailId,
-  queryPayload,
+  queryPayload: query,
 }: {
   env: CloudflareBindings;
   organizationId: string;
   emailId: string;
-  queryPayload: unknown;
+  queryPayload: EmailDetailQuery;
 }) => {
-  const query = parseDetailQuery(queryPayload);
   const includeRaw = query.raw === "true" || query.raw === "1";
 
   const db = getDb(env);
@@ -499,15 +447,14 @@ export const getEmailAttachment = async ({
   organizationId,
   emailId,
   attachmentId,
-  queryPayload,
+  queryPayload: query,
 }: {
   env: CloudflareBindings;
   organizationId: string;
   emailId: string;
   attachmentId: string;
-  queryPayload: unknown;
+  queryPayload: EmailAttachmentQuery;
 }) => {
-  const query = parseAttachmentQuery(queryPayload);
   const isInlineRequest = query.inline === "true" || query.inline === "1";
 
   if (!isEmailAttachmentsEnabled(env)) {

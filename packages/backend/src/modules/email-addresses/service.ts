@@ -1,3 +1,11 @@
+import {
+  ADDRESS_ALLOWED_FROM_DOMAIN_MAX_LENGTH,
+  ADDRESS_ALLOWED_FROM_DOMAINS_MAX_ITEMS,
+  ADDRESS_BLOCKED_SENDER_DOMAINS_MAX_ITEMS,
+  ADDRESS_LOCAL_PART_MAX_LENGTH,
+  ADDRESS_MAX_RECEIVED_EMAIL_COUNT_MAX,
+  ADDRESS_TTL_MAX_MINUTES,
+} from "@spinupmail/contracts";
 import { getDb } from "@/platform/db/client";
 import {
   getAddressIntegrationsByAddressIds,
@@ -36,16 +44,6 @@ import type { InboundRatePolicy } from "@/shared/validation";
 import type { AddressMaxReceivedEmailAction } from "@/shared/validation";
 import { clampNumber } from "@/shared/utils/dates";
 import {
-  ADDRESS_ALLOWED_FROM_DOMAIN_MAX_LENGTH,
-  ADDRESS_ALLOWED_FROM_DOMAINS_MAX_ITEMS,
-  ADDRESS_BLOCKED_SENDER_DOMAINS_MAX_ITEMS,
-  ADDRESS_LOCAL_PART_MAX_LENGTH,
-  ADDRESS_MAX_RECEIVED_EMAIL_COUNT_MAX,
-  ADDRESS_TTL_MAX_MINUTES,
-  createEmailAddressBodySchema,
-  listEmailAddressesQuerySchema,
-  listRecentAddressActivityQuerySchema,
-  updateEmailAddressBodySchema,
   type CreateEmailAddressBody,
   type ListEmailAddressesQuery,
   type ListRecentAddressActivityQuery,
@@ -83,34 +81,6 @@ const RECENT_ACTIVITY_CURSOR_SEPARATOR = ":";
 const RECENT_ACTIVITY_SORT_BY_DEFAULT: RecentAddressActivitySortBy =
   "recentActivity";
 const RECENT_ACTIVITY_SORT_DIRECTION_DEFAULT: AddressListSortDirection = "desc";
-
-const parseCreateBody = (payload: unknown): CreateEmailAddressBody => {
-  const parsed = createEmailAddressBodySchema.safeParse(payload);
-  if (!parsed.success) return { localPart: "", acceptedRiskNotice: false };
-  return parsed.data;
-};
-
-const parseRecentAddressActivityQuery = (
-  payload: unknown
-): ListRecentAddressActivityQuery => {
-  const parsed = listRecentAddressActivityQuerySchema.safeParse(payload);
-  if (!parsed.success) return {};
-  return parsed.data;
-};
-
-const parseListEmailAddressesQuery = (
-  payload: unknown
-): ListEmailAddressesQuery => {
-  const parsed = listEmailAddressesQuerySchema.safeParse(payload);
-  if (!parsed.success) return {};
-  return parsed.data;
-};
-
-const parseUpdateBody = (payload: unknown): UpdateEmailAddressBody => {
-  const parsed = updateEmailAddressBodySchema.safeParse(payload);
-  if (!parsed.success) return {};
-  return parsed.data;
-};
 
 const normalizeMaxReceivedEmailAction = (
   value: unknown
@@ -227,13 +197,12 @@ const decodeRecentAddressActivityCursor = (value: string) => {
 export const listEmailAddresses = async ({
   env,
   organizationId,
-  queryPayload,
+  queryPayload: query,
 }: {
   env: CloudflareBindings;
   organizationId: string;
-  queryPayload: unknown;
+  queryPayload: ListEmailAddressesQuery;
 }) => {
-  const query = parseListEmailAddressesQuery(queryPayload);
   const page = clampNumber(
     query.page ?? null,
     1,
@@ -298,13 +267,12 @@ export const listEmailAddresses = async ({
 export const listRecentAddressActivity = async ({
   env,
   organizationId,
-  queryPayload,
+  queryPayload: query,
 }: {
   env: CloudflareBindings;
   organizationId: string;
-  queryPayload: unknown;
+  queryPayload: ListRecentAddressActivityQuery;
 }) => {
-  const query = parseRecentAddressActivityQuery(queryPayload);
   const limit = clampNumber(
     query.limit ?? null,
     1,
@@ -416,14 +384,13 @@ export const createEmailAddress = async ({
   env,
   session,
   organizationId,
-  payload,
+  payload: body,
 }: {
   env: CloudflareBindings;
   session: AppHonoEnv["Variables"]["session"];
   organizationId: string;
-  payload: unknown;
+  payload: CreateEmailAddressBody;
 }) => {
-  const body = parseCreateBody(payload);
   const allowedDomains = getAllowedDomains(env);
   const domainFromBody =
     typeof body.domain === "string" && body.domain.trim().length > 0
@@ -771,15 +738,14 @@ export const updateEmailAddress = async ({
   session,
   organizationId,
   addressId,
-  payload,
+  payload: body,
 }: {
   env: CloudflareBindings;
   session: AppHonoEnv["Variables"]["session"];
   organizationId: string;
   addressId: string;
-  payload: unknown;
+  payload: UpdateEmailAddressBody;
 }) => {
-  const body = parseUpdateBody(payload);
   const db = getDb(env);
   const existing = await findAddressByIdAndOrganization(
     db,

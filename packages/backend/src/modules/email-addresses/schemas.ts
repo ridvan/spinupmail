@@ -1,22 +1,17 @@
 import { z } from "zod";
 import {
+  ADDRESS_ALLOWED_FROM_DOMAIN_MAX_LENGTH,
+  ADDRESS_ALLOWED_FROM_DOMAINS_MAX_ITEMS,
+  ADDRESS_BLOCKED_SENDER_DOMAINS_MAX_ITEMS,
+  ADDRESS_LOCAL_PART_MAX_LENGTH,
+  ADDRESS_LOCAL_PART_REGEX,
+  ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS,
+  ADDRESS_MAX_RECEIVED_EMAIL_COUNT_MAX,
+  ADDRESS_TTL_MAX_MINUTES,
+  DOMAIN_HOSTNAME_REGEX,
   integrationEventTypeSchema,
   integrationSubscriptionSchema,
 } from "@spinupmail/contracts";
-
-export const ADDRESS_LOCAL_PART_MAX_LENGTH = 30;
-export const ADDRESS_TTL_MAX_MINUTES = 43_200;
-export const ADDRESS_ALLOWED_FROM_DOMAINS_MAX_ITEMS = 10;
-export const ADDRESS_ALLOWED_FROM_DOMAIN_MAX_LENGTH = 50;
-export const ADDRESS_BLOCKED_SENDER_DOMAINS_MAX_ITEMS = 50;
-export const ADDRESS_MAX_RECEIVED_EMAIL_COUNT_MAX = 100_000;
-export const ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS = [
-  "cleanAll",
-  "dropNew",
-] as const;
-const ADDRESS_LOCAL_PART_REGEX = /^[a-z0-9._+-]+$/i;
-const DOMAIN_HOSTNAME_REGEX =
-  /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
 
 const allowedFromDomainsSchema = z
   .array(
@@ -40,39 +35,21 @@ const blockedSenderDomainsSchema = z
   )
   .max(ADDRESS_BLOCKED_SENDER_DOMAINS_MAX_ITEMS);
 
+const ratePolicyValueSchema = z.number().int().positive().max(864_000);
+
 const inboundRatePolicySchema = z
   .object({
-    senderDomainSoftMax: z.number().int().positive().max(864_000).optional(),
-    senderDomainSoftWindowSeconds: z
-      .number()
-      .int()
-      .positive()
-      .max(864_000)
-      .optional(),
-    senderDomainBlockMax: z.number().int().positive().max(864_000).optional(),
-    senderDomainBlockWindowSeconds: z
-      .number()
-      .int()
-      .positive()
-      .max(864_000)
-      .optional(),
-    senderAddressBlockMax: z.number().int().positive().max(864_000).optional(),
-    senderAddressBlockWindowSeconds: z
-      .number()
-      .int()
-      .positive()
-      .max(864_000)
-      .optional(),
-    inboxBlockMax: z.number().int().positive().max(864_000).optional(),
-    inboxBlockWindowSeconds: z
-      .number()
-      .int()
-      .positive()
-      .max(864_000)
-      .optional(),
-    dedupeWindowSeconds: z.number().int().positive().max(864_000).optional(),
-    initialBlockSeconds: z.number().int().positive().max(864_000).optional(),
-    maxBlockSeconds: z.number().int().positive().max(864_000).optional(),
+    senderDomainSoftMax: ratePolicyValueSchema,
+    senderDomainSoftWindowSeconds: ratePolicyValueSchema,
+    senderDomainBlockMax: ratePolicyValueSchema,
+    senderDomainBlockWindowSeconds: ratePolicyValueSchema,
+    senderAddressBlockMax: ratePolicyValueSchema,
+    senderAddressBlockWindowSeconds: ratePolicyValueSchema,
+    inboxBlockMax: ratePolicyValueSchema,
+    inboxBlockWindowSeconds: ratePolicyValueSchema,
+    dedupeWindowSeconds: ratePolicyValueSchema,
+    initialBlockSeconds: ratePolicyValueSchema,
+    maxBlockSeconds: ratePolicyValueSchema,
   })
   .partial();
 
