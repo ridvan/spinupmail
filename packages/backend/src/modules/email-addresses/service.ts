@@ -1,54 +1,26 @@
-import {
-  ADDRESS_ALLOWED_FROM_DOMAIN_MAX_LENGTH,
-  ADDRESS_ALLOWED_FROM_DOMAINS_MAX_ITEMS,
-  ADDRESS_BLOCKED_SENDER_DOMAINS_MAX_ITEMS,
-  ADDRESS_LOCAL_PART_MAX_LENGTH,
-  ADDRESS_MAX_RECEIVED_EMAIL_COUNT_MAX,
-  ADDRESS_TTL_MAX_MINUTES,
-} from "@spinupmail/contracts";
-import { getDb } from "@/platform/db/client";
-import {
-  getAddressIntegrationsByAddressIds,
-  validateAddressIntegrationSubscriptions,
-} from "@/modules/integrations/service";
+import type { IntegrationSubscription } from "@spinupmail/contracts";
+import type { AppHonoEnv } from "@/app/types";
 import {
   buildDeleteAddressSubscriptionsByAddressAndEventTypeStatement,
   buildInsertAddressSubscriptionsStatements,
 } from "@/modules/integrations/repo";
 import {
-  getAllowedDomains,
-  getForcedMailPrefix,
-  getMaxAddressesPerOrganization,
-  getMaxReceivedEmailsPerAddress,
-} from "@/shared/env";
+  getAddressIntegrationsByAddressIds,
+  validateAddressIntegrationSubscriptions,
+} from "@/modules/integrations/service";
+import { getDb, type AppDb } from "@/platform/db/client";
+import { getMaxAddressesPerOrganization } from "@/shared/env";
 import { isAddressConflictError } from "@/shared/errors";
-import {
-  applyMaxReceivedEmailLimitToMeta,
-  applyForcedLocalPartPrefix,
-  buildAddressMetaForStorage,
-  getAllowedFromDomainsFromMeta,
-  getBlockedSenderDomainsFromMeta,
-  getInboundRatePolicyFromMeta,
-  getMaxReceivedEmailActionFromMeta,
-  getMaxReceivedEmailCountFromMeta,
-  hasReservedLocalPartKeyword,
-  isValidDomain,
-  normalizeAddress,
-  normalizeAllowedFromDomains,
-  normalizeBlockedSenderDomains,
-  normalizeInboundRatePolicy,
-  parseAddressMeta,
-  sanitizeLocalPart,
-} from "@/shared/validation";
-import type { InboundRatePolicy } from "@/shared/validation";
-import type { AddressMaxReceivedEmailAction } from "@/shared/validation";
 import { clampNumber } from "@/shared/utils/dates";
+import { parseAddressMeta } from "@/shared/validation";
+import { toEmailAddressListItem } from "./dto";
+import { deleteStoredEmailFiles } from "./files";
 import {
-  type CreateEmailAddressBody,
-  type ListEmailAddressesQuery,
-  type ListRecentAddressActivityQuery,
-  type UpdateEmailAddressBody,
-} from "./schemas";
+  AddressInputError,
+  resolveAddress,
+  resolveExpiry,
+  resolveMeta,
+} from "./input";
 import {
   buildInsertAddressStatement,
   buildUpdateAddressByIdAndOrganizationStatement,
@@ -58,16 +30,19 @@ import {
   findAddressByIdAndOrganization,
   findAddressByValue,
   insertAddress,
-  type AddressListSortBy,
-  type AddressListSortDirection,
   listAddressesByOrganization,
   listRecentAddressActivityPage,
-  type RecentAddressActivitySortBy,
   updateAddressByIdAndOrganization,
+  type AddressListSortBy,
+  type AddressListSortDirection,
+  type RecentAddressActivitySortBy,
 } from "./repo";
-import { toEmailAddressListItem } from "./dto";
-import { deleteStoredEmailFiles } from "./files";
-import type { AppHonoEnv } from "@/app/types";
+import type {
+  CreateEmailAddressBody,
+  ListEmailAddressesQuery,
+  ListRecentAddressActivityQuery,
+  UpdateEmailAddressBody,
+} from "./schemas";
 
 const ADDRESS_LIST_PAGE_DEFAULT = 1;
 const ADDRESS_LIST_PAGE_SIZE_DEFAULT = 10;
@@ -81,98 +56,6 @@ const RECENT_ACTIVITY_CURSOR_SEPARATOR = ":";
 const RECENT_ACTIVITY_SORT_BY_DEFAULT: RecentAddressActivitySortBy =
   "recentActivity";
 const RECENT_ACTIVITY_SORT_DIRECTION_DEFAULT: AddressListSortDirection = "desc";
-
-const normalizeMaxReceivedEmailAction = (
-  value: unknown
-): AddressMaxReceivedEmailAction =>
-  value === "dropNew" ? "dropNew" : "cleanAll";
-
-const validateMaxReceivedEmailCount = ({
-  value,
-  addressHardLimit,
-}: {
-  value: number | null | undefined;
-  addressHardLimit: number;
-}) => {
-  if (value === undefined || value === null) return null;
-
-  const maxAllowed = Math.min(
-    ADDRESS_MAX_RECEIVED_EMAIL_COUNT_MAX,
-    addressHardLimit
-  );
-
-  if (!Number.isInteger(value) || value <= 0 || value > maxAllowed) {
-    return {
-      status: 400 as const,
-      body: {
-        error: `maxReceivedEmailCount must be a whole number between 1 and ${maxAllowed}`,
-      },
-    };
-  }
-
-  return null;
-};
-
-const validateDomainList = ({
-  domains,
-  maxItems,
-  label,
-}: {
-  domains: string[];
-  maxItems: number;
-  label: "allowedFromDomains" | "blockedSenderDomains";
-}) => {
-  if (domains.length > maxItems) {
-    return {
-      status: 400 as const,
-      body: {
-        error: `${label} must contain at most ${maxItems} items`,
-      },
-    };
-  }
-
-  if (
-    domains.some(
-      domainValue => domainValue.length > ADDRESS_ALLOWED_FROM_DOMAIN_MAX_LENGTH
-    )
-  ) {
-    return {
-      status: 400 as const,
-      body: {
-        error: `${label} items must be ${ADDRESS_ALLOWED_FROM_DOMAIN_MAX_LENGTH} characters or fewer`,
-      },
-    };
-  }
-
-  if (!domains.every(isValidDomain)) {
-    return {
-      status: 400 as const,
-      body: { error: `${label} contains invalid domain(s)` },
-    };
-  }
-
-  return null;
-};
-
-const validateInboundRatePolicy = (value: unknown) => {
-  if (value === undefined) {
-    return { policy: undefined as InboundRatePolicy | undefined };
-  }
-
-  if (value === null) {
-    return { policy: null as InboundRatePolicy | null };
-  }
-
-  const policy = normalizeInboundRatePolicy(value);
-  if (!policy) {
-    return {
-      error:
-        "inboundRatePolicy must be an object with at least one positive whole-number limit",
-    };
-  }
-
-  return { policy };
-};
 
 const encodeRecentAddressActivityCursor = (value: {
   sortValueMs: number;
@@ -380,6 +263,70 @@ export const getEmailAddress = async ({
   };
 };
 
+const toBadRequest = (error: unknown) => {
+  if (!(error instanceof AddressInputError)) throw error;
+  return { status: 400 as const, body: { error: error.message } };
+};
+
+const toAddressConflict = async (db: AppDb, address: string) => {
+  const existing = await findAddressByValue(db, address);
+  return {
+    status: 409 as const,
+    body: {
+      error: "Address already exists",
+      address,
+      ...(existing?.id ? { id: existing.id } : {}),
+    },
+  };
+};
+
+/** Replaces an address's integration subscriptions as part of a batch. */
+const buildReplaceSubscriptionsStatements = (
+  db: AppDb,
+  organizationId: string,
+  addressId: string,
+  subscriptions: IntegrationSubscription[]
+) => {
+  const now = new Date();
+  return [
+    buildDeleteAddressSubscriptionsByAddressAndEventTypeStatement({
+      db,
+      organizationId,
+      addressId,
+      eventType: "email.received",
+    }),
+    ...buildInsertAddressSubscriptionsStatements({
+      db,
+      values: subscriptions.map(subscription => ({
+        id: crypto.randomUUID(),
+        organizationId,
+        addressId,
+        integrationId: subscription.integrationId,
+        eventType: subscription.eventType,
+        enabled: true,
+        createdAt: now,
+        updatedAt: now,
+      })),
+    }),
+  ];
+};
+
+const toAddressResponse = async (
+  db: AppDb,
+  organizationId: string,
+  row: Omit<Parameters<typeof toEmailAddressListItem>[0], "integrations">
+) => {
+  const integrations = await getAddressIntegrationsByAddressIds({
+    db,
+    organizationId,
+    addressIds: [row.id],
+  });
+  return toEmailAddressListItem({
+    ...row,
+    integrations: integrations.get(row.id) ?? [],
+  });
+};
+
 export const createEmailAddress = async ({
   env,
   session,
@@ -391,248 +338,58 @@ export const createEmailAddress = async ({
   organizationId: string;
   payload: CreateEmailAddressBody;
 }) => {
-  const allowedDomains = getAllowedDomains(env);
-  const domainFromBody =
-    typeof body.domain === "string" && body.domain.trim().length > 0
-      ? body.domain.trim().toLowerCase()
-      : undefined;
-  const domain = domainFromBody ?? allowedDomains[0];
-
-  if (body.acceptedRiskNotice !== true) {
-    return {
-      status: 400 as const,
-      body: { error: "acceptedRiskNotice must be true" },
-    };
-  }
-
-  const allowedFromDomains = normalizeAllowedFromDomains(
-    body.allowedFromDomains
-  );
-  const blockedSenderDomains = normalizeBlockedSenderDomains(
-    body.blockedSenderDomains
-  );
-  const inboundRatePolicyResult = validateInboundRatePolicy(
-    body.inboundRatePolicy
-  );
-  if ("error" in inboundRatePolicyResult) {
-    return {
-      status: 400 as const,
-      body: { error: inboundRatePolicyResult.error },
-    };
-  }
-
-  if (!domain || allowedDomains.length === 0) {
-    return {
-      status: 400 as const,
-      body: { error: "EMAIL_DOMAINS is not configured" },
-    };
-  }
-
-  if (domain.includes("@") || !isValidDomain(domain)) {
-    return {
-      status: 400 as const,
-      body: { error: "domain is invalid" },
-    };
-  }
-
-  if (!allowedDomains.includes(domain)) {
-    return {
-      status: 400 as const,
-      body: { error: "domain is not allowed" },
-    };
-  }
-
-  const allowedFromDomainsValidation = validateDomainList({
-    domains: allowedFromDomains,
-    maxItems: ADDRESS_ALLOWED_FROM_DOMAINS_MAX_ITEMS,
-    label: "allowedFromDomains",
-  });
-  if (allowedFromDomainsValidation) return allowedFromDomainsValidation;
-
-  const blockedSenderDomainsValidation = validateDomainList({
-    domains: blockedSenderDomains,
-    maxItems: ADDRESS_BLOCKED_SENDER_DOMAINS_MAX_ITEMS,
-    label: "blockedSenderDomains",
-  });
-  if (blockedSenderDomainsValidation) return blockedSenderDomainsValidation;
-
-  const providedLocalPart =
-    typeof body.localPart === "string" ? body.localPart : "";
-  const forcedMailPrefix = getForcedMailPrefix(env);
-  const localPart = applyForcedLocalPartPrefix(
-    sanitizeLocalPart(providedLocalPart),
-    forcedMailPrefix
-  );
-
-  if (!localPart) {
-    return {
-      status: 400 as const,
-      body: {
-        error:
-          "localPart is required and may only contain letters, numbers, dot, underscore, plus, and dash",
-      },
-    };
-  }
-
-  if (localPart.length > ADDRESS_LOCAL_PART_MAX_LENGTH) {
-    return {
-      status: 400 as const,
-      body: {
-        error: `localPart must be ${ADDRESS_LOCAL_PART_MAX_LENGTH} characters or fewer`,
-      },
-    };
-  }
-
-  if (hasReservedLocalPartKeyword(localPart)) {
-    return {
-      status: 400 as const,
-      body: { error: "localPart is reserved and cannot be used" },
-    };
-  }
-
-  const address = normalizeAddress(`${localPart}@${domain}`);
-  const now = Date.now();
-  const ttlMinutes =
-    typeof body.ttlMinutes === "number" ? body.ttlMinutes : undefined;
-
-  if (
-    ttlMinutes !== undefined &&
-    (!Number.isInteger(ttlMinutes) ||
-      ttlMinutes <= 0 ||
-      ttlMinutes > ADDRESS_TTL_MAX_MINUTES)
-  ) {
-    return {
-      status: 400 as const,
-      body: {
-        error: `ttlMinutes must be a whole number between 1 and ${ADDRESS_TTL_MAX_MINUTES}`,
-      },
-    };
-  }
-
-  const addressHardLimit = getMaxReceivedEmailsPerAddress(env);
-  const maxReceivedEmailCount =
-    typeof body.maxReceivedEmailCount === "number"
-      ? body.maxReceivedEmailCount
-      : addressHardLimit;
-  const maxReceivedEmailCountValidation = validateMaxReceivedEmailCount({
-    value: maxReceivedEmailCount,
-    addressHardLimit,
-  });
-  if (maxReceivedEmailCountValidation) return maxReceivedEmailCountValidation;
-  const maxReceivedEmailAction = normalizeMaxReceivedEmailAction(
-    body.maxReceivedEmailAction
-  );
-
-  const expiresAtMs =
-    ttlMinutes && ttlMinutes > 0 ? now + ttlMinutes * 60 * 1000 : undefined;
-  const expiresAt = expiresAtMs ? new Date(expiresAtMs) : undefined;
-  const integrationSubscriptionsValidation =
-    await validateAddressIntegrationSubscriptions({
-      env,
+  const createdAt = new Date();
+  let values: Parameters<typeof insertAddress>[1];
+  try {
+    if (body.acceptedRiskNotice !== true) {
+      throw new AddressInputError("acceptedRiskNotice must be true");
+    }
+    values = {
+      id: crypto.randomUUID(),
       organizationId,
-      session,
-      subscriptions: body.integrationSubscriptions,
-    });
-  if (!integrationSubscriptionsValidation.ok) {
-    return integrationSubscriptionsValidation.response;
+      userId: session.user.id,
+      ...resolveAddress(env, body),
+      expiresAt:
+        body.ttlMinutes === undefined
+          ? undefined
+          : resolveExpiry(body.ttlMinutes),
+      meta: resolveMeta(env, body),
+    };
+  } catch (error) {
+    return toBadRequest(error);
   }
 
-  const baseMeta = buildAddressMetaForStorage(body.meta, {
-    allowedFromDomains,
-    blockedSenderDomains,
-    inboundRatePolicy: inboundRatePolicyResult.policy,
+  const validation = await validateAddressIntegrationSubscriptions({
+    env,
+    organizationId,
+    session,
+    subscriptions: body.integrationSubscriptions,
   });
-  if (baseMeta === null) {
-    return {
-      status: 400 as const,
-      body: {
-        error:
-          "address policy controls require meta to be an object (or JSON object string)",
-      },
-    };
-  }
-  const meta = applyMaxReceivedEmailLimitToMeta({
-    meta: baseMeta,
-    maxReceivedEmailCount,
-    maxReceivedEmailAction,
-  });
-  if (meta === null) {
-    return {
-      status: 400 as const,
-      body: {
-        error:
-          "maxReceivedEmailCount requires meta to be an object (or JSON object string)",
-      },
-    };
-  }
-
-  const responseMeta = meta !== undefined ? parseAddressMeta(meta) : undefined;
+  if (!validation.ok) return validation.response;
 
   const db = getDb(env);
   const addressLimit = getMaxAddressesPerOrganization(env);
-  const id = crypto.randomUUID();
-
   try {
-    const created =
-      integrationSubscriptionsValidation.subscriptions === undefined
-        ? await insertAddress(
-            db,
-            {
-              id,
-              organizationId,
-              userId: session.user.id,
-              address,
-              localPart,
-              domain,
-              meta: meta ?? undefined,
-              expiresAt,
-            },
-            addressLimit
-          )
-        : await (async () => {
-            const subscriptionValues =
-              integrationSubscriptionsValidation.subscriptions.map(
-                subscription => ({
-                  id: crypto.randomUUID(),
-                  organizationId,
-                  addressId: id,
-                  integrationId: subscription.integrationId,
-                  eventType: subscription.eventType,
-                  enabled: true,
-                  createdAt: new Date(),
-                  updatedAt: new Date(),
-                })
-              );
+    let created: boolean;
+    if (validation.subscriptions === undefined) {
+      created = await insertAddress(db, values, addressLimit);
+    } else {
+      const results = await db.$client.batch([
+        buildInsertAddressStatement({
+          db,
+          values,
+          maxAddressesPerOrganization: addressLimit,
+        }),
+        ...buildReplaceSubscriptionsStatements(
+          db,
+          organizationId,
+          values.id,
+          validation.subscriptions
+        ),
+      ]);
+      created = Number(results[0]?.meta?.changes ?? 0) > 0;
+    }
 
-            const results = await db.$client.batch([
-              buildInsertAddressStatement({
-                db,
-                values: {
-                  id,
-                  organizationId,
-                  userId: session.user.id,
-                  address,
-                  localPart,
-                  domain,
-                  meta: meta ?? undefined,
-                  expiresAt,
-                },
-                maxAddressesPerOrganization: addressLimit,
-              }),
-              buildDeleteAddressSubscriptionsByAddressAndEventTypeStatement({
-                db,
-                organizationId,
-                addressId: id,
-                eventType: "email.received",
-              }),
-              ...buildInsertAddressSubscriptionsStatements({
-                db,
-                values: subscriptionValues,
-              }),
-            ]);
-
-            return Number(results[0]?.meta?.changes ?? 0) > 0;
-          })();
     if (!created) {
       return {
         status: 409 as const,
@@ -643,39 +400,20 @@ export const createEmailAddress = async ({
     }
   } catch (error) {
     if (!isAddressConflictError(error)) throw error;
-
-    const existing = await findAddressByValue(db, address);
-    return {
-      status: 409 as const,
-      body: {
-        error: "Address already exists",
-        address,
-        ...(existing?.id ? { id: existing.id } : {}),
-      },
-    };
+    return toAddressConflict(db, values.address);
   }
-
-  const integrationsByAddressId = await getAddressIntegrationsByAddressIds({
-    db,
-    organizationId,
-    addressIds: [id],
-  });
 
   return {
     status: 200 as const,
-    body: toEmailAddressListItem({
-      id,
-      address,
-      localPart,
-      domain,
-      meta:
-        responseMeta === undefined
-          ? null
-          : JSON.stringify(responseMeta ?? null),
-      integrations: integrationsByAddressId.get(id) ?? [],
+    body: await toAddressResponse(db, organizationId, {
+      id: values.id,
+      address: values.address,
+      localPart: values.localPart,
+      domain: values.domain,
+      meta: values.meta ?? null,
       emailCount: 0,
-      createdAt: new Date(now),
-      expiresAt: expiresAt ?? null,
+      createdAt,
+      expiresAt: values.expiresAt ?? null,
       lastReceivedAt: null,
     }),
   };
@@ -752,356 +490,70 @@ export const updateEmailAddress = async ({
     addressId,
     organizationId
   );
+  const notFound = {
+    status: 404 as const,
+    body: { error: "address not found" },
+  };
+  if (!existing) return notFound;
 
-  if (!existing) {
-    return {
-      status: 404 as const,
-      body: { error: "address not found" },
-    };
-  }
-
-  const allowedDomains = getAllowedDomains(env);
-  if (allowedDomains.length === 0) {
-    return {
-      status: 400 as const,
-      body: { error: "EMAIL_DOMAINS is not configured" },
-    };
-  }
-
-  const domainFromBody =
-    typeof body.domain === "string" && body.domain.trim().length > 0
-      ? body.domain.trim().toLowerCase()
-      : existing.domain;
-
-  if (domainFromBody.includes("@") || !isValidDomain(domainFromBody)) {
-    return {
-      status: 400 as const,
-      body: { error: "domain is invalid" },
-    };
-  }
-
-  if (!allowedDomains.includes(domainFromBody)) {
-    return {
-      status: 400 as const,
-      body: { error: "domain is not allowed" },
-    };
-  }
-
-  const forcedMailPrefix = getForcedMailPrefix(env);
-  const isLocalPartUpdate = typeof body.localPart === "string";
-  const localPartSource = isLocalPartUpdate
-    ? (body.localPart ?? "")
-    : existing.localPart;
-  const sanitizedLocalPart = sanitizeLocalPart(localPartSource);
-  const localPart = isLocalPartUpdate
-    ? applyForcedLocalPartPrefix(sanitizedLocalPart, forcedMailPrefix)
-    : existing.localPart;
-
-  if (isLocalPartUpdate && !localPart) {
-    return {
-      status: 400 as const,
-      body: {
-        error:
-          "localPart is required and may only contain letters, numbers, dot, underscore, plus, and dash",
-      },
-    };
-  }
-
-  if (isLocalPartUpdate && localPart.length > ADDRESS_LOCAL_PART_MAX_LENGTH) {
-    return {
-      status: 400 as const,
-      body: {
-        error: `localPart must be ${ADDRESS_LOCAL_PART_MAX_LENGTH} characters or fewer`,
-      },
-    };
-  }
-
-  if (isLocalPartUpdate && hasReservedLocalPartKeyword(localPart)) {
-    return {
-      status: 400 as const,
-      body: { error: "localPart is reserved and cannot be used" },
-    };
-  }
-
-  const address = normalizeAddress(`${localPart}@${domainFromBody}`);
-  const existingMeta = parseAddressMeta(existing.meta);
-  const allowedFromDomains =
-    body.allowedFromDomains !== undefined
-      ? normalizeAllowedFromDomains(body.allowedFromDomains)
-      : getAllowedFromDomainsFromMeta(existingMeta);
-  const blockedSenderDomains =
-    body.blockedSenderDomains !== undefined
-      ? normalizeBlockedSenderDomains(body.blockedSenderDomains)
-      : getBlockedSenderDomainsFromMeta(existingMeta);
-  const inboundRatePolicyResult = validateInboundRatePolicy(
-    body.inboundRatePolicy === undefined
-      ? getInboundRatePolicyFromMeta(existingMeta)
-      : body.inboundRatePolicy
-  );
-  if ("error" in inboundRatePolicyResult) {
-    return {
-      status: 400 as const,
-      body: { error: inboundRatePolicyResult.error },
-    };
-  }
-
-  const allowedFromDomainsValidation = validateDomainList({
-    domains: allowedFromDomains,
-    maxItems: ADDRESS_ALLOWED_FROM_DOMAINS_MAX_ITEMS,
-    label: "allowedFromDomains",
-  });
-  if (allowedFromDomainsValidation) return allowedFromDomainsValidation;
-
-  const blockedSenderDomainsValidation = validateDomainList({
-    domains: blockedSenderDomains,
-    maxItems: ADDRESS_BLOCKED_SENDER_DOMAINS_MAX_ITEMS,
-    label: "blockedSenderDomains",
-  });
-  if (blockedSenderDomainsValidation) return blockedSenderDomainsValidation;
-
-  const existingMaxReceivedEmailCount =
-    getMaxReceivedEmailCountFromMeta(existingMeta);
-  const addressHardLimit = getMaxReceivedEmailsPerAddress(env);
-  const existingMaxReceivedEmailAction =
-    existingMaxReceivedEmailCount === null
-      ? "cleanAll"
-      : getMaxReceivedEmailActionFromMeta(existingMeta);
-  const carriedMaxReceivedEmailCount =
-    existingMaxReceivedEmailCount === null
-      ? addressHardLimit
-      : Math.min(existingMaxReceivedEmailCount, addressHardLimit);
-  const nextMaxReceivedEmailCount =
-    body.maxReceivedEmailCount === undefined
-      ? carriedMaxReceivedEmailCount
-      : (body.maxReceivedEmailCount ?? addressHardLimit);
-  const nextMaxReceivedEmailCountValidation = validateMaxReceivedEmailCount({
-    value: nextMaxReceivedEmailCount,
-    addressHardLimit,
-  });
-  if (nextMaxReceivedEmailCountValidation) {
-    return nextMaxReceivedEmailCountValidation;
-  }
-  const nextMaxReceivedEmailAction =
-    body.maxReceivedEmailCount === null
-      ? body.maxReceivedEmailAction === undefined
-        ? "cleanAll"
-        : normalizeMaxReceivedEmailAction(body.maxReceivedEmailAction)
-      : body.maxReceivedEmailAction === undefined
-        ? existingMaxReceivedEmailAction
-        : normalizeMaxReceivedEmailAction(body.maxReceivedEmailAction);
-
-  if (body.ttlMinutes !== undefined && body.ttlMinutes !== null) {
-    if (
-      !Number.isInteger(body.ttlMinutes) ||
-      body.ttlMinutes <= 0 ||
-      body.ttlMinutes > ADDRESS_TTL_MAX_MINUTES
-    ) {
-      return {
-        status: 400 as const,
-        body: {
-          error: `ttlMinutes must be a whole number between 1 and ${ADDRESS_TTL_MAX_MINUTES}`,
-        },
-      };
-    }
-  }
-
-  const expiresAt =
-    body.ttlMinutes === undefined
-      ? existing.expiresAt
-      : body.ttlMinutes === null
-        ? null
-        : new Date(Date.now() + body.ttlMinutes * 60 * 1000);
-  const integrationSubscriptionsValidation =
-    await validateAddressIntegrationSubscriptions({
-      env,
-      organizationId,
-      session,
-      subscriptions: body.integrationSubscriptions,
-    });
-  if (!integrationSubscriptionsValidation.ok) {
-    return integrationSubscriptionsValidation.response;
-  }
-
-  let metaForStorage = existing.meta;
-  const shouldUpdateMeta =
-    existingMaxReceivedEmailCount === null ||
-    body.meta !== undefined ||
-    body.allowedFromDomains !== undefined ||
-    body.blockedSenderDomains !== undefined ||
-    body.inboundRatePolicy !== undefined ||
-    body.maxReceivedEmailCount !== undefined ||
-    body.maxReceivedEmailAction !== undefined;
-  if (shouldUpdateMeta) {
-    const metaBase = body.meta !== undefined ? body.meta : existingMeta;
-    if (
-      metaBase === null &&
-      allowedFromDomains.length === 0 &&
-      blockedSenderDomains.length === 0 &&
-      inboundRatePolicyResult.policy === null
-    ) {
-      metaForStorage =
-        applyMaxReceivedEmailLimitToMeta({
-          meta: null,
-          maxReceivedEmailCount: nextMaxReceivedEmailCount,
-          maxReceivedEmailAction: nextMaxReceivedEmailAction,
-        }) ?? null;
-    } else {
-      const nextMeta = buildAddressMetaForStorage(metaBase, {
-        allowedFromDomains,
-        blockedSenderDomains,
-        inboundRatePolicy: inboundRatePolicyResult.policy,
-      });
-      if (nextMeta === null) {
-        return {
-          status: 400 as const,
-          body: {
-            error:
-              "address policy controls require meta to be an object (or JSON object string)",
-          },
-        };
-      }
-      const nextMetaWithLimit = applyMaxReceivedEmailLimitToMeta({
-        meta: nextMeta,
-        maxReceivedEmailCount: nextMaxReceivedEmailCount,
-        maxReceivedEmailAction: nextMaxReceivedEmailAction,
-      });
-      if (nextMetaWithLimit === null) {
-        return {
-          status: 400 as const,
-          body: {
-            error:
-              "maxReceivedEmailCount requires meta to be an object (or JSON object string)",
-          },
-        };
-      }
-      metaForStorage = nextMetaWithLimit ?? null;
-    }
-  }
-
-  let refreshedNoChangeRow:
-    | Awaited<ReturnType<typeof findAddressByIdAndOrganization>>
-    | null
-    | undefined;
-
+  let values: Parameters<typeof updateAddressByIdAndOrganization>[0]["values"];
   try {
-    if (integrationSubscriptionsValidation.subscriptions === undefined) {
-      const updateResult = await updateAddressByIdAndOrganization({
+    const meta = resolveMeta(env, body, parseAddressMeta(existing.meta));
+    values = {
+      ...resolveAddress(env, body, existing),
+      meta: meta ?? existing.meta,
+      expiresAt:
+        body.ttlMinutes === undefined
+          ? existing.expiresAt
+          : body.ttlMinutes === null
+            ? null
+            : resolveExpiry(body.ttlMinutes),
+    };
+  } catch (error) {
+    return toBadRequest(error);
+  }
+
+  const validation = await validateAddressIntegrationSubscriptions({
+    env,
+    organizationId,
+    session,
+    subscriptions: body.integrationSubscriptions,
+  });
+  if (!validation.ok) return validation.response;
+
+  let row = { ...existing, ...values };
+  try {
+    const target = { db, addressId: existing.id, organizationId, values };
+    const [result] =
+      validation.subscriptions === undefined
+        ? [await updateAddressByIdAndOrganization(target)]
+        : await db.$client.batch([
+            buildUpdateAddressByIdAndOrganizationStatement(target),
+            ...buildReplaceSubscriptionsStatements(
+              db,
+              organizationId,
+              existing.id,
+              validation.subscriptions
+            ),
+          ]);
+
+    if (result?.meta?.changes === 0) {
+      // Deleted since it was read, or a no-op: answer with what is stored now.
+      const current = await findAddressByIdAndOrganization(
         db,
-        addressId: existing.id,
-        organizationId,
-        values: {
-          address,
-          localPart,
-          domain: domainFromBody,
-          meta: metaForStorage,
-          expiresAt,
-        },
-      });
-
-      const updateChanges = Number(
-        (updateResult as { meta?: { changes?: number } } | undefined)?.meta
-          ?.changes ?? Number.NaN
+        existing.id,
+        organizationId
       );
-      if (Number.isFinite(updateChanges) && updateChanges === 0) {
-        refreshedNoChangeRow = await findAddressByIdAndOrganization(
-          db,
-          existing.id,
-          organizationId
-        );
-        if (!refreshedNoChangeRow) {
-          return {
-            status: 404 as const,
-            body: { error: "address not found" },
-          };
-        }
-      }
-    } else {
-      const subscriptionValues =
-        integrationSubscriptionsValidation.subscriptions.map(subscription => ({
-          id: crypto.randomUUID(),
-          organizationId,
-          addressId: existing.id,
-          integrationId: subscription.integrationId,
-          eventType: subscription.eventType,
-          enabled: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }));
-
-      const results = await db.$client.batch([
-        buildUpdateAddressByIdAndOrganizationStatement({
-          db,
-          addressId: existing.id,
-          organizationId,
-          values: {
-            address,
-            localPart,
-            domain: domainFromBody,
-            meta: metaForStorage,
-            expiresAt,
-          },
-        }),
-        buildDeleteAddressSubscriptionsByAddressAndEventTypeStatement({
-          db,
-          organizationId,
-          addressId: existing.id,
-          eventType: "email.received",
-        }),
-        ...buildInsertAddressSubscriptionsStatements({
-          db,
-          values: subscriptionValues,
-        }),
-      ]);
-
-      const updated = Number(results[0]?.meta?.changes ?? 0) > 0;
-      if (!updated) {
-        refreshedNoChangeRow = await findAddressByIdAndOrganization(
-          db,
-          existing.id,
-          organizationId
-        );
-        if (!refreshedNoChangeRow) {
-          return {
-            status: 404 as const,
-            body: { error: "address not found" },
-          };
-        }
-      }
+      if (!current) return notFound;
+      row = current;
     }
   } catch (error) {
     if (!isAddressConflictError(error)) throw error;
-
-    const conflict = await findAddressByValue(db, address);
-    return {
-      status: 409 as const,
-      body: {
-        error: "Address already exists",
-        address,
-        ...(conflict?.id ? { id: conflict.id } : {}),
-      },
-    };
+    return toAddressConflict(db, values.address);
   }
-
-  const integrationsByAddressId = await getAddressIntegrationsByAddressIds({
-    db,
-    organizationId,
-    addressIds: [existing.id],
-  });
-
-  const responseAddress = refreshedNoChangeRow ?? {
-    ...existing,
-    address,
-    localPart,
-    domain: domainFromBody,
-    meta: metaForStorage,
-    expiresAt,
-  };
 
   return {
     status: 200 as const,
-    body: toEmailAddressListItem({
-      ...responseAddress,
-      integrations: integrationsByAddressId.get(existing.id) ?? [],
-    }),
+    body: await toAddressResponse(db, organizationId, row),
   };
 };
