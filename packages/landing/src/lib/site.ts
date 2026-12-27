@@ -21,6 +21,6 @@ export const siteConfig = {
     "Self-hosted disposable email infrastructure for teams on Cloudflare with temporary inboxes, API access, TTL controls, sender policies, and attachment support.",
   ogImageUrl: `${siteUrl}/og-image.jpg`,
   ogImageAlt:
-    "SpinupMail homepage preview showing self-hosted disposable email infrastructure on Cloudflare.",
+    "SpinupMail, drawn as a paper flyer with tear-off email addresses.",
   logoUrl: `${siteUrl}/logo-512.png`,
 } as const;

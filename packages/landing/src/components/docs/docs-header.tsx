@@ -1,6 +1,7 @@
 import { GithubIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
+import { LogoMark } from "@/components/logo-mark";
 import { ThemeSelector } from "@/components/theme-selector";
 import { landingLinks } from "@/lib/links";
 import { cn } from "@/lib/utils";
@@ -20,18 +21,9 @@ export function DocsHeader({
         <div className="hidden w-72 items-center border-r border-border/70 px-4 lg:flex">
           <Link
             to="/"
-            className="group inline-flex items-center gap-1 px-1 py-1.5"
+            className="group inline-flex items-center gap-2 px-1 py-1.5"
           >
-            <img
-              src="/logo-black.png"
-              alt="Spinupmail"
-              className="size-7 object-contain dark:hidden"
-            />
-            <img
-              src="/logo-transparent.png"
-              alt="Spinupmail"
-              className="hidden size-7 object-contain dark:block"
-            />
+            <LogoMark className="size-4.5 shrink-0" />
             <span className="text-sm font-semibold">SpinupMail</span>
             <span className="px-1.5 mt-px text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
               Docs
@@ -51,18 +43,9 @@ export function DocsHeader({
 
           <Link
             to="/"
-            className="group inline-flex items-center gap-1 px-1 py-1.5 lg:hidden"
+            className="group inline-flex items-center gap-2 px-1 py-1.5 lg:hidden"
           >
-            <img
-              src="/logo-black.png"
-              alt="Spinupmail"
-              className="size-7 object-contain dark:hidden"
-            />
-            <img
-              src="/logo-transparent.png"
-              alt="Spinupmail"
-              className="hidden size-7 object-contain dark:block"
-            />
+            <LogoMark className="size-4.5 shrink-0" />
             <span className="text-sm font-semibold">SpinupMail</span>
           </Link>
 

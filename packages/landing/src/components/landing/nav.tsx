@@ -2,6 +2,7 @@ import { BookOpen01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { LogoMark } from "@/components/logo-mark";
 import { ThemeSelector } from "@/components/theme-selector";
 import { Button } from "@/components/ui/button";
 import { ChevronRightIcon } from "@/components/ui/chevron-right";
@@ -142,18 +143,9 @@ export function Nav() {
           <div className="flex h-12 items-center justify-between gap-2 px-2.5 sm:h-14 sm:gap-3 sm:px-4">
             <a
               href="/"
-              className="group inline-flex min-w-0 items-center gap-1 px-1 py-1"
+              className="group inline-flex min-w-0 items-center gap-2 px-1 py-1"
             >
-              <img
-                src="/logo-black.png"
-                alt="Spinupmail logo"
-                className="size-6 object-contain dark:hidden sm:size-7"
-              />
-              <img
-                src="/logo-transparent.png"
-                alt="Spinupmail logo"
-                className="hidden size-6 object-contain dark:block sm:size-7"
-              />
+              <LogoMark className="size-4.5 shrink-0" />
               <span className="landing-logo-wordmark truncate text-sm font-semibold">
                 SpinupMail
               </span>

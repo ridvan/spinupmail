@@ -244,6 +244,7 @@ const getEmailLogoUrl = (env?: EmailBrandingEnv) => {
   if (!origin || isLocalOrigin(origin)) {
     return null;
   }
+  // Emails already sent load this file, so keep its name.
   return `${origin}/logo-transparent.png`;
 };
 

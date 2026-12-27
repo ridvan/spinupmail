@@ -1,3 +1,4 @@
+import { LogoMark } from "@/components/logo-mark";
 import { APP_NAME } from "@/lib/app";
 import { cn } from "@/lib/utils";
 
@@ -12,23 +13,8 @@ export const AppLogo = ({
   imageClassName,
   textClassName,
 }: AppLogoProps) => (
-  <div className={cn("flex items-center gap-1", className)}>
-    <img
-      src="/logo-black.png"
-      alt={APP_NAME}
-      className={cn(
-        "size-8 shrink-0 rounded-lg object-contain dark:hidden",
-        imageClassName
-      )}
-    />
-    <img
-      src="/logo-transparent.png"
-      alt={APP_NAME}
-      className={cn(
-        "hidden size-8 shrink-0 rounded-lg object-contain dark:block",
-        imageClassName
-      )}
-    />
+  <div className={cn("flex items-center gap-2", className)}>
+    <LogoMark className={cn("size-4.5! shrink-0", imageClassName)} />
     <span className={cn("font-semibold tracking-tight", textClassName)}>
       {APP_NAME}
     </span>

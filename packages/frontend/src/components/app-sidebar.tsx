@@ -174,7 +174,8 @@ export const AppSidebar = ({
               className="gap-1 hover:bg-transparent! hover:text-inherit! active:bg-transparent! active:text-inherit! data-open:hover:bg-transparent! data-open:hover:text-inherit!"
             >
               <AppLogo
-                className="group-data-[collapsible=icon]:gap-0"
+                className="pl-2"
+                imageClassName="size-4!"
                 textClassName="text-[14px] group-data-[collapsible=icon]:hidden"
               />
             </SidebarMenuButton>
