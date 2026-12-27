@@ -42,11 +42,10 @@
     "@total-typescript/shoehorn": "^0.1.2",
     "@types/node": "^26.6.12",
     "@types/sanitize-html": "^2.16.2",
-    "@typescript/native": "npm:typescript@^7.1.2",
     "@vitest/coverage-v8": "catalog:",
     "drizzle-kit": "^0.31.11",
     "fast-check": "^5.0.1",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript": "^7.1.2",
     "vite-plus": "catalog:",
     "vitest": "catalog:",
     "wrangler": "^4.177.0"
