@@ -219,6 +219,10 @@ describe("createVerificationEmailSender", () => {
       '"Spinupmail, Inc." <verify@example.com>',
       { email: "verify@example.com", name: "Spinupmail, Inc." },
     ],
+    [
+      String.raw`"Spinupmail \"Team\"" <verify@example.com>`,
+      { email: "verify@example.com", name: 'Spinupmail "Team"' },
+    ],
     ["<verify@example.com>", "verify@example.com"],
     ["verify@example.com", "verify@example.com"],
   ])("sends from %s", async (emailFrom, expectedFrom) => {

@@ -181,12 +181,15 @@ Verification and password reset emails go out through
 The `EMAIL` binding is already in `wrangler.toml.example`, and it needs no API
 key.
 
-1. In the Cloudflare dashboard, open **Compute** > **Email Service** >
-   **Email Sending**.
-2. Click **Onboard Domain** and choose your sending domain. Cloudflare adds the
-   DNS records. If the domain has no DMARC record, that includes one with
-   `p=reject`, which also applies to mail you send from it through other
-   providers.
+1. Check whether your sending domain has a DMARC record (a `TXT` record on
+   `_dmarc.<your-domain>`). If it has none, Cloudflare adds one with `p=reject`
+   in the next step, and rolling back the Worker does not remove it. Receivers
+   may then reject mail that other providers send from that domain. If you have
+   any, make sure it passes DMARC first, or onboard a subdomain such as
+   `mail.your-domain.com` instead.
+2. In the Cloudflare dashboard, open **Compute** > **Email Service** >
+   **Email Sending**, click **Onboard Domain** and choose the domain. Cloudflare
+   adds the DNS records.
 3. Set `[vars].EMAIL_FROM` in `packages/backend/wrangler.toml` to a sender on
    that domain, for example `Spinupmail <verify@your-domain.com>`.
 

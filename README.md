@@ -94,6 +94,9 @@ Things that are easy to get wrong:
   CORS_ORIGIN, set to the dashboard's address.
 - Email Sending needs the EMAIL_FROM domain onboarded, and the Workers Paid plan
   to reach people who aren't verified destination addresses in my account.
+- If the EMAIL_FROM domain has no DMARC record, onboarding adds one with
+  p=reject. Check for one first, and ask me whether other services send mail from
+  that domain. If they do, suggest onboarding a subdomain instead.
 - Generate BETTER_AUTH_SECRET and INTEGRATION_SECRET_ENCRYPTION_KEY yourself and
   pipe them straight into wrangler. For the Turnstile and Google secrets,
   give me the `wrangler secret put` command to run in my own terminal, so they

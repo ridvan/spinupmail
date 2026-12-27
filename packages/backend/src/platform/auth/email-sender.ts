@@ -544,7 +544,12 @@ const parseSender = (value: string): string | EmailAddress => {
     return sender;
   }
   const email = sender.slice(addressStart + 1, -1).trim();
-  const name = sender.slice(0, addressStart).replaceAll('"', "").trim();
+  const name = sender
+    .slice(0, addressStart)
+    .trim()
+    .replace(/^"(.*)"$/, (_match, quoted: string) =>
+      quoted.replaceAll(/\\(.)/g, "$1")
+    );
   return name ? { email, name } : email;
 };
 
