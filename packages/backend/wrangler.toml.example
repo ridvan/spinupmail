@@ -88,9 +88,11 @@ AUTH_RATE_LIMIT_WINDOW = "60"
 AUTH_RATE_LIMIT_MAX = "100"
 AUTH_CHANGE_EMAIL_RATE_LIMIT_WINDOW = "3600"
 AUTH_CHANGE_EMAIL_RATE_LIMIT_MAX = "2"
-RESEND_FROM_EMAIL = "Spinupmail <verify@example.com>"
+# Sender for verification and password reset emails. Its domain must be onboarded
+# to Cloudflare Email Sending.
+EMAIL_FROM = "Spinupmail <verify@example.com>"
 # Configure secrets via `wrangler secret put`:
-# BETTER_AUTH_SECRET, BETTER_AUTH_BASE_URL, CORS_ORIGIN, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY, TURNSTILE_SECRET_KEY, INTEGRATION_SECRET_ENCRYPTION_KEY
+# BETTER_AUTH_SECRET, BETTER_AUTH_BASE_URL, CORS_ORIGIN, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TURNSTILE_SECRET_KEY, INTEGRATION_SECRET_ENCRYPTION_KEY
 # INTEGRATION_SECRET_ENCRYPTION_KEY must be a base64-encoded 32-byte AES-GCM key.
 EMAIL_FORWARD_TO = ""
 # Max raw message bytes read. Base64 makes attachments ~37% larger in the raw

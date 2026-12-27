@@ -19,8 +19,8 @@ import { assertAllowedAuthEmailDomain } from "./auth-domain-restriction";
 import { createEmailQualificationPlugin } from "./email-qualification-plugin";
 import {
   APP_NAME,
-  createResendResetPasswordEmailSender,
-  createResendVerificationEmailSender,
+  createResetPasswordEmailSender,
+  createVerificationEmailSender,
 } from "./email-sender";
 import {
   getAuthAllowedEmailDomain,
@@ -124,10 +124,10 @@ function createAuth(
     .filter(Boolean);
   const sendVerificationEmail = enableE2ETestUtils
     ? async () => undefined
-    : createResendVerificationEmailSender(env);
+    : createVerificationEmailSender(env);
   const sendResetPassword = enableE2ETestUtils
     ? async () => undefined
-    : createResendResetPasswordEmailSender(env);
+    : createResetPasswordEmailSender(env);
   const database =
     env && db
       ? drizzleAdapter(db, {

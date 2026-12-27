@@ -88,8 +88,8 @@ const DOC_INDEX: Partial<Record<string, DocIndexItem>> = {
         level: 3,
       },
       {
-        id: "add-domain-to-resend-and-get-api-key",
-        title: "Add domain to Resend and get API key",
+        id: "set-up-email-sending",
+        title: "Set up Email Sending",
         level: 3,
       },
       { id: "google-oauth-setup", title: "Google OAuth setup", level: 3 },
@@ -319,7 +319,7 @@ const DOC_INDEX: Partial<Record<string, DocIndexItem>> = {
       },
     ],
     searchText:
-      "Cloudflare resources D1 KV R2 Queues Durable Objects wrangler bindings EMAIL_DOMAINS RESEND_FROM_EMAIL AUTH_ALLOWED_EMAIL_DOMAIN preview bucket integration dispatch",
+      "Cloudflare resources D1 KV R2 Queues Durable Objects wrangler bindings EMAIL_DOMAINS EMAIL_FROM AUTH_ALLOWED_EMAIL_DOMAIN preview bucket integration dispatch",
     codeText:
       "pnpm exec wrangler d1 create SUM_DB pnpm exec wrangler kv namespace create SUM_KV pnpm exec wrangler r2 bucket create spinupmail-attachments spinupmail-attachments-preview pnpm wrangler queues create spinupmail-integration-dispatches wrangler.toml.example durable_objects ABUSE_COUNTERS",
   },
@@ -336,8 +336,8 @@ const DOC_INDEX: Partial<Record<string, DocIndexItem>> = {
         level: 2,
       },
       {
-        id: "configure-turnstile-and-resend",
-        title: "Configure Turnstile and Resend",
+        id: "configure-turnstile-and-email-sending",
+        title: "Configure Turnstile and Email Sending",
         level: 2,
       },
       {
@@ -346,8 +346,8 @@ const DOC_INDEX: Partial<Record<string, DocIndexItem>> = {
         level: 3,
       },
       {
-        id: "resend",
-        title: "Resend",
+        id: "email-sending",
+        title: "Email Sending",
         level: 3,
       },
       {
@@ -372,9 +372,9 @@ const DOC_INDEX: Partial<Record<string, DocIndexItem>> = {
       },
     ],
     searchText:
-      "Better Auth Google OAuth Resend Turnstile secrets CORS_ORIGIN BETTER_AUTH_BASE_URL INTEGRATION_SECRET_ENCRYPTION_KEY callbacks trusted origins dedicated API domain local dev",
+      "Better Auth Google OAuth Email Sending EMAIL_FROM Turnstile secrets CORS_ORIGIN BETTER_AUTH_BASE_URL INTEGRATION_SECRET_ENCRYPTION_KEY callbacks trusted origins dedicated API domain local dev",
     codeText:
-      "BETTER_AUTH_SECRET BETTER_AUTH_BASE_URL INTEGRATION_SECRET_ENCRYPTION_KEY CORS_ORIGIN GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET RESEND_API_KEY TURNSTILE_SECRET_KEY VITE_TURNSTILE_SITE_KEY",
+      "BETTER_AUTH_SECRET BETTER_AUTH_BASE_URL INTEGRATION_SECRET_ENCRYPTION_KEY CORS_ORIGIN GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET TURNSTILE_SECRET_KEY VITE_TURNSTILE_SITE_KEY",
   },
   "deploy-routing": {
     headings: [
@@ -468,6 +468,11 @@ const DOC_INDEX: Partial<Record<string, DocIndexItem>> = {
   "local-development": {
     headings: [
       { id: "run-locally", title: "Run locally", level: 2 },
+      {
+        id: "verify-your-account-locally",
+        title: "Verify your account locally",
+        level: 2,
+      },
       {
         id: "simulate-inbound-delivery",
         title: "Simulate inbound delivery",

@@ -19,6 +19,8 @@ API.
 
 - A Cloudflare account with a domain using Cloudflare nameservers
 - Cloudflare Email Routing enabled for the domain
+- The Workers Paid plan, so Cloudflare Email Sending can deliver verification
+  emails to anyone who signs up
 - `pnpm` installed locally
 
 ## Install dependencies
@@ -90,7 +92,7 @@ Update `packages/backend/wrangler.toml` with your values:
 - `[[r2_buckets]].bucket_name`
 - `[[r2_buckets]].preview_bucket_name`
 - `[vars].EMAIL_DOMAINS`
-- `[vars].RESEND_FROM_EMAIL`
+- `[vars].EMAIL_FROM`
 
 Optional vars:
 
@@ -121,7 +123,6 @@ BETTER_AUTH_SECRET=""
 INTEGRATION_SECRET_ENCRYPTION_KEY=""
 CORS_ORIGIN="http://localhost:5173,http://127.0.0.1:5173"
 EXTENSION_REDIRECT_ORIGINS="https://<your-extension-id>.chromiumapp.org"
-RESEND_API_KEY=""
 TURNSTILE_SECRET_KEY=""
 GOOGLE_CLIENT_ID=""
 GOOGLE_CLIENT_SECRET=""
@@ -136,7 +137,6 @@ pnpm exec wrangler secret put BETTER_AUTH_BASE_URL
 pnpm exec wrangler secret put BETTER_AUTH_SECRET
 pnpm exec wrangler secret put INTEGRATION_SECRET_ENCRYPTION_KEY
 pnpm exec wrangler secret put CORS_ORIGIN
-pnpm exec wrangler secret put RESEND_API_KEY
 pnpm exec wrangler secret put TURNSTILE_SECRET_KEY
 pnpm exec wrangler secret put GOOGLE_CLIENT_ID
 pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET
@@ -149,9 +149,8 @@ Use values like these:
 - `GOOGLE_CLIENT_ID = <google oauth web client id>`
 - `GOOGLE_CLIENT_SECRET = <google oauth web client secret>`
 - `INTEGRATION_SECRET_ENCRYPTION_KEY = <base64 32-byte key; generate with openssl rand -base64 32>` used to encrypt provider credentials (for example Telegram bot tokens)
-- `RESEND_API_KEY = re_...`
 - `TURNSTILE_SECRET_KEY = <Cloudflare Turnstile secret key>`
-- `RESEND_FROM_EMAIL` should be set in `wrangler.toml` under `[vars]`
+- `EMAIL_FROM` should be set in `wrangler.toml` under `[vars]`
 - `FORCED_MAIL_PREFIX = temp` forces all created and renamed inbox local parts
   to start with `temp-`
 
@@ -175,23 +174,28 @@ pnpm exec wrangler secret put TURNSTILE_SECRET_KEY
 
 Use the secret key only on the backend. Use the site key only in the frontend.
 
-### Add domain to Resend and get API key
+### Set up Email Sending
 
-1. Sign in to [Resend](https://resend.com/).
-2. Add your sending domain.
-3. Add the required DNS records in Cloudflare.
-4. Wait until the domain is verified in Resend.
-5. Create an API key with permission to send email.
-6. Save it with:
+Verification and password reset emails go out through
+[Cloudflare Email Sending](https://developers.cloudflare.com/email-service/).
+The `EMAIL` binding is already in `wrangler.toml.example`, and it needs no API
+key.
 
-```bash
-pnpm exec wrangler secret put RESEND_API_KEY
-```
+1. In the Cloudflare dashboard, open **Compute** > **Email Service** >
+   **Email Sending**.
+2. Click **Onboard Domain** and choose your sending domain. Cloudflare adds the
+   DNS records. If the domain has no DMARC record, that includes one with
+   `p=reject`, which also applies to mail you send from it through other
+   providers.
+3. Set `[vars].EMAIL_FROM` in `packages/backend/wrangler.toml` to a sender on
+   that domain, for example `Spinupmail <verify@your-domain.com>`.
 
-7. Set `[vars].RESEND_FROM_EMAIL` in `packages/backend/wrangler.toml` to a
-   verified sender, for example
-   `Spinupmail <verify@mail.your-domain.com>`.
-8. Add `RESEND_API_KEY=...` to `packages/backend/.dev.vars` for local use.
+On the Workers Free plan, Email Sending only delivers to verified destination
+addresses in your Cloudflare account, so other people cannot verify their
+sign-up.
+
+`wrangler dev` does not deliver these emails. See
+[Local Development](/docs/local-development) for how to read them.
 
 ### Google OAuth setup
 

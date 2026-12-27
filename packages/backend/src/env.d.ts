@@ -17,6 +17,7 @@ declare global {
     EMAIL_ATTACHMENT_MAX_TOTAL_BYTES_PER_ORGANIZATION?: string;
     EMAIL_DOMAINS?: string;
     EMAIL_FORWARD_TO?: string;
+    EMAIL_FROM?: string;
     EMAIL_STORE_HEADERS_IN_DB?: string;
     EMAIL_STORE_RAW_IN_DB?: string;
     EMAIL_STORE_RAW_IN_R2?: string;
@@ -40,8 +41,6 @@ declare global {
     OPERATIONAL_EVENT_NOISY_RATE_LIMIT_MAX?: string;
     OPERATIONAL_EVENT_NOISY_RATE_LIMIT_WINDOW_SECONDS?: string;
     OPERATIONAL_EVENT_RETENTION_DAYS?: string;
-    RESEND_API_KEY?: string;
-    RESEND_FROM_EMAIL?: string;
     TURNSTILE_SECRET_KEY?: string;
   }
 }

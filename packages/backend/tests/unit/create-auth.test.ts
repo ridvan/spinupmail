@@ -100,30 +100,6 @@ describe("createAuth", () => {
     apiKeyMock.mockClear();
   });
 
-  it("does not load resend while building auth configuration", async () => {
-    let resendModuleLoaded = false;
-
-    vi.doMock("resend", () => {
-      resendModuleLoaded = true;
-      return {
-        Resend: vi.fn(),
-      };
-    });
-
-    const { createAuth } = await import("@/platform/auth/create-auth");
-
-    expect(resendModuleLoaded).toBe(false);
-
-    createAuth(
-      fromPartial<CloudflareBindings>({
-        BETTER_AUTH_SECRET: "test-secret",
-        BETTER_AUTH_BASE_URL: "https://api.spinupmail.test/api/auth",
-      })
-    );
-
-    expect(resendModuleLoaded).toBe(false);
-  });
-
   it("configures local email qualification hooks and normalizedEmail writes", async () => {
     const { createAuth } = await import("@/platform/auth/create-auth");
 
