@@ -55,8 +55,9 @@ shadcn/ui.
 Requirements:
 
 - A Cloudflare account with a domain on Cloudflare nameservers
-- A [Resend](https://resend.com) account, for verification and password reset
-  emails
+- The Workers Paid plan, so
+  [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/platform/pricing/)
+  can deliver verification and password reset emails to anyone who signs up
 
 Prompts for Claude Code, Codex or another coding agent:
 
@@ -89,19 +90,24 @@ Things that are easy to get wrong:
   with a copy of wrangler.toml.example and put my values in. Remove the
   example.com placeholders I don't need. If AUTH_ALLOWED_EMAIL_DOMAIN stays on
   example.com, nobody can sign up.
-- Turnstile and Resend are both required for sign-up to work. So is CORS_ORIGIN,
-  set to the dashboard's address.
+- Turnstile and Email Sending are both required for sign-up to work. So is
+  CORS_ORIGIN, set to the dashboard's address.
+- Email Sending needs the EMAIL_FROM domain onboarded, and the Workers Paid plan
+  to reach people who aren't verified destination addresses in my account.
+- If the EMAIL_FROM domain has no DMARC record, onboarding adds one with
+  p=reject. Check for one first, and ask me whether other services send mail from
+  that domain. If they do, suggest onboarding a subdomain instead.
 - Generate BETTER_AUTH_SECRET and INTEGRATION_SECRET_ENCRYPTION_KEY yourself and
-  pipe them straight into wrangler. For the Resend, Turnstile and Google
-  secrets, give me the `wrangler secret put` command to run in my own terminal,
-  so they never end up in this chat.
+  pipe them straight into wrangler. For the Turnstile and Google secrets,
+  give me the `wrangler secret put` command to run in my own terminal, so they
+  never end up in this chat.
 - The dashboard is a Pages project with its own name, different from the Worker's.
   Build it with the three VITE_ variables set. Create the project first with
   `wrangler pages project create <name> --production-branch main --force`, then
   upload `packages/frontend/dist` with `wrangler pages deploy`. When an agent
   leaves out --force, wrangler deploys a Worker instead and can overwrite the
   API.
-- Resend, Turnstile, Email Routing and the custom domains need clicks in a
+- Email Sending, Turnstile, Email Routing and the custom domains need clicks in a
   browser. Walk me through them one at a time and wait for me after each.
 
 Once it's live, have me sign up, make me an admin with the SQL from the
@@ -126,8 +132,8 @@ scripts in package.json.
   with the Turnstile test keys it lists. If either file is already there, leave
   it alone and tell me what's missing.
 - Apply the local migrations, then start everything with `pnpm dev`.
-- Without a Resend key no verification email goes out. After I sign up, set
-  email_verified to 1 for my user in the local D1 database.
+- Verification emails aren't delivered locally. After I sign up, find the "Text:"
+  file path in the backend's output and give me the link from that file.
 
 Then have me create an organization and an address in the dashboard. Send a
 message to it with the curl command from the guide, using the full address and a

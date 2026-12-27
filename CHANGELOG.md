@@ -14,6 +14,13 @@ Versioning for tagged releases.
 
 ### Changed
 
+- **Breaking:** Verification and password reset emails now go out through
+  Cloudflare Email Sending instead of Resend. Before you deploy, onboard your
+  sending domain to Email Sending, keep the `EMAIL` binding in `wrangler.toml`,
+  and rename `RESEND_FROM_EMAIL` to `EMAIL_FROM`. `RESEND_API_KEY` is no longer
+  used. Sending to people outside your Cloudflare account needs the Workers Paid
+  plan.
+
 - Raised the default `EMAIL_MAX_BYTES` from 512 KB to 15 MB so an attachment at
   the default 10 MB attachment limit fits. Deployments that set the variable
   should raise it above `EMAIL_ATTACHMENT_MAX_BYTES` by at least 40%.

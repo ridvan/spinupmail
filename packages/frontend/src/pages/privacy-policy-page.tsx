@@ -80,8 +80,8 @@ export const PrivacyPolicyPage = () => {
               </h2>
               <p>
                 Data is shared only as needed to operate the service, such as
-                infrastructure and email providers (for example Cloudflare and
-                Resend), or when required by law.
+                infrastructure and email providers (for example Cloudflare), or
+                when required by law.
               </p>
             </section>
 

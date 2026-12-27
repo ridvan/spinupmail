@@ -32,11 +32,7 @@ type EmailBrandingEnv = Pick<
 
 type EmailSenderEnv = Pick<
   CloudflareBindings,
-  | "RESEND_API_KEY"
-  | "RESEND_FROM_EMAIL"
-  | "BETTER_AUTH_BASE_URL"
-  | "CORS_ORIGIN"
-  | "SUM_KV"
+  "EMAIL" | "EMAIL_FROM" | "BETTER_AUTH_BASE_URL" | "CORS_ORIGIN" | "SUM_KV"
 >;
 
 type AuthEmailRateLimitScope = "verification-signup" | "password-reset";
@@ -537,12 +533,30 @@ const buildResetPasswordEmailText = (resetUrl: string) =>
     "If you did not request this, you can safely ignore this email.",
   ].join("\n");
 
-const createResendClient = async (apiKey: string) => {
-  const { Resend } = await import("resend");
-  return new Resend(apiKey);
+/**
+ * The binding takes a display name only as a separate field, so split
+ * `Name <address>` values.
+ */
+const parseSender = (value: string): string | EmailAddress => {
+  const sender = value.trim();
+  const addressStart = sender.lastIndexOf("<");
+  if (addressStart === -1 || !sender.endsWith(">")) {
+    return sender;
+  }
+  const email = sender.slice(addressStart + 1, -1).trim();
+  const name = sender
+    .slice(0, addressStart)
+    .trim()
+    .replace(/^"(.*)"$/, (_match, quoted: string) =>
+      quoted.replaceAll(/\\(.)/g, "$1")
+    );
+  return name ? { email, name } : email;
 };
 
-export const createResendVerificationEmailSender = (env?: EmailSenderEnv) => {
+const getEmailErrorCode = (error: unknown) =>
+  error instanceof Error && "code" in error ? error.code : undefined;
+
+export const createVerificationEmailSender = (env?: EmailSenderEnv) => {
   return async (
     { user, url, token }: VerificationEmailData,
     request?: RequestWithHeaders
@@ -550,16 +564,16 @@ export const createResendVerificationEmailSender = (env?: EmailSenderEnv) => {
     const isChangeEmailVerification =
       getVerificationRequestType(token) === "change-email-verification";
 
-    if (!env?.RESEND_API_KEY) {
+    if (!env?.EMAIL) {
       console.error(
-        "[auth] RESEND_API_KEY is not configured. Cannot send verification email."
+        "[auth] The EMAIL binding is not configured. Cannot send verification email."
       );
       return;
     }
 
-    if (!env.RESEND_FROM_EMAIL) {
+    if (!env.EMAIL_FROM) {
       console.error(
-        "[auth] RESEND_FROM_EMAIL is not configured. Cannot send verification email."
+        "[auth] EMAIL_FROM is not configured. Cannot send verification email."
       );
       return;
     }
@@ -589,9 +603,8 @@ export const createResendVerificationEmailSender = (env?: EmailSenderEnv) => {
     const appVerificationUrl = buildAppVerificationUrl(url, flow, env);
 
     try {
-      const resend = await createResendClient(env.RESEND_API_KEY);
-      await resend.emails.send({
-        from: env.RESEND_FROM_EMAIL,
+      await env.EMAIL.send({
+        from: parseSender(env.EMAIL_FROM),
         to: user.email,
         subject: isChangeEmailVerification
           ? `Confirm your new ${APP_NAME} email`
@@ -608,30 +621,31 @@ export const createResendVerificationEmailSender = (env?: EmailSenderEnv) => {
           : buildVerificationEmailHtml(appVerificationUrl, logoUrl),
       });
     } catch (error) {
-      console.error("[auth] Failed to send verification email via Resend", {
+      console.error("[auth] Failed to send verification email", {
         recipient: maskEmailForLogs(user.email),
         flow,
+        code: getEmailErrorCode(error),
         error,
       });
     }
   };
 };
 
-export const createResendResetPasswordEmailSender = (env?: EmailSenderEnv) => {
+export const createResetPasswordEmailSender = (env?: EmailSenderEnv) => {
   return async (
     { user, url }: ResetPasswordEmailData,
     request?: RequestWithHeaders
   ) => {
-    if (!env?.RESEND_API_KEY) {
+    if (!env?.EMAIL) {
       console.error(
-        "[auth] RESEND_API_KEY is not configured. Cannot send reset password email."
+        "[auth] The EMAIL binding is not configured. Cannot send reset password email."
       );
       return;
     }
 
-    if (!env.RESEND_FROM_EMAIL) {
+    if (!env.EMAIL_FROM) {
       console.error(
-        "[auth] RESEND_FROM_EMAIL is not configured. Cannot send reset password email."
+        "[auth] EMAIL_FROM is not configured. Cannot send reset password email."
       );
       return;
     }
@@ -653,17 +667,17 @@ export const createResendResetPasswordEmailSender = (env?: EmailSenderEnv) => {
 
     const logoUrl = getEmailLogoUrl(env);
     try {
-      const resend = await createResendClient(env.RESEND_API_KEY);
-      await resend.emails.send({
-        from: env.RESEND_FROM_EMAIL,
+      await env.EMAIL.send({
+        from: parseSender(env.EMAIL_FROM),
         to: user.email,
         subject: `Reset your ${APP_NAME} password`,
         text: buildResetPasswordEmailText(url),
         html: buildResetPasswordEmailHtml(url, logoUrl),
       });
     } catch (error) {
-      console.error("[auth] Failed to send reset password email via Resend", {
+      console.error("[auth] Failed to send reset password email", {
         recipient: maskEmailForLogs(user.email),
+        code: getEmailErrorCode(error),
         error,
       });
       throw error;
