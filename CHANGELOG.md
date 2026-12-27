@@ -52,6 +52,8 @@ Versioning for tagged releases.
 - Deleting an organization reliably deletes its stored files.
 - `INTEGRATION_QUEUE_JITTER_SECONDS = "0"` turns jitter off.
 - The create address form keeps a username typed while the page is loading.
+- The SDK and the browser extension can list inboxes that hold a bounce message,
+  which has no sender.
 - The change password form keeps what was typed when the update fails, and the
   revoke API key dialog stays open until the key is revoked.
 
