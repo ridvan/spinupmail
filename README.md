@@ -667,17 +667,13 @@ downloads, UI access, or replayable integration delivery.
 
 ## Local Development
 
-Backend:
+Start the backend and the frontend together:
 
 ```bash
-pnpm -C packages/backend dev
+pnpm dev
 ```
 
-Frontend:
-
-```bash
-pnpm -C packages/frontend dev
-```
+Or one at a time, with `pnpm dev:backend` and `pnpm dev:frontend`.
 
 Set `.env` for frontend local dev if needed:
 

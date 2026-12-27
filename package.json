@@ -4,6 +4,7 @@
   "license": "MIT",
   "packageManager": "pnpm@12.31.0",
   "scripts": {
+    "dev": "vp run --parallel --no-bail --log labeled --filter @spinupmail/backend --filter @spinupmail/frontend dev",
     "dev:backend": "pnpm -C packages/backend dev",
     "build:backend": "pnpm -C packages/backend build",
     "build:lite-router": "pnpm -C packages/lite-router build",

@@ -380,17 +380,13 @@ curl -L "https://api.your-domain.com/api/emails/<email_id>/attachments/<attachme
 
 ## Local development
 
-Start the backend:
+Start the backend and the frontend together:
 
 ```bash
-pnpm -C packages/backend dev
+pnpm dev
 ```
 
-Start the frontend:
-
-```bash
-pnpm -C packages/frontend dev
-```
+Or one at a time, with `pnpm dev:backend` and `pnpm dev:frontend`.
 
 The frontend dev server proxies `/api/*` to `http://127.0.0.1:8787`.
 

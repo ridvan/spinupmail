@@ -11,10 +11,13 @@ keywords:
 
 ## Run locally
 
+Start the backend and the frontend together:
+
 ```bash
-pnpm -C packages/backend dev
-pnpm -C packages/frontend dev
+pnpm dev
 ```
+
+Or one at a time, with `pnpm dev:backend` and `pnpm dev:frontend`.
 
 ```env
 VITE_AUTH_BASE_URL=http://localhost:8787/api/auth
