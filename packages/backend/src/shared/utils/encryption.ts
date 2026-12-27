@@ -1,25 +1,15 @@
+import { z } from "zod";
+import { parseJsonAs } from "@/shared/json";
+
 const AES_GCM_IV_BYTES = 12;
 const AES_GCM_KEY_BYTES = 32;
 
-type EncryptedPayload = {
-  iv: string;
-  ciphertext: string;
-};
+const encryptedPayloadSchema = z.object({
+  iv: z.string().min(1),
+  ciphertext: z.string().min(1),
+});
 
-const isEncryptedPayload = (value: unknown): value is EncryptedPayload =>
-  (() => {
-    if (typeof value !== "object" || value === null) {
-      return false;
-    }
-
-    const payload = value as Record<string, unknown>;
-    return (
-      typeof payload.iv === "string" &&
-      payload.iv.length > 0 &&
-      typeof payload.ciphertext === "string" &&
-      payload.ciphertext.length > 0
-    );
-  })();
+type EncryptedPayload = z.infer<typeof encryptedPayloadSchema>;
 
 const decodeBase64 = (value: string) =>
   Uint8Array.from(Buffer.from(value, "base64"));
@@ -78,15 +68,8 @@ export const decryptSecret = async ({
   encrypted: string;
   encodedKey: string;
 }) => {
-  let payload: unknown;
-
-  try {
-    payload = JSON.parse(encrypted);
-  } catch {
-    throw new Error("Encrypted payload is invalid");
-  }
-
-  if (!isEncryptedPayload(payload)) {
+  const payload = parseJsonAs(encrypted, encryptedPayloadSchema);
+  if (!payload) {
     throw new Error("Encrypted payload is invalid");
   }
 

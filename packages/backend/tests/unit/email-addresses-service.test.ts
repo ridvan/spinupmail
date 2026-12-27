@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
   countRecentAddressActivity: vi.fn(),
@@ -108,9 +109,9 @@ describe("email addresses service", () => {
     vi.setSystemTime(new Date("2026-03-28T12:34:56.000Z"));
 
     const result = await createEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
-      } as CloudflareBindings,
+      }),
       session: {
         session: { id: "session-1", userId: "user-1" },
         user: { id: "user-1", emailVerified: true },
@@ -148,7 +149,7 @@ describe("email addresses service", () => {
         expiresAt: new Date("2026-03-28T13:34:56.000Z"),
       })
     );
-    expect(JSON.parse(insertCall?.[1]?.meta as string)).toEqual({
+    expect(JSON.parse(String(insertCall?.[1]?.meta))).toEqual({
       label: "VIP inbox",
       allowedFromDomains: ["foo.com"],
       blockedSenderDomains: ["bad.com", "mail.bad.com"],
@@ -205,9 +206,9 @@ describe("email addresses service", () => {
     mocks.findAddressByValue.mockResolvedValue({ id: "address-existing" });
 
     const result = await createEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
-      } as CloudflareBindings,
+      }),
       session: {
         session: { id: "session-1", userId: "user-1" },
         user: { id: "user-1", emailVerified: true },
@@ -235,10 +236,10 @@ describe("email addresses service", () => {
 
   it("forces the configured prefix when creating an address", async () => {
     const result = await createEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
         FORCED_MAIL_PREFIX: "Temp",
-      } as CloudflareBindings,
+      }),
       session: {
         session: { id: "session-1", userId: "user-1" },
         user: { id: "user-1", emailVerified: true },
@@ -273,10 +274,10 @@ describe("email addresses service", () => {
 
   it("stores the default inbox limit when create payload omits it", async () => {
     await createEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
         MAX_RECEIVED_EMAILS_PER_ADDRESS: "25",
-      } as CloudflareBindings,
+      }),
       session: {
         session: { id: "session-1", userId: "user-1" },
         user: { id: "user-1", emailVerified: true },
@@ -289,7 +290,7 @@ describe("email addresses service", () => {
     });
 
     expect(
-      JSON.parse(mocks.insertAddress.mock.calls[0]?.[1]?.meta as string)
+      JSON.parse(String(mocks.insertAddress.mock.calls[0]?.[1]?.meta))
     ).toEqual({
       maxReceivedEmailCount: 25,
       maxReceivedEmailAction: "cleanAll",
@@ -314,9 +315,9 @@ describe("email addresses service", () => {
     });
 
     const result = await createEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
-      } as CloudflareBindings,
+      }),
       session,
       organizationId: "org-1",
       payload: {
@@ -367,10 +368,10 @@ describe("email addresses service", () => {
     });
 
     const result = await createEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
         MAX_ADDRESSES_PER_ORGANIZATION: String(configuredLimit),
-      } as CloudflareBindings,
+      }),
       session,
       organizationId: "org-1",
       payload: {
@@ -410,10 +411,10 @@ describe("email addresses service", () => {
     mocks.insertAddress.mockResolvedValue(false);
 
     const result = await createEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
         MAX_ADDRESSES_PER_ORGANIZATION: "3",
-      } as CloudflareBindings,
+      }),
       session: {
         session: { id: "session-1", userId: "user-1" },
         user: { id: "user-1", emailVerified: true },
@@ -436,10 +437,10 @@ describe("email addresses service", () => {
 
   it("rejects address inbox limits above the configured hard cap on create", async () => {
     const result = await createEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
         MAX_RECEIVED_EMAILS_PER_ADDRESS: "25",
-      } as CloudflareBindings,
+      }),
       session: {
         session: { id: "session-1", userId: "user-1" },
         user: { id: "user-1", emailVerified: true },
@@ -464,9 +465,9 @@ describe("email addresses service", () => {
 
   it("rejects reserved local parts before any insert attempt", async () => {
     const result = await createEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
-      } as CloudflareBindings,
+      }),
       session: {
         session: { id: "session-1", userId: "user-1" },
         user: { id: "user-1", emailVerified: true },
@@ -530,7 +531,7 @@ describe("email addresses service", () => {
     ]);
 
     const result = await listRecentAddressActivity({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       queryPayload: {
         limit: "2",
@@ -575,7 +576,7 @@ describe("email addresses service", () => {
 
   it("rejects malformed recent-activity cursors", async () => {
     const result = await listRecentAddressActivity({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       queryPayload: {
         cursor: "bad-cursor",
@@ -613,9 +614,9 @@ describe("email addresses service", () => {
     });
 
     const result = await updateEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
-      } as CloudflareBindings,
+      }),
       session,
       organizationId: "org-1",
       addressId: "address-1",
@@ -686,10 +687,10 @@ describe("email addresses service", () => {
     });
 
     const result = await updateEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
         MAX_RECEIVED_EMAILS_PER_ADDRESS: "25",
-      } as CloudflareBindings,
+      }),
       session,
       organizationId: "org-1",
       addressId: "address-1",
@@ -725,10 +726,10 @@ describe("email addresses service", () => {
     });
 
     const result = await updateEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
         MAX_RECEIVED_EMAILS_PER_ADDRESS: "25",
-      } as CloudflareBindings,
+      }),
       session,
       organizationId: "org-1",
       addressId: "address-1",
@@ -798,9 +799,9 @@ describe("email addresses service", () => {
     mocks.findAddressByValue.mockResolvedValue({ id: "address-2" });
 
     const result = await updateEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
-      } as CloudflareBindings,
+      }),
       session,
       organizationId: "org-1",
       addressId: "address-1",
@@ -837,10 +838,10 @@ describe("email addresses service", () => {
     });
 
     const result = await updateEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
         FORCED_MAIL_PREFIX: "temp",
-      } as CloudflareBindings,
+      }),
       session,
       organizationId: "org-1",
       addressId: "address-1",
@@ -921,9 +922,9 @@ describe("email addresses service", () => {
     });
 
     const result = await updateEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
-      } as CloudflareBindings,
+      }),
       session,
       organizationId: "org-1",
       addressId: "address-1",
@@ -996,9 +997,9 @@ describe("email addresses service", () => {
     });
 
     const result = await updateEmailAddress({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_DOMAINS: "spinupmail.com",
-      } as CloudflareBindings,
+      }),
       session,
       organizationId: "org-1",
       addressId: "address-1",
@@ -1038,9 +1039,9 @@ describe("email addresses service", () => {
     mocks.deleteR2ObjectsByPrefix.mockRejectedValueOnce(new Error("r2 down"));
 
     const result = await deleteEmailAddress({
-      env: {
-        R2_BUCKET: {} as R2Bucket,
-      } as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({
+        R2_BUCKET: fromPartial<R2Bucket>({}),
+      }),
       organizationId: "org-1",
       addressId: "address-1",
     });
@@ -1059,7 +1060,7 @@ describe("email addresses service", () => {
     });
 
     const result = await deleteEmailAddress({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       addressId: "address-1",
     });

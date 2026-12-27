@@ -1,4 +1,12 @@
-import * as React from "react";
+import { z } from "zod";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { useAllAddressesQuery } from "@/features/addresses/hooks/use-addresses";
 import { useAuth } from "@/features/auth/hooks/use-auth";
@@ -11,6 +19,8 @@ import {
   useInboxEmailsQuery,
 } from "@/features/inbox/hooks/use-inbox";
 import { APP_NAME } from "@/lib/app";
+
+const preferredAddressSchema = z.string().nullable();
 
 const inboxTitleMaxLength = 72;
 const inboxEmailPageSize = 10;
@@ -50,16 +60,18 @@ export const InboxPage = () => {
   const routeMailId = params.mailId ?? null;
   const { activeOrganizationId } = useAuth();
   const addressesQuery = useAllAddressesQuery();
-  const [preferredAddressId, setPreferredAddressId] = useLocalStorage<
-    string | null
-  >(`inbox:address:${activeOrganizationId ?? "none"}`, null);
-  const [emailSearchInput, setEmailSearchInput] = React.useState("");
-  const deferredEmailSearchInput = React.useDeferredValue(emailSearchInput);
-  const [emailSearch, setEmailSearch] = React.useState("");
-  const [emailPage, setEmailPage] = React.useState(1);
-  const [isEmailSearchFocused, setIsEmailSearchFocused] = React.useState(false);
-  const emailSearchDebounceTimerRef = React.useRef<number | null>(null);
-  const clearEmailSearch = React.useCallback(() => {
+  const [preferredAddressId, setPreferredAddressId] = useLocalStorage(
+    `inbox:address:${activeOrganizationId ?? "none"}`,
+    preferredAddressSchema,
+    null
+  );
+  const [emailSearchInput, setEmailSearchInput] = useState("");
+  const deferredEmailSearchInput = useDeferredValue(emailSearchInput);
+  const [emailSearch, setEmailSearch] = useState("");
+  const [emailPage, setEmailPage] = useState(1);
+  const [isEmailSearchFocused, setIsEmailSearchFocused] = useState(false);
+  const emailSearchDebounceTimerRef = useRef<number | null>(null);
+  const clearEmailSearch = useCallback(() => {
     setEmailSearchInput("");
     setEmailSearch("");
     setEmailPage(1);
@@ -68,12 +80,12 @@ export const InboxPage = () => {
       emailSearchDebounceTimerRef.current = null;
     }
   }, []);
-  const handleEmailSearchChange = React.useCallback((value: string) => {
+  const handleEmailSearchChange = useCallback((value: string) => {
     setEmailSearchInput(value.slice(0, INBOX_EMAIL_SEARCH_MAX_LENGTH));
     setEmailPage(1);
   }, []);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const nextValue = deferredEmailSearchInput
       .slice(0, INBOX_EMAIL_SEARCH_MAX_LENGTH)
       .trim()
@@ -91,11 +103,11 @@ export const InboxPage = () => {
     };
   }, [deferredEmailSearchInput]);
 
-  const currentAddresses = React.useMemo(
+  const currentAddresses = useMemo(
     () => addressesQuery.data ?? [],
     [addressesQuery.data]
   );
-  const currentAddressIds = React.useMemo(
+  const currentAddressIds = useMemo(
     () => new Set(currentAddresses.map(address => address.id)),
     [currentAddresses]
   );
@@ -103,7 +115,7 @@ export const InboxPage = () => {
     routeAddressId !== null &&
     !currentAddressIds.has(routeAddressId) &&
     Boolean(addressesQuery.isFetching);
-  const resolvedSelectedAddressId = React.useMemo(() => {
+  const resolvedSelectedAddressId = useMemo(() => {
     if (routeAddressId && currentAddressIds.has(routeAddressId)) {
       return routeAddressId;
     }
@@ -125,7 +137,7 @@ export const InboxPage = () => {
     currentAddressIds,
   ]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (addressesQuery.isLoading) {
       return;
     }
@@ -156,11 +168,11 @@ export const InboxPage = () => {
     totalEmailPages
   );
 
-  const currentEmails = React.useMemo(
+  const currentEmails = useMemo(
     () => emailsQuery.data?.items ?? [],
     [emailsQuery.data?.items]
   );
-  const currentEmailIds = React.useMemo(
+  const currentEmailIds = useMemo(
     () => new Set(currentEmails.map(email => email.id)),
     [currentEmails]
   );
@@ -168,7 +180,7 @@ export const InboxPage = () => {
     routeMailId !== null &&
     !currentEmailIds.has(routeMailId) &&
     Boolean(emailsQuery.isFetching);
-  const resolvedSelectedEmailId = React.useMemo(() => {
+  const resolvedSelectedEmailId = useMemo(() => {
     if (routeMailId && currentEmailIds.has(routeMailId)) {
       return routeMailId;
     }
@@ -180,12 +192,12 @@ export const InboxPage = () => {
     return currentEmails[0]?.id ?? null;
   }, [routeMailId, isRouteEmailRefreshing, currentEmailIds, currentEmails]);
 
-  const currentInboxPath = React.useMemo(
+  const currentInboxPath = useMemo(
     () => buildInboxPath(routeAddressId, routeMailId),
     [routeAddressId, routeMailId]
   );
 
-  const nextInboxPath = React.useMemo(() => {
+  const nextInboxPath = useMemo(() => {
     if (addressesQuery.isLoading) {
       return;
     }

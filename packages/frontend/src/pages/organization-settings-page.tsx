@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import {
   ConnectIcon,
@@ -39,18 +39,12 @@ import {
   useReplayIntegrationDispatchMutation,
   useValidateIntegrationMutation,
 } from "@/features/organization/hooks/use-integrations";
+import { toErrorMessage } from "@/lib/errors";
 import { hasOrganizationRole } from "@/features/organization/utils/organization-roles";
 
 const buildInvitationUrl = (invitationId: string) => {
   const base = window.location.origin;
   return `${base}/onboarding/organization?invitationId=${encodeURIComponent(invitationId)}`;
-};
-
-const toErrorMessage = (error: unknown, fallback: string) => {
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  return fallback;
 };
 
 const copyToClipboard = async (value: string, successMessage: string) => {
@@ -91,7 +85,7 @@ export const OrganizationSettingsPage = () => {
   const replayIntegrationDispatchMutation =
     useReplayIntegrationDispatchMutation();
 
-  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const members = membersQuery.data ?? activeOrganizationMembers;
   const invitations = canManage

@@ -1,4 +1,5 @@
-import * as React from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
@@ -48,11 +49,6 @@ const changeEmailSchema = z.object({
   newEmail: z.string().email("Enter a valid email address."),
 });
 
-const updateUserProfile = authClient.updateUser as (payload: {
-  name?: string;
-  timezone?: string | null;
-}) => Promise<{ error: { message?: string } | null }>;
-
 const getChangeEmailCallbackURL = () => {
   if (typeof window === "undefined") {
     return undefined;
@@ -95,8 +91,8 @@ const getChangeEmailErrorMessage = (error: unknown) => {
   }
 
   const message =
-    typeof (error as { message?: unknown }).message === "string"
-      ? (error as { message: string }).message.trim()
+    "message" in error && typeof error.message === "string"
+      ? error.message.trim()
       : "";
 
   if (!message) {
@@ -136,14 +132,14 @@ const UserProfilePanelBody = ({
   source: TimeZoneSource;
   isAuthenticated: boolean;
   refreshSession: () => Promise<void>;
-  emailSection?: React.ReactNode;
+  emailSection?: ReactNode;
 }) => {
   const updateProfileMutation = useMutation({
     mutationFn: async (payload: {
       name?: string;
       timezone?: string | null;
     }) => {
-      const result = await updateUserProfile(payload);
+      const result = await authClient.updateUser(payload);
       if (result.error) {
         throw new Error(result.error.message || "Unable to save profile");
       }
@@ -352,7 +348,7 @@ export const UserProfilePanel = ({
 }) => {
   const { user, refreshSession } = useAuth();
   const { effectiveTimeZone, savedTimeZone, source } = useTimezone();
-  const [isEditingEmail, setIsEditingEmail] = React.useState(false);
+  const [isEditingEmail, setIsEditingEmail] = useState(false);
   const initialName = user?.name ?? "";
   const currentName = user?.name?.trim() ?? "";
   const initialTimezone = savedTimeZone ?? effectiveTimeZone;

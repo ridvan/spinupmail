@@ -1,6 +1,17 @@
+import type { BetterAuthOptions } from "better-auth";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const betterAuthMock = vi.fn((options: unknown) => options);
+const betterAuthMock = vi.fn((options: BetterAuthOptions) => options);
+
+/** The options createAuth last passed to Better Auth. */
+const readAuthOptions = () => {
+  const options = betterAuthMock.mock.lastCall?.[0];
+  if (!options) {
+    throw new Error("createAuth did not configure Better Auth.");
+  }
+  return options;
+};
 const drizzleAdapterMock = vi.fn(() => ({ adapter: "drizzle" }));
 const apiKeyMock = vi.fn((configuration: unknown) => ({
   id: "api-key",
@@ -19,77 +30,19 @@ vi.mock("@better-auth/api-key", () => ({
   apiKey: apiKeyMock,
 }));
 
-type AuthWithApiKeyPluginConfig = {
-  plugins?: Array<{
-    id?: string;
-  }>;
-  rateLimit?: {
-    storage?: string;
-    customRules?: {
-      "/sign-in/email"?:
-        | {
-            window?: number;
-            max?: number;
-          }
-        | ((
-            request: Request,
-            currentRule: { window: number; max: number }
-          ) => {
-            window?: number;
-            max?: number;
-          });
-      "/sign-in/social"?:
-        | {
-            window?: number;
-            max?: number;
-          }
-        | ((
-            request: Request,
-            currentRule: { window: number; max: number }
-          ) => {
-            window?: number;
-            max?: number;
-          });
-      "/get-session"?: {
-        window?: number;
-        max?: number;
-      };
-      "/organization/get-full-organization"?: {
-        window?: number;
-        max?: number;
-      };
-    };
-  };
-};
+type AuthRateLimit = NonNullable<BetterAuthOptions["rateLimit"]>;
+type RateLimitRule = NonNullable<AuthRateLimit["customRules"]>[string];
 
 const resolveRateLimitRule = (
-  rule:
-    | {
-        window?: number;
-        max?: number;
-      }
-    | ((
-        request: Request,
-        currentRule: { window: number; max: number }
-      ) => {
-        window?: number;
-        max?: number;
-      })
-    | undefined,
-  fallback: {
-    window: number;
-    max: number;
-  }
-) => {
-  if (typeof rule === "function") {
-    return rule(new Request("http://localhost"), fallback);
-  }
-
-  return rule;
-};
+  rule: RateLimitRule | undefined,
+  fallback: { window: number; max: number }
+) =>
+  typeof rule === "function"
+    ? rule(new Request("http://localhost"), fallback)
+    : rule;
 
 const assertApiKeyPluginConfig = (
-  auth: AuthWithApiKeyPluginConfig,
+  auth: BetterAuthOptions,
   expected: {
     timeWindow: number;
     maxRequests: number;
@@ -98,24 +51,16 @@ const assertApiKeyPluginConfig = (
   }
 ) => {
   const apiKeyPlugin = auth.plugins?.find(plugin => plugin.id === "api-key");
-  const apiKeyPluginConfiguration = apiKeyMock.mock.calls.at(-1)?.[0] as
-    | {
-        storage?: string;
-        rateLimit?: {
-          enabled?: boolean;
-          timeWindow?: number;
-          maxRequests?: number;
-        };
-      }
-    | undefined;
 
   expect(apiKeyPlugin).toBeDefined();
-  expect(apiKeyPluginConfiguration?.rateLimit).toEqual({
-    enabled: true,
-    timeWindow: expected.timeWindow,
-    maxRequests: expected.maxRequests,
+  expect(apiKeyMock.mock.lastCall?.[0]).toMatchObject({
+    storage: "database",
+    rateLimit: {
+      enabled: true,
+      timeWindow: expected.timeWindow,
+      maxRequests: expected.maxRequests,
+    },
   });
-  expect(apiKeyPluginConfiguration?.storage).toBe("database");
   expect(auth.rateLimit?.storage).toBe("database");
   expect(
     resolveRateLimitRule(auth.rateLimit?.customRules?.["/sign-in/email"], {
@@ -169,10 +114,12 @@ describe("createAuth", () => {
 
     expect(resendModuleLoaded).toBe(false);
 
-    createAuth({
-      BETTER_AUTH_SECRET: "test-secret",
-      BETTER_AUTH_BASE_URL: "https://api.spinupmail.test/api/auth",
-    } as CloudflareBindings);
+    createAuth(
+      fromPartial<CloudflareBindings>({
+        BETTER_AUTH_SECRET: "test-secret",
+        BETTER_AUTH_BASE_URL: "https://api.spinupmail.test/api/auth",
+      })
+    );
 
     expect(resendModuleLoaded).toBe(false);
   });
@@ -180,59 +127,8 @@ describe("createAuth", () => {
   it("configures local email qualification hooks and normalizedEmail writes", async () => {
     const { createAuth } = await import("@/platform/auth/create-auth");
 
-    const auth = createAuth() as {
-      user?: {
-        additionalFields?: {
-          normalizedEmail?: {
-            type?: string;
-            required?: boolean;
-            unique?: boolean;
-            input?: boolean;
-            returned?: boolean;
-          };
-        };
-      };
-      emailAndPassword?: {
-        customSyntheticUser?: (input: {
-          coreFields: Record<string, unknown>;
-          additionalFields: Record<string, unknown>;
-          id: string;
-        }) => Record<string, unknown>;
-      };
-      plugins?: Array<{
-        id?: string;
-        options?: unknown;
-        init?: () => {
-          options?: {
-            databaseHooks?: {
-              user?: {
-                create?: {
-                  before?: (user: { email?: string }) => Promise<{
-                    data: { normalizedEmail?: string };
-                  }>;
-                };
-              };
-            };
-          };
-        };
-        hooks?: {
-          before?: Array<{
-            matcher?: (context: { path?: string }) => boolean;
-          }>;
-        };
-      }>;
-      socialProviders?: {
-        google?: {
-          hd?: string;
-          mapProfileToUser?: (profile: {
-            email?: string;
-          }) => Promise<Record<string, never>>;
-        };
-      };
-      emailVerification?: {
-        autoSignInAfterVerification?: boolean;
-      };
-    };
+    createAuth();
+    const auth = readAuthOptions();
 
     expect(betterAuthMock).toHaveBeenCalledTimes(1);
     expect(drizzleAdapterMock).toHaveBeenCalledTimes(1);
@@ -254,10 +150,10 @@ describe("createAuth", () => {
     });
     expect(
       auth.emailAndPassword?.customSyntheticUser?.({
-        coreFields: {
+        coreFields: fromPartial({
           email: "jane@example.com",
           name: "Jane",
-        },
+        }),
         additionalFields: {
           timezone: "UTC",
         },
@@ -274,27 +170,35 @@ describe("createAuth", () => {
       id: "user-1",
     });
 
-    const createdUser = await qualificationPlugin
-      ?.init?.()
-      .options?.databaseHooks?.user?.create?.before?.({
-        email: "Foo.Bar+promo@googlemail.com",
-      });
-
-    expect(createdUser?.data.normalizedEmail).toBe("foobar@gmail.com");
+    const initialized = await qualificationPlugin?.init?.(fromPartial({}));
+    await expect(
+      initialized?.options?.databaseHooks?.user?.create?.before?.(
+        fromPartial({ email: "Foo.Bar+promo@googlemail.com" }),
+        null
+      )
+    ).resolves.toMatchObject({
+      data: { normalizedEmail: "foobar@gmail.com" },
+    });
     expect(
-      qualificationPlugin?.hooks?.before?.[0]?.matcher?.({
-        path: "/sign-up/email",
-      })
+      qualificationPlugin?.hooks?.before?.[0]?.matcher?.(
+        fromPartial({
+          path: "/sign-up/email",
+        })
+      )
     ).toBe(true);
     expect(
-      qualificationPlugin?.hooks?.before?.[0]?.matcher?.({
-        path: "/change-email",
-      })
+      qualificationPlugin?.hooks?.before?.[0]?.matcher?.(
+        fromPartial({
+          path: "/change-email",
+        })
+      )
     ).toBe(true);
     expect(
-      qualificationPlugin?.hooks?.before?.[0]?.matcher?.({
-        path: "/sign-in/email",
-      })
+      qualificationPlugin?.hooks?.before?.[0]?.matcher?.(
+        fromPartial({
+          path: "/sign-in/email",
+        })
+      )
     ).toBe(true);
   });
 
@@ -303,19 +207,8 @@ describe("createAuth", () => {
     const { platformAdminRole, platformUserRole } =
       await import("@/platform/auth/admin-access");
 
-    const auth = createAuth() as {
-      plugins?: Array<{
-        id?: string;
-        options?: {
-          roles?: {
-            admin?: typeof platformAdminRole;
-            user?: typeof platformUserRole;
-          };
-          defaultRole?: string;
-          adminRoles?: Array<string>;
-        };
-      }>;
-    };
+    createAuth();
+    const auth = readAuthOptions();
     const adminPlugin = auth.plugins?.find(plugin => plugin.id === "admin");
 
     expect(adminPlugin?.options).toMatchObject({
@@ -356,17 +249,13 @@ describe("createAuth", () => {
   it("enables test utils and keeps captcha when E2E helpers are turned on", async () => {
     const { createAuth } = await import("@/platform/auth/create-auth");
 
-    const auth = createAuth({
-      ENABLE_E2E_TEST_UTILS: "1",
-      TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
-    } as CloudflareBindings) as {
-      plugins?: Array<{
-        id?: string;
-      }>;
-      rateLimit?: {
-        enabled?: boolean;
-      };
-    };
+    createAuth(
+      fromPartial<CloudflareBindings>({
+        ENABLE_E2E_TEST_UTILS: "1",
+        TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
+      })
+    );
+    const auth = readAuthOptions();
 
     expect(auth.plugins?.map(plugin => plugin.id)).toContain("test-utils");
     expect(auth.plugins?.map(plugin => plugin.id)).toContain("captcha");
@@ -376,36 +265,17 @@ describe("createAuth", () => {
   it("configures Cloudflare request metadata without secondary storage", async () => {
     const { createAuth } = await import("@/platform/auth/create-auth");
 
-    const auth = createAuth(
-      {} as CloudflareBindings,
-      {
-        timezone: "Europe/Istanbul",
-        city: "Istanbul",
-        country: "TR",
-        region: "Istanbul",
-        regionCode: "34",
-        colo: "IST",
-        latitude: "41.0082",
-        longitude: "28.9784",
-      } as IncomingRequestCfProperties
-    ) as {
-      advanced?: {
-        ipAddress?: { ipAddressHeaders?: Array<string> };
-      };
-      session?: {
-        storeSessionInDatabase?: boolean;
-        additionalFields?: Record<string, unknown>;
-      };
-      databaseHooks?: {
-        session?: {
-          create?: {
-            before?: (session: Record<string, unknown>) => Promise<{
-              data: Record<string, unknown>;
-            }>;
-          };
-        };
-      };
-    };
+    createAuth(fromPartial<CloudflareBindings>({}), {
+      timezone: "Europe/Istanbul",
+      city: "Istanbul",
+      country: "TR",
+      region: "Istanbul",
+      regionCode: "34",
+      colo: "IST",
+      latitude: "41.0082",
+      longitude: "28.9784",
+    });
+    const auth = readAuthOptions();
 
     expect(auth.advanced?.ipAddress?.ipAddressHeaders).toEqual([
       "cf-connecting-ip",
@@ -423,59 +293,38 @@ describe("createAuth", () => {
       "longitude",
     ]);
 
-    const result = await auth.databaseHooks?.session?.create?.before?.({
-      id: "session-1",
-    });
-    expect(result?.data).toMatchObject({
-      id: "session-1",
-      timezone: "Europe/Istanbul",
-      city: "Istanbul",
-      country: "TR",
-      region: "Istanbul",
-      regionCode: "34",
-      colo: "IST",
-      latitude: "41.0082",
-      longitude: "28.9784",
+    await expect(
+      auth.databaseHooks?.session?.create?.before?.(
+        fromPartial({ id: "session-1" }),
+        null
+      )
+    ).resolves.toMatchObject({
+      data: {
+        id: "session-1",
+        timezone: "Europe/Istanbul",
+        city: "Istanbul",
+        country: "TR",
+        region: "Istanbul",
+        regionCode: "34",
+        colo: "IST",
+        latitude: "41.0082",
+        longitude: "28.9784",
+      },
     });
   });
 
   it("applies Better Auth rate limit overrides from env", async () => {
     const { createAuth } = await import("@/platform/auth/create-auth");
 
-    const auth = createAuth({
-      AUTH_RATE_LIMIT_WINDOW: "120",
-      AUTH_RATE_LIMIT_MAX: "25",
-      AUTH_CHANGE_EMAIL_RATE_LIMIT_WINDOW: "7200",
-      AUTH_CHANGE_EMAIL_RATE_LIMIT_MAX: "5",
-    } as CloudflareBindings) as {
-      rateLimit?: {
-        enabled?: boolean;
-        window?: number;
-        max?: number;
-        customRules?: {
-          "/sign-in/email"?: {
-            window?: number;
-            max?: number;
-          };
-          "/sign-in/social"?: {
-            window?: number;
-            max?: number;
-          };
-          "/change-email"?: {
-            window?: number;
-            max?: number;
-          };
-          "/get-session"?: {
-            window?: number;
-            max?: number;
-          };
-          "/organization/get-full-organization"?: {
-            window?: number;
-            max?: number;
-          };
-        };
-      };
-    };
+    createAuth(
+      fromPartial<CloudflareBindings>({
+        AUTH_RATE_LIMIT_WINDOW: "120",
+        AUTH_RATE_LIMIT_MAX: "25",
+        AUTH_CHANGE_EMAIL_RATE_LIMIT_WINDOW: "7200",
+        AUTH_CHANGE_EMAIL_RATE_LIMIT_MAX: "5",
+      })
+    );
+    const auth = readAuthOptions();
 
     expect(auth.rateLimit).toMatchObject({
       enabled: true,
@@ -501,9 +350,8 @@ describe("createAuth", () => {
   it("uses higher default API key rate limits", async () => {
     const { createAuth } = await import("@/platform/auth/create-auth");
 
-    const auth = createAuth(
-      {} as CloudflareBindings
-    ) as AuthWithApiKeyPluginConfig;
+    createAuth(fromPartial<CloudflareBindings>({}));
+    const auth = readAuthOptions();
 
     assertApiKeyPluginConfig(auth, {
       timeWindow: 60_000,
@@ -516,10 +364,13 @@ describe("createAuth", () => {
   it("applies API key rate limits to the api-key plugin and auth endpoint overrides", async () => {
     const { createAuth } = await import("@/platform/auth/create-auth");
 
-    const auth = createAuth({
-      API_KEY_RATE_LIMIT_WINDOW: "120",
-      API_KEY_RATE_LIMIT_MAX: "250",
-    } as CloudflareBindings) as AuthWithApiKeyPluginConfig;
+    createAuth(
+      fromPartial<CloudflareBindings>({
+        API_KEY_RATE_LIMIT_WINDOW: "120",
+        API_KEY_RATE_LIMIT_MAX: "250",
+      })
+    );
+    const auth = readAuthOptions();
 
     assertApiKeyPluginConfig(auth, {
       timeWindow: 120_000,
@@ -532,50 +383,14 @@ describe("createAuth", () => {
   it("preserves short database-backed auth windows", async () => {
     const { createAuth } = await import("@/platform/auth/create-auth");
 
-    const auth = createAuth({
-      AUTH_RATE_LIMIT_WINDOW: "10",
-      AUTH_CHANGE_EMAIL_RATE_LIMIT_WINDOW: "30",
-      API_KEY_RATE_LIMIT_WINDOW: "15",
-    } as CloudflareBindings) as AuthWithApiKeyPluginConfig & {
-      rateLimit?: {
-        window?: number;
-        customRules?: {
-          "/sign-in/email"?:
-            | {
-                window?: number;
-                max?: number;
-              }
-            | ((
-                request: Request,
-                currentRule: { window: number; max: number }
-              ) => {
-                window?: number;
-                max?: number;
-              });
-          "/sign-in/social"?:
-            | {
-                window?: number;
-                max?: number;
-              }
-            | ((
-                request: Request,
-                currentRule: { window: number; max: number }
-              ) => {
-                window?: number;
-                max?: number;
-              });
-          "/change-email"?: {
-            window?: number;
-          };
-          "/get-session"?: {
-            window?: number;
-          };
-          "/organization/get-full-organization"?: {
-            window?: number;
-          };
-        };
-      };
-    };
+    createAuth(
+      fromPartial<CloudflareBindings>({
+        AUTH_RATE_LIMIT_WINDOW: "10",
+        AUTH_CHANGE_EMAIL_RATE_LIMIT_WINDOW: "30",
+        API_KEY_RATE_LIMIT_WINDOW: "15",
+      })
+    );
+    const auth = readAuthOptions();
 
     expect(auth.rateLimit?.window).toBe(10);
     expect(
@@ -615,30 +430,27 @@ describe("createAuth", () => {
   it("configures Google hosted domain restrictions when enabled", async () => {
     const { createAuth } = await import("@/platform/auth/create-auth");
 
-    const auth = createAuth({
-      AUTH_ALLOWED_EMAIL_DOMAIN: "@Example.com.",
-      GOOGLE_CLIENT_ID: "google-client-id",
-      GOOGLE_CLIENT_SECRET: "google-client-secret",
-    } as CloudflareBindings) as {
-      socialProviders?: {
-        google?: {
-          hd?: string;
-          mapProfileToUser?: (profile: {
-            email?: string;
-          }) => Promise<Record<string, never>>;
-        };
-      };
-      emailVerification?: {
-        autoSignInAfterVerification?: boolean;
-      };
-    };
+    createAuth(
+      fromPartial<CloudflareBindings>({
+        AUTH_ALLOWED_EMAIL_DOMAIN: "@Example.com.",
+        GOOGLE_CLIENT_ID: "google-client-id",
+        GOOGLE_CLIENT_SECRET: "google-client-secret",
+      })
+    );
+    const auth = readAuthOptions();
 
-    expect(auth.socialProviders?.google?.hd).toBe("example.com");
+    const configured = auth.socialProviders?.google;
+    const google =
+      typeof configured === "function" ? await configured() : configured;
+
+    expect(google?.hd).toBe("example.com");
     let thrownError: unknown;
     try {
-      void auth.socialProviders?.google?.mapProfileToUser?.({
-        email: "user@other.com",
-      });
+      void google?.mapProfileToUser?.(
+        fromPartial({
+          email: "user@other.com",
+        })
+      );
     } catch (error) {
       thrownError = error;
     }
@@ -648,9 +460,11 @@ describe("createAuth", () => {
       },
     });
     expect(
-      auth.socialProviders?.google?.mapProfileToUser?.({
-        email: "user@example.com",
-      }) ?? Promise.resolve({})
+      google?.mapProfileToUser?.(
+        fromPartial({
+          email: "user@example.com",
+        })
+      ) ?? Promise.resolve({})
     ).toEqual({});
     expect(auth.emailVerification?.autoSignInAfterVerification).toBe(true);
   });

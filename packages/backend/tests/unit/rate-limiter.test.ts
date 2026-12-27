@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { FixedWindowRateLimiterDurableObject } from "@/shared/rate-limiter";
 
@@ -14,7 +15,7 @@ const buildState = () => {
     state: {
       storage: {
         kv: {
-          get: <T>(key: string) => kvRecords.get(key) as T | undefined,
+          get: (key: string) => kvRecords.get(key),
           put: (key: string, value: StoredRecord) => {
             kvRecords.set(key, value);
           },
@@ -38,8 +39,8 @@ describe("fixed window rate limiter durable object", () => {
 
     const storage = buildState();
     const limiter = new FixedWindowRateLimiterDurableObject(
-      storage.state as never,
-      {} as never
+      fromPartial(storage.state),
+      fromPartial({})
     );
 
     expect(limiter.consume(60 * 60, 2)).toEqual({ allowed: true });
@@ -56,8 +57,8 @@ describe("fixed window rate limiter durable object", () => {
 
     const storage = buildState();
     const limiter = new FixedWindowRateLimiterDurableObject(
-      storage.state as never,
-      {} as never
+      fromPartial(storage.state),
+      fromPartial({})
     );
 
     expect(limiter.consume(60 * 60, 1)).toEqual({ allowed: true });

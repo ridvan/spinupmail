@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useMatches, useNavigate } from "react-router";
 import { AppCommandMenu } from "@/components/app-command-menu";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -18,6 +18,7 @@ import {
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useHashNavigation } from "@/hooks/use-hash-navigation";
 import { resolveRouteTitle } from "@/lib/route-title";
+import { toErrorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 
 const HeaderSidebarTrigger = () => {
@@ -51,13 +52,13 @@ export const ProtectedLayoutPage = () => {
   const matches = useMatches();
   const { user, isLoading, refreshSession, signOut } = useAuth();
 
-  const [signOutError, setSignOutError] = React.useState<string | null>(null);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
   const pageTitle = resolveRouteTitle(matches);
 
   useHashNavigation();
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (isLoading || user) {
       return;
     }
@@ -70,7 +71,7 @@ export const ProtectedLayoutPage = () => {
     try {
       await signOut();
     } catch (error) {
-      setSignOutError((error as Error).message);
+      setSignOutError(toErrorMessage(error));
     }
   };
 

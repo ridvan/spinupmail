@@ -1,3 +1,5 @@
+import type { LoaderFunctionArgs } from "react-router";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   redirectIfAuthenticatedLoader,
@@ -30,9 +32,9 @@ vi.mock("@/features/organization/utils/active-organization-storage", () => ({
 }));
 
 const loaderArgs = (url: string) =>
-  ({
+  fromPartial<LoaderFunctionArgs>({
     request: new Request(url),
-  }) as never;
+  });
 
 describe("route loaders", () => {
   beforeEach(() => {
@@ -52,7 +54,7 @@ describe("route loaders", () => {
       redirectIfAuthenticatedLoader(
         loaderArgs("https://app/sign-in?next=/inbox")
       )
-    ).rejects.toMatchObject({
+    ).resolves.toMatchObject({
       status: 302,
       headers: expect.objectContaining({
         get: expect.any(Function),
@@ -75,7 +77,7 @@ describe("route loaders", () => {
 
     await expect(
       requireActiveOrganizationLoader(loaderArgs("https://app/addresses"))
-    ).rejects.toMatchObject({
+    ).resolves.toMatchObject({
       status: 302,
     });
   });
@@ -93,7 +95,7 @@ describe("route loaders", () => {
       requireNoActiveOrganizationLoader(
         loaderArgs("https://app/onboarding/organization?next=/settings")
       )
-    ).rejects.toMatchObject({
+    ).resolves.toMatchObject({
       status: 302,
     });
   });
@@ -151,7 +153,7 @@ describe("route loaders", () => {
 
     await expect(
       requirePlatformAdminLoader(loaderArgs("https://app/admin"))
-    ).rejects.toMatchObject({
+    ).resolves.toMatchObject({
       status: 302,
     });
   });

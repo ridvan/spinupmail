@@ -1,4 +1,4 @@
-import * as React from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -19,7 +19,7 @@ export const AdminTableShell = ({
 }: {
   columns: Array<string>;
   loading: boolean;
-  children: React.ReactNode;
+  children: ReactNode;
 }) => (
   <div className="rounded-lg border border-border/70">
     <Table>

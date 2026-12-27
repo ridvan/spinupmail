@@ -1,3 +1,7 @@
+import type {
+  AdminOperationalEventSeverity,
+  AdminOperationalEventType,
+} from "@spinupmail/contracts";
 import { desc, relations, sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { emailAddresses, emails } from "./email.schema";
@@ -11,8 +15,8 @@ export const operationalEvents = sqliteTable(
   "operational_events",
   {
     id: text("id").primaryKey(),
-    severity: text("severity").notNull(),
-    type: text("type").notNull(),
+    severity: text("severity").$type<AdminOperationalEventSeverity>().notNull(),
+    type: text("type").$type<AdminOperationalEventType>().notNull(),
     organizationId: text("organization_id").references(() => organizations.id, {
       onDelete: "set null",
     }),

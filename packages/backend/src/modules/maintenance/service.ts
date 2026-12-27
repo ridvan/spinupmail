@@ -4,7 +4,7 @@ import { failStalledIntegrationDispatches } from "@/modules/integrations/dispatc
 import { purgeExpiredAddresses } from "./expired-addresses";
 
 const tasks: Array<
-  [name: string, run: (env: CloudflareBindings) => Promise<unknown>]
+  [name: string, run: (env: CloudflareBindings) => Promise<void>]
 > = [
   ["prune operational events", pruneOperationalEvents],
   ["fail stalled integration dispatches", failStalledIntegrationDispatches],

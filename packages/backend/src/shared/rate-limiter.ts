@@ -1,11 +1,12 @@
 import { DurableObject } from "cloudflare:workers";
+import { z } from "zod";
 
 const RATE_LIMIT_EXPIRATION_GRACE_SECONDS = 30;
 
-type RateLimitRecord = {
-  count: number;
-  expiresAtMs: number;
-};
+const rateLimitRecordSchema = z.object({
+  count: z.number(),
+  expiresAtMs: z.number(),
+});
 
 type FixedWindowRateLimitResult =
   | { allowed: true }
@@ -16,23 +17,13 @@ const getWindowRetryAfterSeconds = (
   windowSeconds: number
 ) => Math.max(1, windowSeconds - (nowSeconds % windowSeconds));
 
-const isRateLimitRecord = (value: unknown): value is RateLimitRecord =>
-  typeof value === "object" &&
-  value !== null &&
-  "count" in value &&
-  typeof (value as { count?: unknown }).count === "number" &&
-  Number.isFinite((value as { count: number }).count) &&
-  "expiresAtMs" in value &&
-  typeof (value as { expiresAtMs?: unknown }).expiresAtMs === "number" &&
-  Number.isFinite((value as { expiresAtMs: number }).expiresAtMs);
-
 const readRateLimitRecord = (
   storage: SyncKvStorage,
   key: string,
   nowMs: number
 ) => {
-  const record = storage.get<RateLimitRecord>(key);
-  if (!isRateLimitRecord(record)) {
+  const record = rateLimitRecordSchema.safeParse(storage.get(key)).data;
+  if (!record) {
     return null;
   }
 

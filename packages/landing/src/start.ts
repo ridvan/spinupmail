@@ -1,5 +1,4 @@
 import { createMiddleware, createStart } from "@tanstack/react-start";
-
 import {
   agentDiscovery,
   agentLinkHeader,

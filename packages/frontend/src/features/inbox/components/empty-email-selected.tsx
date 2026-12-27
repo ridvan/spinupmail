@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
@@ -28,7 +28,7 @@ const subscribeToReducedMotion = (onStoreChange: () => void) => {
 };
 
 const usePrefersReducedMotion = () =>
-  React.useSyncExternalStore(
+  useSyncExternalStore(
     subscribeToReducedMotion,
     getPrefersReducedMotion,
     () => false

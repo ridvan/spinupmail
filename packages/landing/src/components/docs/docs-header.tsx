@@ -1,6 +1,6 @@
-import { Link } from "@tanstack/react-router";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { GithubIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Link } from "@tanstack/react-router";
 import { ThemeSelector } from "@/components/theme-selector";
 import { landingLinks } from "@/lib/links";
 import { cn } from "@/lib/utils";

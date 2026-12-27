@@ -1,4 +1,5 @@
-import * as React from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 
 import {
   DropdownMenu,
@@ -24,12 +25,12 @@ export function TeamSwitcher({
 }: {
   teams: Array<{
     name: string;
-    logo: React.ReactNode;
+    logo: ReactNode;
     plan: string;
   }>;
 }) {
   const { isMobile } = useSidebar();
-  const [activeTeam, setActiveTeam] = React.useState(teams[0]);
+  const [activeTeam, setActiveTeam] = useState(teams[0]);
   if (!activeTeam) {
     return null;
   }

@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useRef, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -32,10 +32,10 @@ const signUpSchema = z.object({
 export const SignUpForm = ({ onSuccess }: SignUpFormProps) => {
   const mutation = useSignUpMutation();
   const googleMutation = useGoogleSignUpMutation();
-  const turnstileRef = React.useRef<TurnstileWidgetHandle | null>(null);
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
   const siteKey = (import.meta.env.VITE_TURNSTILE_SITE_KEY ?? "").trim();
-  const [captchaToken, setCaptchaToken] = React.useState<string | null>(null);
-  const [captchaError, setCaptchaError] = React.useState<string | null>(
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaError, setCaptchaError] = useState<string | null>(
     siteKey ? null : "Captcha is not configured."
   );
 

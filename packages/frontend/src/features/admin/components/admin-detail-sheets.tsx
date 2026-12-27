@@ -1,4 +1,4 @@
-import * as React from "react";
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -28,13 +28,7 @@ export const SeverityBadge = ({ severity }: { severity: string }) => {
   return <Badge variant="outline">Info</Badge>;
 };
 
-const DetailRow = ({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) => (
+const DetailRow = ({ label, value }: { label: string; value: ReactNode }) => (
   <div className="flex items-start justify-between gap-4 py-1.5 text-sm">
     <span className="text-muted-foreground">{label}</span>
     <span className="max-w-2xs text-right font-medium wrap-break-word">

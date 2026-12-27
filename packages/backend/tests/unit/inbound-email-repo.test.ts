@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import {
   getOrganizationAttachmentStorageUsage,
   insertEmailAttachmentIfOrganizationQuotaAllows,
@@ -25,9 +26,11 @@ describe("inbound email repo", () => {
         totalBytes: null,
       }),
     };
-    const db = {
+    const db = fromPartial<
+      Parameters<typeof getOrganizationAttachmentStorageUsage>[0]
+    >({
       select: vi.fn(() => chain),
-    } as unknown as Parameters<typeof getOrganizationAttachmentStorageUsage>[0];
+    });
 
     await expect(
       getOrganizationAttachmentStorageUsage(db, "org-1")
@@ -37,14 +40,14 @@ describe("inbound email repo", () => {
   it("returns inserted=false when the attachment quota guard prevents an insert", async () => {
     const batch = vi.fn().mockResolvedValue([{ meta: { changes: 0 } }]);
     const prepare = vi.fn((query: string) => createPreparedStatement(query));
-    const db = {
+    const db = fromPartial<
+      Parameters<typeof insertEmailAttachmentIfOrganizationQuotaAllows>[0]
+    >({
       $client: {
         batch,
         prepare,
       },
-    } as unknown as Parameters<
-      typeof insertEmailAttachmentIfOrganizationQuotaAllows
-    >[0];
+    });
 
     await expect(
       insertEmailAttachmentIfOrganizationQuotaAllows(db, {
@@ -63,10 +66,7 @@ describe("inbound email repo", () => {
       inserted: false,
     });
 
-    const statement = batch.mock.calls[0]?.[0]?.[0] as {
-      query: string;
-      values: Array<unknown>;
-    };
+    const statement = prepare.mock.results[0]?.value;
     expect(statement.query).toContain("INSERT INTO email_attachments");
     expect(statement.query).toContain("SELECT sum(size)");
     expect(statement.values).toEqual([

@@ -1,10 +1,11 @@
+import { stubAuth } from "../fixtures/auth";
+import type { AuthApiStub } from "../fixtures/auth";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { Hono } from "hono";
 import { createAuthHttpRouter } from "@/modules/auth-http/router";
 import type { AppHonoEnv } from "@/app/types";
 
 type TestAuthHandler = AppHonoEnv["Variables"]["auth"]["handler"];
-type TestAuthApi = AppHonoEnv["Variables"]["auth"]["api"];
 
 const createVerifiedSession = () => ({
   session: { id: "session-1", userId: "user-1" },
@@ -25,15 +26,18 @@ const buildApp = ({
   api,
 }: {
   handler?: TestAuthHandler;
-  api?: Partial<Record<keyof TestAuthApi, unknown>>;
+  api?: AuthApiStub;
 } = {}) => {
   const app = new Hono<AppHonoEnv>();
 
   app.use("*", async (c, next) => {
-    c.set("auth", {
-      handler: handler ?? (async () => new Response(null, { status: 404 })),
-      api: (api ?? {}) as unknown as TestAuthApi,
-    } as AppHonoEnv["Variables"]["auth"]);
+    c.set(
+      "auth",
+      stubAuth({
+        handler: handler ?? (async () => new Response(null, { status: 404 })),
+        api,
+      })
+    );
     await next();
   });
 

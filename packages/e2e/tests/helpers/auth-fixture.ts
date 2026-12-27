@@ -4,6 +4,7 @@ import type {
   BrowserContext,
   TestInfo,
 } from "@playwright/test";
+import { z } from "zod";
 import { e2eBackendBaseUrl } from "./e2e-urls";
 
 const BACKEND_BASE_URL = e2eBackendBaseUrl;
@@ -32,29 +33,35 @@ type SessionSeedOptions = {
   organization?: SeedOrganizationOptions;
 };
 
-type TestCookie = {
-  name: string;
-  value: string;
-  domain: string;
-  path: string;
-  httpOnly?: boolean;
-  secure?: boolean;
-  sameSite?: "Lax" | "Strict" | "None";
-  expires?: number;
-};
+const testCookieSchema = z.object({
+  name: z.string(),
+  value: z.string(),
+  domain: z.string(),
+  path: z.string(),
+  httpOnly: z.boolean().optional(),
+  secure: z.boolean().optional(),
+  sameSite: z.enum(["Lax", "Strict", "None"]).optional(),
+  expires: z.number().optional(),
+});
 
-type CredentialSeedResponse = {
-  userId: string;
-  organizationId: string | null;
-  email: string;
-  password: string;
-};
+type TestCookie = z.infer<typeof testCookieSchema>;
 
-type SessionSeedResponse = {
-  userId: string;
-  organizationId: string | null;
-  cookies: Array<TestCookie>;
-};
+const credentialSeedResponseSchema = z.object({
+  userId: z.string(),
+  organizationId: z.string().nullable(),
+  email: z.string(),
+  password: z.string(),
+});
+
+type CredentialSeedResponse = z.infer<typeof credentialSeedResponseSchema>;
+
+const sessionSeedResponseSchema = z.object({
+  userId: z.string(),
+  organizationId: z.string().nullable(),
+  cookies: z.array(testCookieSchema),
+});
+
+type SessionSeedResponse = z.infer<typeof sessionSeedResponseSchema>;
 
 type AddressSeedOptions = {
   organizationId: string;
@@ -64,13 +71,15 @@ type AddressSeedOptions = {
   tag?: string;
 };
 
-type AddressSeedResponse = {
-  id: string;
-  address: string;
-  localPart: string;
-  domain: string;
-  tag?: string;
-};
+const addressSeedResponseSchema = z.object({
+  id: z.string(),
+  address: z.string(),
+  localPart: z.string(),
+  domain: z.string(),
+  tag: z.string().optional(),
+});
+
+type AddressSeedResponse = z.infer<typeof addressSeedResponseSchema>;
 
 type InboxEmailSeedOptions = {
   organizationId: string;
@@ -83,18 +92,20 @@ type InboxEmailSeedOptions = {
   receivedAt?: string;
 };
 
-type InboxEmailSeedResponse = {
-  id: string;
-  addressId: string;
-  subject: string;
-  from: string;
-  sender: string;
-  receivedAt: string;
-};
+const inboxEmailSeedResponseSchema = z.object({
+  id: z.string(),
+  addressId: z.string(),
+  subject: z.string(),
+  from: z.string(),
+  sender: z.string(),
+  receivedAt: z.string(),
+});
 
-type CleanupResponse = {
-  status: boolean;
-};
+type InboxEmailSeedResponse = z.infer<typeof inboxEmailSeedResponseSchema>;
+
+const cleanupResponseSchema = z.object({
+  status: z.boolean(),
+});
 
 export const runE2E = process.env.RUN_E2E !== "0";
 
@@ -134,31 +145,33 @@ export const signInWithOrganization = (
     },
   });
 
+type TurnstileOptions = {
+  callback?: (token: string) => void;
+};
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        container: string | HTMLElement,
+        options: TurnstileOptions
+      ) => string;
+      remove: (widgetId: string) => void;
+      reset: (widgetId: string) => void;
+    };
+  }
+}
+
 const installTurnstileStub = async (context: BrowserContext) => {
   await context.addInitScript(dummyToken => {
-    type TurnstileOptions = {
-      callback?: (token: string) => void;
-    };
-
-    const windowWithTurnstile = window as Window & {
-      turnstile?: {
-        render: (
-          container: string | HTMLElement,
-          options: TurnstileOptions
-        ) => string;
-        remove: (widgetId: string) => void;
-        reset: (widgetId: string) => void;
-      };
-    };
-
-    if (windowWithTurnstile.turnstile) {
+    if (window.turnstile) {
       return;
     }
 
     let widgetCount = 0;
     const callbacks = new Map<string, TurnstileOptions["callback"]>();
 
-    windowWithTurnstile.turnstile = {
+    window.turnstile = {
       render: (_container, options) => {
         widgetCount += 1;
         const widgetId = `e2e-turnstile-${widgetCount}`;
@@ -187,8 +200,9 @@ const installTurnstileStub = async (context: BrowserContext) => {
 const shouldUseRealTurnstile = (testInfo: TestInfo) =>
   testInfo.file.endsWith("turnstile.spec.ts");
 
-const postJson = async <TResponse>(
+const postJson = async <TSchema extends z.ZodType>(
   request: APIRequestContext,
+  schema: TSchema,
   path: string,
   data: unknown
 ) => {
@@ -200,7 +214,7 @@ const postJson = async <TResponse>(
   });
 
   expect(response.ok()).toBeTruthy();
-  return (await response.json()) as TResponse;
+  return schema.parse(await response.json());
 };
 
 const waitForSeededSession = async (
@@ -234,13 +248,13 @@ const waitForSeededSession = async (
 export const test = base.extend<{
   authSeed: AuthSeedHelper;
 }>({
-  context: async ({ context }, use, testInfo) => {
+  context: async ({ context }, provide, testInfo) => {
     if (!shouldUseRealTurnstile(testInfo)) {
       await installTurnstileStub(context);
     }
-    await use(context);
+    await provide(context);
   },
-  authSeed: async ({ context, request }, use) => {
+  authSeed: async ({ context, request }, provide) => {
     const trackedUserIds = new Set<string>();
     const trackedOrganizationIds = new Set<string>();
 
@@ -256,8 +270,9 @@ export const test = base.extend<{
 
     const authSeed: AuthSeedHelper = {
       createCredentialUser: async options => {
-        const result = await postJson<CredentialSeedResponse>(
+        const result = await postJson(
           request,
+          credentialSeedResponseSchema,
           "/api/test/auth/credentials",
           options ?? {}
         );
@@ -265,8 +280,9 @@ export const test = base.extend<{
         return result;
       },
       signInWithSeededSession: async options => {
-        const result = await postJson<SessionSeedResponse>(
+        const result = await postJson(
           request,
+          sessionSeedResponseSchema,
           "/api/test/auth/session",
           options ?? {}
         );
@@ -281,29 +297,32 @@ export const test = base.extend<{
         return result;
       },
       createAddress: async options => {
-        return postJson<AddressSeedResponse>(
+        return postJson(
           request,
+          addressSeedResponseSchema,
           "/api/test/auth/address",
           options
         );
       },
       createInboxEmail: async options => {
-        return postJson<InboxEmailSeedResponse>(
+        return postJson(
           request,
+          inboxEmailSeedResponseSchema,
           "/api/test/auth/email",
           options
         );
       },
     };
 
-    await use(authSeed);
+    await provide(authSeed);
 
     if (trackedUserIds.size === 0 && trackedOrganizationIds.size === 0) {
       return;
     }
 
-    const cleanup = await postJson<CleanupResponse>(
+    const cleanup = await postJson(
       request,
+      cleanupResponseSchema,
       "/api/test/auth/cleanup",
       {
         organizationIds: Array.from(trackedOrganizationIds),

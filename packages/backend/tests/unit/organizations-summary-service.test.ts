@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
   findEmailActivity: vi.fn(),
@@ -61,7 +62,7 @@ describe("organization summary service", () => {
     });
 
     const result = await getEmailSummaryStats({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
     });
 
@@ -101,7 +102,7 @@ describe("organization summary service", () => {
     });
 
     const result = await getOrganizationStats(
-      {} as CloudflareBindings,
+      fromPartial<CloudflareBindings>({}),
       "user-1"
     );
 
@@ -132,7 +133,7 @@ describe("organization summary service", () => {
     mocks.findOrganizationIdsForUser.mockResolvedValue([]);
 
     const result = await getOrganizationStats(
-      {} as CloudflareBindings,
+      fromPartial<CloudflareBindings>({}),
       "user-1"
     );
 
@@ -154,7 +155,7 @@ describe("organization summary service", () => {
     ]);
 
     const result = await getEmailActivityStats({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       daysRaw: "2",
       timezoneRaw: "America/Los_Angeles",
@@ -188,9 +189,9 @@ describe("organization summary service", () => {
     });
 
     const result = await getEmailSummaryStats({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_ATTACHMENTS_ENABLED: "false",
-      } as CloudflareBindings,
+      }),
       organizationId: "org-1",
     });
 
@@ -209,9 +210,9 @@ describe("organization summary service", () => {
     });
 
     const result = await getEmailSummaryStats({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_ATTACHMENT_MAX_TOTAL_BYTES_PER_ORGANIZATION: "209715200",
-      } as CloudflareBindings,
+      }),
       organizationId: "org-1",
     });
 

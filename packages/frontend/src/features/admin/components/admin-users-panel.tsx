@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Ban, Eye, KeyRound, RefreshCcw } from "lucide-react";
@@ -62,16 +62,13 @@ import { UserDetailSheet } from "@/features/admin/components/admin-detail-sheets
 export const AdminUsersPanel = () => {
   const queryClient = useQueryClient();
   const { user: currentUser, refreshSession } = useAuth();
-  const [page, setPage] = React.useState(1);
-  const [search, setSearch] = React.useState("");
-  const [selectedUserId, setSelectedUserId] = React.useState<string | null>(
-    null
-  );
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [selectedSessionUser, setSelectedSessionUser] =
-    React.useState<AdminUser | null>(null);
-  const [pendingAction, setPendingAction] =
-    React.useState<PendingUserAction>(null);
-  const [actionReason, setActionReason] = React.useState("");
+    useState<AdminUser | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingUserAction>(null);
+  const [actionReason, setActionReason] = useState("");
   const usersQuery = useQuery({
     queryKey: queryKeys.adminUsers(page, PAGE_SIZE, search),
     queryFn: () => listAdminUsers({ page, pageSize: PAGE_SIZE, search }),
@@ -231,13 +228,11 @@ export const AdminUsersPanel = () => {
               <div className="flex items-center gap-2">
                 <Select
                   value={getPrimaryPlatformRole(user.role)}
-                  onValueChange={role =>
-                    setPendingAction({
-                      type: "set-role",
-                      user,
-                      role: role as (typeof PLATFORM_ROLE_OPTIONS)[number],
-                    })
-                  }
+                  onValueChange={role => {
+                    if (role) {
+                      setPendingAction({ type: "set-role", user, role });
+                    }
+                  }}
                 >
                   <SelectTrigger
                     size="sm"

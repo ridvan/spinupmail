@@ -1,5 +1,6 @@
-import { motion, useReducedMotion } from "motion/react";
 import { Link } from "@tanstack/react-router";
+import { motion, useReducedMotion } from "motion/react";
+import { useState } from "react";
 import { landingLinks } from "@/lib/links";
 
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -9,9 +10,8 @@ export function Footer() {
   const isInternalDocs = !landingLinks.docs.startsWith("http");
   const isInternalApiDocs = !landingLinks.apiDocs.startsWith("http");
 
-  // Workers freeze the clock at module scope, so the year is read per render.
-  // oxlint-disable-next-line react/purity -- it changes once a year
-  const year = new Date().getFullYear();
+  // Not at module scope, where Workers freeze the clock.
+  const [year] = useState(() => new Date().getFullYear());
 
   return (
     <motion.footer

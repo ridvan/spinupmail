@@ -1,5 +1,13 @@
 /* oxlint-disable react-refresh/only-export-components */
-import * as React from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   clearLastActiveOrganizationId,
@@ -25,15 +33,14 @@ type AuthContextValue = {
   signOut: () => Promise<void>;
 };
 
-const AuthContext = React.createContext<AuthContextValue | null>(null);
+const AuthContext = createContext<AuthContextValue | null>(null);
 
-export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const { data, isPending, isRefetching, refetch } = authClient.useSession();
   const queryClient = useQueryClient();
-  const [isSigningOut, setIsSigningOut] = React.useState(false);
-  const [isOrganizationSwitching, setIsOrganizationSwitching] =
-    React.useState(false);
-  const [pendingOrganizationId, setPendingOrganizationId] = React.useState<
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isOrganizationSwitching, setIsOrganizationSwitching] = useState(false);
+  const [pendingOrganizationId, setPendingOrganizationId] = useState<
     string | null
   >(null);
   const sessionActiveOrganizationId =
@@ -44,7 +51,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     ? null
     : (pendingOrganizationId ?? sessionActiveOrganizationId);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!sessionUserId) {
       return;
     }
@@ -54,7 +61,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setLastActiveOrganizationId(sessionUserId, sessionActiveOrganizationId);
   }, [sessionActiveOrganizationId, sessionUserId]);
 
-  const refreshSession = React.useCallback(async () => {
+  const refreshSession = useCallback(async () => {
     await refetch({
       query: {
         disableCookieCache: true,
@@ -62,7 +69,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     });
   }, [refetch]);
 
-  const signOut = React.useCallback(async () => {
+  const signOut = useCallback(async () => {
     setIsSigningOut(true);
     await Promise.all([
       queryClient.cancelQueries({ queryKey: ["app"] }),
@@ -90,7 +97,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [queryClient, refetch]);
 
-  const beginOrganizationSwitch = React.useCallback(
+  const beginOrganizationSwitch = useCallback(
     (organizationId: string) => {
       setPendingOrganizationId(organizationId);
       setLastActiveOrganizationId(sessionUserId, organizationId);
@@ -99,12 +106,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     [sessionUserId]
   );
 
-  const completeOrganizationSwitch = React.useCallback(() => {
+  const completeOrganizationSwitch = useCallback(() => {
     setPendingOrganizationId(null);
     setIsOrganizationSwitching(false);
   }, []);
 
-  const cancelOrganizationSwitch = React.useCallback(
+  const cancelOrganizationSwitch = useCallback(
     (organizationId: string | null) => {
       setPendingOrganizationId(organizationId);
       if (organizationId) {
@@ -117,7 +124,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     [sessionUserId]
   );
 
-  const value = React.useMemo<AuthContextValue>(
+  const value = useMemo<AuthContextValue>(
     () => ({
       session: data ?? null,
       user: data?.user ?? null,
@@ -153,7 +160,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 };
 
 export const useAuth = () => {
-  const context = React.useContext(AuthContext);
+  const context = useContext(AuthContext);
 
   if (!context) {
     throw new Error("useAuth must be used inside AuthProvider");

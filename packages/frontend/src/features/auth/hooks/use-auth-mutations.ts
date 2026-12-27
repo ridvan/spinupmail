@@ -4,6 +4,20 @@ import type {
   SignUpFormValues,
 } from "@/features/auth/types/auth.types";
 import { authClient } from "@/lib/auth";
+import { z } from "zod";
+
+/** The server asks for a second factor instead of signing in. */
+const twoFactorRedirectSchema = z.object({
+  twoFactorRedirect: z.literal(true),
+});
+
+/** Answer of our own verification and password setup endpoints. */
+const verificationResponseSchema = z.object({
+  status: z.boolean().optional(),
+  cooldownSeconds: z.number().optional(),
+  error: z.string().optional(),
+  retryAfterSeconds: z.number().optional(),
+});
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
 const safeNextPath = (value: string | null) => {
@@ -111,8 +125,7 @@ export const useSignInMutation = () => {
         );
       }
 
-      const signInData = result.data as { twoFactorRedirect?: boolean } | null;
-      if (signInData?.twoFactorRedirect) {
+      if (twoFactorRedirectSchema.safeParse(result.data).success) {
         return { requiresTwoFactor: true };
       }
 
@@ -218,12 +231,9 @@ export const useResendVerificationEmailMutation = () => {
         }),
       });
 
-      const payload = (await response.json().catch(() => null)) as {
-        status?: boolean;
-        cooldownSeconds?: number;
-        error?: string;
-        retryAfterSeconds?: number;
-      } | null;
+      const payload = verificationResponseSchema.safeParse(
+        await response.json().catch(() => null)
+      ).data;
 
       if (!response.ok) {
         throw new AuthMutationError(
@@ -285,10 +295,9 @@ export const useSendPasswordSetupEmailMutation = () => {
         }),
       });
 
-      const payload = (await response.json().catch(() => null)) as {
-        status?: boolean;
-        error?: string;
-      } | null;
+      const payload = verificationResponseSchema.safeParse(
+        await response.json().catch(() => null)
+      ).data;
 
       if (!response.ok) {
         throw new AuthMutationError(
@@ -296,7 +305,7 @@ export const useSendPasswordSetupEmailMutation = () => {
         );
       }
 
-      return payload;
+      return payload ?? null;
     },
   });
 };

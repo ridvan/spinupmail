@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { EmailStatsCard } from "@/features/dashboard/components/email-stats-card";
@@ -20,7 +21,7 @@ const createEmailSummaryQueryResult = (overrides: {
   attachmentSizeTotal: number;
   attachmentSizeLimit: number;
 }) =>
-  ({
+  fromPartial<ReturnType<typeof useEmailSummaryQuery>>({
     data: {
       totalEmailCount: 42,
       attachmentCount: 7,
@@ -33,15 +34,15 @@ const createEmailSummaryQueryResult = (overrides: {
     isLoading: false,
     isFetching: false,
     error: null,
-  }) as unknown as ReturnType<typeof useEmailSummaryQuery>;
+  });
 
 const createLoadingEmailSummaryQueryResult = () =>
-  ({
+  fromPartial<ReturnType<typeof useEmailSummaryQuery>>({
     data: undefined,
     isLoading: true,
     isFetching: true,
     error: null,
-  }) as unknown as ReturnType<typeof useEmailSummaryQuery>;
+  });
 
 const renderCard = () =>
   render(
@@ -54,9 +55,11 @@ const renderCard = () =>
 
 describe("EmailStatsCard", () => {
   it("shows attachment usage against the org limit", () => {
-    mockedUseTimezone.mockReturnValue({
-      effectiveTimeZone: "UTC",
-    } as ReturnType<typeof useTimezone>);
+    mockedUseTimezone.mockReturnValue(
+      fromPartial<ReturnType<typeof useTimezone>>({
+        effectiveTimeZone: "UTC",
+      })
+    );
     mockedUseEmailSummaryQuery.mockReturnValue({
       ...createEmailSummaryQueryResult({
         attachmentSizeTotal: 15 * 1024 * 1024,
@@ -79,9 +82,11 @@ describe("EmailStatsCard", () => {
   });
 
   it("darkens the storage usage tone at halfway", () => {
-    mockedUseTimezone.mockReturnValue({
-      effectiveTimeZone: "UTC",
-    } as ReturnType<typeof useTimezone>);
+    mockedUseTimezone.mockReturnValue(
+      fromPartial<ReturnType<typeof useTimezone>>({
+        effectiveTimeZone: "UTC",
+      })
+    );
     mockedUseEmailSummaryQuery.mockReturnValue(
       createEmailSummaryQueryResult({
         attachmentSizeTotal: 50 * 1024 * 1024,
@@ -96,9 +101,11 @@ describe("EmailStatsCard", () => {
   });
 
   it("uses the strongest neutral tone at the limit", () => {
-    mockedUseTimezone.mockReturnValue({
-      effectiveTimeZone: "UTC",
-    } as ReturnType<typeof useTimezone>);
+    mockedUseTimezone.mockReturnValue(
+      fromPartial<ReturnType<typeof useTimezone>>({
+        effectiveTimeZone: "UTC",
+      })
+    );
     mockedUseEmailSummaryQuery.mockReturnValue(
       createEmailSummaryQueryResult({
         attachmentSizeTotal: 100 * 1024 * 1024,
@@ -118,9 +125,11 @@ describe("EmailStatsCard", () => {
   });
 
   it("formats attachment usage values larger than a gigabyte", () => {
-    mockedUseTimezone.mockReturnValue({
-      effectiveTimeZone: "UTC",
-    } as ReturnType<typeof useTimezone>);
+    mockedUseTimezone.mockReturnValue(
+      fromPartial<ReturnType<typeof useTimezone>>({
+        effectiveTimeZone: "UTC",
+      })
+    );
     mockedUseEmailSummaryQuery.mockReturnValue(
       createEmailSummaryQueryResult({
         attachmentSizeTotal: 1_099_511_627_776,
@@ -140,9 +149,11 @@ describe("EmailStatsCard", () => {
   });
 
   it("keeps the attachment storage section visible with fixed-size skeletons while loading", () => {
-    mockedUseTimezone.mockReturnValue({
-      effectiveTimeZone: "UTC",
-    } as ReturnType<typeof useTimezone>);
+    mockedUseTimezone.mockReturnValue(
+      fromPartial<ReturnType<typeof useTimezone>>({
+        effectiveTimeZone: "UTC",
+      })
+    );
     mockedUseEmailSummaryQuery.mockReturnValue(
       createLoadingEmailSummaryQueryResult()
     );
@@ -174,9 +185,11 @@ describe("EmailStatsCard", () => {
   });
 
   it("keeps summary rows visible when no summary data exists", () => {
-    mockedUseTimezone.mockReturnValue({
-      effectiveTimeZone: "UTC",
-    } as ReturnType<typeof useTimezone>);
+    mockedUseTimezone.mockReturnValue(
+      fromPartial<ReturnType<typeof useTimezone>>({
+        effectiveTimeZone: "UTC",
+      })
+    );
     mockedUseEmailSummaryQuery.mockReturnValue(
       createEmailSummaryQueryResult({
         attachmentSizeTotal: 0,

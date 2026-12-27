@@ -1,4 +1,5 @@
-import type { AuthInstance } from "@/app/types";
+import { stubAuth } from "../fixtures/auth";
+import { fromPartial } from "@total-typescript/shoehorn";
 import {
   acceptExtensionInvitation,
   buildExtensionBootstrap,
@@ -14,84 +15,83 @@ import { withMockedUuids } from "../fixtures/uuid";
 const allowedRedirectOrigin = "https://example.chromiumapp.org";
 const allowedRedirectUri = `${allowedRedirectOrigin}/spinupmail-auth`;
 
-const buildAuth = () =>
-  ({
-    api: {
-      acceptInvitation: vi.fn(async () => ({
-        member: {
-          organizationId: "org-2",
-        },
-      })),
-      createApiKey: vi.fn(async () => ({
-        id: "api-key-123",
-        key: "ext-key-123",
-      })),
-      deleteApiKey: vi.fn(async () => null),
-      getInvitation: vi.fn(async () => ({
-        email: "invitee@example.com",
-        id: "inv-1",
-        inviterEmail: "owner@example.com",
-        organizationName: "Support",
-        role: "member",
-        status: "pending",
-      })),
-      getSession: vi.fn(async () => ({
-        session: {
-          activeOrganizationId: "org-1",
-          id: "session-1",
-        },
-        user: {
-          email: "member@example.com",
-          emailVerified: true,
-          id: "user-1",
-          image: null,
-          name: "Member",
-        },
-      })),
-      listOrganizations: vi.fn(async () => [
-        {
-          id: "org-1",
-          logo: null,
-          name: "QA",
-          slug: "qa",
-        },
-        {
-          id: "org-2",
-          logo: null,
-          name: "Support",
-          slug: "support",
-        },
-      ]),
-      listUserInvitations: vi.fn(async () => [
-        {
-          email: "invitee@example.com",
-          id: "inv-1",
-          inviterEmail: "owner@example.com",
-          organizationName: "Support",
-          role: "member",
-          status: "pending",
-        },
-        {
-          email: "invitee@example.com",
-          id: "inv-2",
-          inviterEmail: "owner@example.com",
-          organizationName: "Ignored",
-          role: "member",
-          status: "accepted",
-        },
-      ]),
-      signInSocial: vi.fn(async () => ({
-        headers: new Headers({
-          "set-cookie": "better-auth.state=test-state; Path=/; HttpOnly",
-        }),
-        response: {
-          redirect: true,
-          url: "https://accounts.google.test/oauth",
-        },
-        status: 200,
-      })),
+const buildAuthApi = () => ({
+  acceptInvitation: vi.fn(async () => ({
+    member: {
+      organizationId: "org-2",
     },
-  }) as unknown as AuthInstance;
+  })),
+  createApiKey: vi.fn(async () => ({
+    id: "api-key-123",
+    key: "ext-key-123",
+  })),
+  deleteApiKey: vi.fn(async () => null),
+  getInvitation: vi.fn(async () => ({
+    email: "invitee@example.com",
+    id: "inv-1",
+    inviterEmail: "owner@example.com",
+    organizationName: "Support",
+    role: "member",
+    status: "pending",
+  })),
+  getSession: vi.fn(async () => ({
+    session: {
+      activeOrganizationId: "org-1",
+      id: "session-1",
+    },
+    user: {
+      email: "member@example.com",
+      emailVerified: true,
+      id: "user-1",
+      image: null,
+      name: "Member",
+    },
+  })),
+  listOrganizations: vi.fn(async () => [
+    {
+      id: "org-1",
+      logo: null,
+      name: "QA",
+      slug: "qa",
+    },
+    {
+      id: "org-2",
+      logo: null,
+      name: "Support",
+      slug: "support",
+    },
+  ]),
+  listUserInvitations: vi.fn(async () => [
+    {
+      email: "invitee@example.com",
+      id: "inv-1",
+      inviterEmail: "owner@example.com",
+      organizationName: "Support",
+      role: "member",
+      status: "pending",
+    },
+    {
+      email: "invitee@example.com",
+      id: "inv-2",
+      inviterEmail: "owner@example.com",
+      organizationName: "Ignored",
+      role: "member",
+      status: "accepted",
+    },
+  ]),
+  signInSocial: vi.fn(async () => ({
+    headers: new Headers({
+      "set-cookie": "better-auth.state=test-state; Path=/; HttpOnly",
+    }),
+    response: {
+      redirect: true,
+      url: "https://accounts.google.test/oauth",
+    },
+    status: 200,
+  })),
+});
+
+const buildAuth = () => stubAuth({ api: buildAuthApi() });
 
 describe("extension auth service", () => {
   it("builds bootstrap payloads with pending invitations", async () => {
@@ -164,11 +164,11 @@ describe("extension auth service", () => {
         () =>
           createGoogleExtensionCompleteRedirect({
             auth,
-            env: {
+            env: fromPartial<CloudflareBindings>({
               BETTER_AUTH_BASE_URL: "https://api.spinupmail.com/api/auth",
               EXTENSION_REDIRECT_ORIGINS: allowedRedirectOrigin,
-              SUM_DB: db as unknown as D1Database,
-            } as unknown as CloudflareBindings,
+              SUM_DB: fromPartial<D1Database>(db),
+            }),
             headers: new Headers(),
             redirectUri: allowedRedirectUri,
           })
@@ -182,7 +182,7 @@ describe("extension auth service", () => {
       const exchanged = await exchangeExtensionCode({
         code: code!,
         env: {
-          SUM_DB: db as unknown as D1Database,
+          SUM_DB: fromPartial<D1Database>(db),
         },
       });
 
@@ -196,7 +196,7 @@ describe("extension auth service", () => {
       const exchangedAgain = await exchangeExtensionCode({
         code: code!,
         env: {
-          SUM_DB: db as unknown as D1Database,
+          SUM_DB: fromPartial<D1Database>(db),
         },
       });
 
@@ -205,7 +205,8 @@ describe("extension auth service", () => {
   });
 
   it("deletes the created API key when exchange persistence fails", async () => {
-    const auth = buildAuth();
+    const authApi = buildAuthApi();
+    const auth = stubAuth({ api: authApi });
     const insertError = new Error("D1 write failed");
     const headers = new Headers();
     const db = new FakeD1Database({
@@ -215,20 +216,16 @@ describe("extension auth service", () => {
     await expect(
       createGoogleExtensionCompleteRedirect({
         auth,
-        env: {
+        env: fromPartial<CloudflareBindings>({
           BETTER_AUTH_BASE_URL: "https://api.spinupmail.com/api/auth",
           EXTENSION_REDIRECT_ORIGINS: allowedRedirectOrigin,
-          SUM_DB: db as unknown as D1Database,
-        } as unknown as CloudflareBindings,
+          SUM_DB: fromPartial<D1Database>(db),
+        }),
         headers,
         redirectUri: allowedRedirectUri,
       })
     ).rejects.toThrow("D1 write failed");
 
-    const authApi = auth.api as unknown as {
-      createApiKey: ReturnType<typeof vi.fn>;
-      deleteApiKey: ReturnType<typeof vi.fn>;
-    };
     expect(authApi.createApiKey).toHaveBeenCalledTimes(1);
     expect(authApi.deleteApiKey).toHaveBeenCalledWith({
       headers,

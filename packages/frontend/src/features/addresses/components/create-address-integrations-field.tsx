@@ -87,9 +87,7 @@ export const CreateAddressIntegrationsField = ({
             <FieldLegend variant="label">Providers</FieldLegend>
             <RadioGroup
               value={selectedProvider}
-              onValueChange={value =>
-                onProviderChange(value as IntegrationProvider)
-              }
+              onValueChange={onProviderChange}
               className="w-full gap-2 sm:grid-cols-3"
             >
               {availableIntegrationProviders.map(provider => {

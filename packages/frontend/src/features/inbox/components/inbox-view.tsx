@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useEffect, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowDown01Icon,
@@ -242,13 +242,13 @@ export const InboxView = ({
   previewEmailLoading,
 }: InboxViewProps) => {
   const navigate = useNavigate();
-  const searchIconRef = React.useRef<SearchIconHandle | null>(null);
-  const clearSearchIconRef = React.useRef<XIconHandle | null>(null);
-  const previousPageIconRef = React.useRef<ChevronLeftIconHandle | null>(null);
-  const nextPageIconRef = React.useRef<ChevronRightIconHandle | null>(null);
+  const searchIconRef = useRef<SearchIconHandle | null>(null);
+  const clearSearchIconRef = useRef<XIconHandle | null>(null);
+  const previousPageIconRef = useRef<ChevronLeftIconHandle | null>(null);
+  const nextPageIconRef = useRef<ChevronRightIconHandle | null>(null);
   const { effectiveTimeZone } = useTimezone();
-  const [addressCommandOpen, setAddressCommandOpen] = React.useState(false);
-  const dropdownRef = React.useRef<HTMLDivElement>(null);
+  const [addressCommandOpen, setAddressCommandOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const selectedAddress = addresses.find(a => a.id === selectedAddressId);
   const totalPages = toPositiveInteger(emailTotalPages, 1);
@@ -278,15 +278,15 @@ export const InboxView = ({
   const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endItem = totalItems === 0 ? 0 : startItem + emails.length - 1;
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!addressCommandOpen) {
       return;
     }
 
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (event: MouseEvent) => {
       if (
         dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
+        !event.composedPath().includes(dropdownRef.current)
       ) {
         setAddressCommandOpen(false);
       }
@@ -536,7 +536,7 @@ export const InboxView = ({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => navigate("/addresses")}
+                  onClick={() => void navigate("/addresses")}
                 >
                   Create an address
                 </Button>

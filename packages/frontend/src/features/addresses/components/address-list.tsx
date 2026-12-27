@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowUpDownIcon, Copy01Icon } from "@/lib/hugeicons";
 import { parseAsString, useQueryState } from "nuqs";
@@ -53,6 +53,7 @@ import {
   AllowedSendersBadgeSkeleton,
   UpdatingIndicator,
 } from "@/features/addresses/components/address-list-cells";
+import { toErrorMessage } from "@/lib/errors";
 import { AddressTableRow } from "@/features/addresses/components/address-list-row";
 
 type AddressListProps = {
@@ -70,13 +71,6 @@ const ADDRESS_LIMIT_FALLBACK = 100;
 const LOADING_SKELETON_ROW_COUNT = 3;
 
 const ADDRESS_SEARCH_DEBOUNCE_MS = 250;
-
-const toErrorMessage = (error: unknown, fallback: string) => {
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  return fallback;
-};
 
 const getErrorStatusCode = (error: unknown) => {
   if (typeof error !== "object" || !error) {
@@ -132,7 +126,7 @@ const AddressListContent = ({
       .withDefault("")
       .withOptions({ clearOnDefault: true, history: "replace" })
   );
-  const [searchInputDraft, setSearchInputDraft] = React.useState(() => ({
+  const [searchInputDraft, setSearchInputDraft] = useState(() => ({
     sourceValue: addressSearchValue,
     value: addressSearchValue,
   }));
@@ -140,18 +134,16 @@ const AddressListContent = ({
     searchInputDraft.sourceValue === addressSearchValue
       ? searchInputDraft.value
       : addressSearchValue;
-  const [sortBy, setSortBy] = React.useState<EmailAddressSortBy>("createdAt");
-  const [sortDirection, setSortDirection] = React.useState<"asc" | "desc">(
-    "desc"
-  );
+  const [sortBy, setSortBy] = useState<EmailAddressSortBy>("createdAt");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const deleteMutation = useDeleteAddressMutation();
   const [pendingDeleteAddress, setPendingDeleteAddress] =
-    React.useState<EmailAddress | null>(null);
-  const searchIconRef = React.useRef<SearchIconHandle | null>(null);
-  const clearFilterIconRef = React.useRef<XIconHandle | null>(null);
-  const previousPageIconRef = React.useRef<ChevronLeftIconHandle>(null);
-  const nextPageIconRef = React.useRef<ChevronRightIconHandle>(null);
-  const page = React.useMemo(() => {
+    useState<EmailAddress | null>(null);
+  const searchIconRef = useRef<SearchIconHandle | null>(null);
+  const clearFilterIconRef = useRef<XIconHandle | null>(null);
+  const previousPageIconRef = useRef<ChevronLeftIconHandle>(null);
+  const nextPageIconRef = useRef<ChevronRightIconHandle>(null);
+  const page = useMemo(() => {
     const parsed = Number(pageParam);
     if (!Number.isInteger(parsed) || parsed < 1) {
       return 1;
@@ -159,7 +151,7 @@ const AddressListContent = ({
     return parsed;
   }, [pageParam]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const normalizedDraft = searchInputValue.trim();
     const nextSearchValue = normalizedDraft.length >= 2 ? normalizedDraft : "";
 
@@ -221,7 +213,7 @@ const AddressListContent = ({
   };
 
   const editingAddressId = params.addressId ?? null;
-  const preservedSearch = React.useMemo(() => {
+  const preservedSearch = useMemo(() => {
     const searchParams = new URLSearchParams(location.search);
 
     if (pageParam && pageParam !== "1") {
@@ -240,11 +232,11 @@ const AddressListContent = ({
     return nextSearch ? `?${nextSearch}` : "";
   }, [addressSearchValue, location.search, pageParam]);
 
-  const addresses = React.useMemo(
+  const addresses = useMemo(
     () => addressesQuery.data?.items ?? [],
     [addressesQuery.data?.items]
   );
-  const editingAddressFromPage = React.useMemo(
+  const editingAddressFromPage = useMemo(
     () =>
       editingAddressId
         ? (addresses.find(address => address.id === editingAddressId) ?? null)
@@ -277,7 +269,7 @@ const AddressListContent = ({
     (editingAddress || isEditSheetLoading || editSheetErrorMessage)
   );
 
-  const navigateToAddressList = React.useCallback(() => {
+  const navigateToAddressList = useCallback(() => {
     void navigate(
       {
         pathname: "/addresses",
@@ -313,7 +305,7 @@ const AddressListContent = ({
     }
   };
 
-  const handleEditAddress = React.useCallback(
+  const handleEditAddress = useCallback(
     (address: EmailAddress) => {
       void navigate({
         pathname: `/addresses/edit/${encodeURIComponent(address.id)}`,
@@ -324,7 +316,7 @@ const AddressListContent = ({
     [navigate, preservedSearch]
   );
 
-  const handleEditSheetOpenChange = React.useCallback(
+  const handleEditSheetOpenChange = useCallback(
     (isOpen: boolean) => {
       if (isOpen) {
         return;
@@ -334,7 +326,7 @@ const AddressListContent = ({
     [navigateToAddressList]
   );
 
-  const handleDeleteAddress = React.useCallback((address: EmailAddress) => {
+  const handleDeleteAddress = useCallback((address: EmailAddress) => {
     setPendingDeleteAddress(address);
   }, []);
   const isTableLoading = addressesQuery.isLoading;
@@ -362,7 +354,7 @@ const AddressListContent = ({
     !isPageOutOfRange &&
     totalItems === 0 &&
     !addressSearchValue;
-  const clampedPageSearch = React.useMemo(() => {
+  const clampedPageSearch = useMemo(() => {
     const searchParams = new URLSearchParams(location.search);
 
     if (totalPages > 1) {

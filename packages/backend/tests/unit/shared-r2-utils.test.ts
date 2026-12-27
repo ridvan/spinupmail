@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   chunkArray,
@@ -39,7 +40,7 @@ describe("shared r2 utils", () => {
     };
 
     await deleteR2ObjectsByPrefix({
-      bucket: bucket as never,
+      bucket: fromPartial(bucket),
       prefix: "email-raw/org/address/",
     });
 

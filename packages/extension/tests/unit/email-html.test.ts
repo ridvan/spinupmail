@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import {
   hydrateEmailHtmlAssets,
   prepareEmailHtmlForRender,
@@ -25,10 +26,12 @@ describe("email html handling", () => {
   });
 
   it("hydrates authenticated internal assets into object URLs", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      blob: async () => new Blob(["hello"], { type: "text/plain" }),
-      ok: true,
-    } as Response);
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      fromPartial<Response>({
+        blob: async () => new Blob(["hello"], { type: "text/plain" }),
+        ok: true,
+      })
+    );
     const createObjectUrlSpy = vi.fn(() => "blob:spinupmail-asset");
     const revokeSpy = vi.fn();
     vi.stubGlobal(
@@ -65,10 +68,12 @@ describe("email html handling", () => {
   });
 
   it("hydrates authenticated internal srcset candidates into object URLs", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      blob: async () => new Blob(["hello"], { type: "image/png" }),
-      ok: true,
-    } as Response);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      fromPartial<Response>({
+        blob: async () => new Blob(["hello"], { type: "image/png" }),
+        ok: true,
+      })
+    );
     const createObjectUrlSpy = vi
       .fn()
       .mockReturnValueOnce("blob:spinupmail-asset-1")

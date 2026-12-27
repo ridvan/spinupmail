@@ -1,3 +1,5 @@
+import { mockToastPromise } from "@/test/toast";
+import { fromPartial } from "@total-typescript/shoehorn";
 import type { ComponentProps } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -59,20 +61,17 @@ const renderChangePasswordPanel = (
 describe("ChangePasswordPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockedToastPromise.mockImplementation(
-      (promise: Parameters<typeof toast.promise>[0]) => ({
-        unwrap: async () =>
-          typeof promise === "function" ? promise() : promise,
-      })
-    );
+    mockedToastPromise.mockImplementation(mockToastPromise);
     mockedListAccounts.mockResolvedValue({
       data: [{ providerId: "credential" }],
       error: null,
     });
-    mockedUseSendPasswordSetupEmailMutation.mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue({ status: true }),
-      isPending: false,
-    } as unknown as ReturnType<typeof useSendPasswordSetupEmailMutation>);
+    mockedUseSendPasswordSetupEmailMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useSendPasswordSetupEmailMutation>>({
+        mutateAsync: vi.fn().mockResolvedValue({ status: true }),
+        isPending: false,
+      })
+    );
   });
 
   it("updates password and refreshes session", async () => {
@@ -209,10 +208,10 @@ describe("ChangePasswordPanel", () => {
       target: { value: "different-password-456" },
     });
 
-    const submitButton = screen.getByRole("button", {
+    const submitButton = screen.getByRole<HTMLButtonElement>("button", {
       name: "Update password",
     });
-    expect((submitButton as HTMLButtonElement).disabled).toBe(true);
+    expect(submitButton.disabled).toBe(true);
   });
 
   it("applies wrapperClassName when rendering with the default card wrapper", () => {
@@ -263,10 +262,12 @@ describe("ChangePasswordPanel", () => {
       data: [{ providerId: "google" }],
       error: null,
     });
-    mockedUseSendPasswordSetupEmailMutation.mockReturnValue({
-      mutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useSendPasswordSetupEmailMutation>);
+    mockedUseSendPasswordSetupEmailMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useSendPasswordSetupEmailMutation>>({
+        mutateAsync,
+        isPending: false,
+      })
+    );
 
     renderChangePasswordPanel();
 

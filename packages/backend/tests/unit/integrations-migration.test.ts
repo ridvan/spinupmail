@@ -16,6 +16,9 @@ const applyMigrationFile = (db: DatabaseSync, filename: string) => {
   }
 };
 
+const countRows = (db: DatabaseSync, table: string) =>
+  Number(db.prepare(`SELECT count(*) AS count FROM ${table}`).get()?.count);
+
 const createPre0009Schema = (db: DatabaseSync) => {
   db.exec(`
     CREATE TABLE users (
@@ -312,31 +315,29 @@ describe("integrations migration", () => {
 
     applyMigrationFile(db, "0009_tranquil_roulette.sql");
 
-    const countBeforeDelete = db
-      .prepare("SELECT count(*) AS count FROM integration_delivery_attempts")
-      .get() as { count: number };
-    expect(countBeforeDelete.count).toBe(1);
+    const countBeforeDelete = countRows(db, "integration_delivery_attempts");
+    expect(countBeforeDelete).toBe(1);
 
     db.prepare("DELETE FROM organization_integrations WHERE id = ?").run(
       "integration-1"
     );
 
-    const dispatchCount = db
-      .prepare("SELECT count(*) AS count FROM integration_dispatches")
-      .get() as { count: number };
-    const attemptCountAfterIntegrationDelete = db
-      .prepare("SELECT count(*) AS count FROM integration_delivery_attempts")
-      .get() as { count: number };
+    const dispatchCount = countRows(db, "integration_dispatches");
+    const attemptCountAfterIntegrationDelete = countRows(
+      db,
+      "integration_delivery_attempts"
+    );
 
-    expect(dispatchCount.count).toBe(0);
-    expect(attemptCountAfterIntegrationDelete.count).toBe(1);
+    expect(dispatchCount).toBe(0);
+    expect(attemptCountAfterIntegrationDelete).toBe(1);
 
     db.prepare("DELETE FROM organizations WHERE id = ?").run("org-1");
 
-    const attemptCountAfterOrganizationDelete = db
-      .prepare("SELECT count(*) AS count FROM integration_delivery_attempts")
-      .get() as { count: number };
-    expect(attemptCountAfterOrganizationDelete.count).toBe(0);
+    const attemptCountAfterOrganizationDelete = countRows(
+      db,
+      "integration_delivery_attempts"
+    );
+    expect(attemptCountAfterOrganizationDelete).toBe(0);
 
     db.close();
   });

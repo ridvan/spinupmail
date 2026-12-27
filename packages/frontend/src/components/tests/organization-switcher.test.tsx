@@ -1,3 +1,5 @@
+import { mockToastPromise } from "@/test/toast";
+import { fromPartial } from "@total-typescript/shoehorn";
 import {
   fireEvent,
   render,
@@ -149,63 +151,63 @@ const mockedUseUserInvitationsQuery = vi.mocked(useUserInvitationsQuery);
 const createOrganizationMutateAsync = vi.fn();
 const navigate = vi.fn();
 
-const resolveToastPromise = <T,>(
-  promise: Parameters<typeof toast.promise>[0]
-): Promise<T> => {
-  if (typeof promise === "function") {
-    return promise() as Promise<T>;
-  }
-
-  return promise as Promise<T>;
-};
-
 describe("OrganizationSwitcher", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
     createOrganizationMutateAsync.mockResolvedValue({ id: "org-new" });
     navigate.mockResolvedValue(undefined);
-    mockedToastPromise.mockImplementation(
-      (promise: Parameters<typeof toast.promise>[0]) => ({
-        unwrap: () => resolveToastPromise(promise),
+    mockedToastPromise.mockImplementation(mockToastPromise);
+
+    mockedUseSidebar.mockReturnValue(
+      fromPartial<ReturnType<typeof useSidebar>>({
+        isMobile: false,
+        state: "expanded",
       })
     );
 
-    mockedUseSidebar.mockReturnValue({
-      isMobile: false,
-      state: "expanded",
-    } as unknown as ReturnType<typeof useSidebar>);
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        activeOrganizationId: "org-1",
+        isLoading: false,
+        isSigningOut: false,
+        isAuthenticated: true,
+      })
+    );
 
-    mockedUseAuth.mockReturnValue({
-      activeOrganizationId: "org-1",
-      isLoading: false,
-      isSigningOut: false,
-      isAuthenticated: true,
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseOrganizationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationsQuery>>({
+        data: [{ id: "org-1", name: "Acme", slug: "acme" }],
+        isLoading: false,
+        isFetching: false,
+      })
+    );
 
-    mockedUseOrganizationsQuery.mockReturnValue({
-      data: [{ id: "org-1", name: "Acme", slug: "acme" }],
-      isLoading: false,
-      isFetching: false,
-    } as unknown as ReturnType<typeof useOrganizationsQuery>);
+    mockedUseOrganizationStatsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationStatsQuery>>({
+        data: [],
+      })
+    );
 
-    mockedUseOrganizationStatsQuery.mockReturnValue({
-      data: [],
-    } as unknown as ReturnType<typeof useOrganizationStatsQuery>);
+    mockedUseSetActiveOrganizationMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useSetActiveOrganizationMutation>>({
+        mutateAsync: vi.fn(),
+        isPending: false,
+      })
+    );
 
-    mockedUseSetActiveOrganizationMutation.mockReturnValue({
-      mutateAsync: vi.fn(),
-      isPending: false,
-    } as unknown as ReturnType<typeof useSetActiveOrganizationMutation>);
-
-    mockedUseCreateOrganizationMutation.mockReturnValue({
-      mutateAsync: createOrganizationMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useCreateOrganizationMutation>);
-    mockedUseUserInvitationsQuery.mockReturnValue({
-      data: [],
-      isLoading: false,
-    } as unknown as ReturnType<typeof useUserInvitationsQuery>);
+    mockedUseCreateOrganizationMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useCreateOrganizationMutation>>({
+        mutateAsync: createOrganizationMutateAsync,
+        isPending: false,
+      })
+    );
+    mockedUseUserInvitationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useUserInvitationsQuery>>({
+        data: [],
+        isLoading: false,
+      })
+    );
     mockedUseNavigate.mockReturnValue(navigate);
   });
 
@@ -278,25 +280,27 @@ describe("OrganizationSwitcher", () => {
   });
 
   it("shows pending invitations in a dedicated list", async () => {
-    mockedUseUserInvitationsQuery.mockReturnValue({
-      data: [
-        {
-          id: "inv-1",
-          email: "owner@example.com",
-          role: "member",
-          status: "pending",
-          organizationName: "Orbit Labs",
-        },
-        {
-          id: "inv-2",
-          email: "owner@example.com",
-          role: "member",
-          status: "accepted",
-          organizationName: "Past Invite",
-        },
-      ],
-      isLoading: false,
-    } as unknown as ReturnType<typeof useUserInvitationsQuery>);
+    mockedUseUserInvitationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useUserInvitationsQuery>>({
+        data: [
+          {
+            id: "inv-1",
+            email: "owner@example.com",
+            role: "member",
+            status: "pending",
+            organizationName: "Orbit Labs",
+          },
+          {
+            id: "inv-2",
+            email: "owner@example.com",
+            role: "member",
+            status: "accepted",
+            organizationName: "Past Invite",
+          },
+        ],
+        isLoading: false,
+      })
+    );
 
     render(<OrganizationSwitcher />);
 

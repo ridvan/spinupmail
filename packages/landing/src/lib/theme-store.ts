@@ -7,7 +7,7 @@ const THEME_CHANGE_EVENT = "spinupmail-theme-change";
 const DEFAULT_THEME: LandingTheme = "system";
 const THEME_MEDIA_QUERY = "(prefers-color-scheme: dark)";
 
-const isTheme = (value: string | null): value is LandingTheme =>
+export const isLandingTheme = (value: unknown): value is LandingTheme =>
   value === "dark" || value === "light" || value === "system";
 
 const readTheme = (): LandingTheme => {
@@ -16,7 +16,7 @@ const readTheme = (): LandingTheme => {
   }
 
   const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-  return isTheme(storedTheme) ? storedTheme : DEFAULT_THEME;
+  return isLandingTheme(storedTheme) ? storedTheme : DEFAULT_THEME;
 };
 
 const resolveTheme = (theme: LandingTheme) => {

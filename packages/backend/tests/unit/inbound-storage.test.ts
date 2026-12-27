@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { persistAttachments } from "@/modules/inbound-email/storage";
 import { FakeR2Bucket } from "../fixtures/fake-r2";
 
@@ -54,11 +55,11 @@ describe("inbound attachment storage", () => {
 
     await persistAttachments({
       attachments: [buildAttachment({ size: 10 })],
-      env: {
-        R2_BUCKET: bucket as unknown as R2Bucket,
+      env: fromPartial<CloudflareBindings>({
+        R2_BUCKET: fromPartial<R2Bucket>(bucket),
         EMAIL_ATTACHMENT_MAX_TOTAL_BYTES_PER_ORGANIZATION: "100",
-      } as CloudflareBindings,
-      db: {} as never,
+      }),
+      db: fromPartial({}),
       emailId: "email-1",
       organizationId: "org-1",
       addressId: "address-1",
@@ -84,11 +85,11 @@ describe("inbound attachment storage", () => {
         buildAttachment({ filename: "first.txt", size: 20 }),
         buildAttachment({ filename: "second.txt", size: 15 }),
       ],
-      env: {
-        R2_BUCKET: bucket as unknown as R2Bucket,
+      env: fromPartial<CloudflareBindings>({
+        R2_BUCKET: fromPartial<R2Bucket>(bucket),
         EMAIL_ATTACHMENT_MAX_TOTAL_BYTES_PER_ORGANIZATION: "100",
-      } as CloudflareBindings,
-      db: {} as never,
+      }),
+      db: fromPartial({}),
       emailId: "email-1",
       organizationId: "org-1",
       addressId: "address-1",
@@ -113,11 +114,11 @@ describe("inbound attachment storage", () => {
 
     await persistAttachments({
       attachments: [buildAttachment({ size: 20 })],
-      env: {
-        R2_BUCKET: bucket as unknown as R2Bucket,
+      env: fromPartial<CloudflareBindings>({
+        R2_BUCKET: fromPartial<R2Bucket>(bucket),
         EMAIL_ATTACHMENT_MAX_TOTAL_BYTES_PER_ORGANIZATION: "100",
-      } as CloudflareBindings,
-      db: {} as never,
+      }),
+      db: fromPartial({}),
       emailId: "email-1",
       organizationId: "org-1",
       addressId: "address-1",
@@ -140,11 +141,11 @@ describe("inbound attachment storage", () => {
     await expect(
       persistAttachments({
         attachments: [buildAttachment({ size: 20 })],
-        env: {
-          R2_BUCKET: bucket as unknown as R2Bucket,
+        env: fromPartial<CloudflareBindings>({
+          R2_BUCKET: fromPartial<R2Bucket>(bucket),
           EMAIL_ATTACHMENT_MAX_TOTAL_BYTES_PER_ORGANIZATION: "100",
-        } as CloudflareBindings,
-        db: {} as never,
+        }),
+        db: fromPartial({}),
         emailId: "email-1",
         organizationId: "org-1",
         addressId: "address-1",

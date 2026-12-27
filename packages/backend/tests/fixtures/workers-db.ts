@@ -1,12 +1,14 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import {
   createExecutionContext,
   env,
   waitOnExecutionContext,
 } from "cloudflare:test";
+import type { JsonObject } from "@spinupmail/contracts";
 import { handleIncomingEmail } from "@/modules/inbound-email/handler";
 
 /** Bindings backed by the Workers runtime: real D1, R2 and Durable Objects. */
-export const testEnv = env as unknown as CloudflareBindings;
+export const testEnv = env;
 
 export const ORGANIZATION_ID = "org-1";
 export const USER_ID = "user-1";
@@ -14,7 +16,7 @@ export const USER_ID = "user-1";
 export const query = (sql: string, ...values: Array<unknown>) =>
   testEnv.SUM_DB.prepare(sql).bind(...values);
 
-export const queryAll = async <TRow = Record<string, unknown>>(
+export const queryAll = async <TRow = JsonObject>(
   sql: string,
   ...values: Array<unknown>
 ) => (await query(sql, ...values).all<TRow>()).results;
@@ -25,6 +27,18 @@ export const queryCount = async (sql: string, ...values: Array<unknown>) =>
       "count"
     )
   );
+
+/** The real database with some methods replaced, to simulate outages. */
+export const overrideDatabase = (
+  overrides: Partial<D1Database>
+): D1Database => ({
+  prepare: sql => testEnv.SUM_DB.prepare(sql),
+  batch: statements => testEnv.SUM_DB.batch(statements),
+  exec: sql => testEnv.SUM_DB.exec(sql),
+  dump: () => testEnv.SUM_DB.dump(),
+  withSession: constraint => testEnv.SUM_DB.withSession(constraint),
+  ...overrides,
+});
 
 /** Empties the tables tests write to, then adds one user who owns one organization. */
 export const resetDatabase = async () => {
@@ -68,7 +82,7 @@ export const insertAddress = async ({
   expiresAt = null,
 }: {
   id: string;
-  meta?: Record<string, unknown> | null;
+  meta?: JsonObject | null;
   expiresAt?: number | null;
 }) => {
   await query(
@@ -108,7 +122,7 @@ export const buildMessage = ({
     from,
     to,
     headers,
-    raw: new Response(bytes).body,
+    raw: new Blob([bytes]).stream(),
     rawSize: bytes.byteLength,
     setReject: vi.fn(),
     forward: vi.fn().mockResolvedValue(undefined),
@@ -147,12 +161,12 @@ export const buildRawWithAttachments = (sizes: Array<number>) => {
 /** Delivers a message and waits for its background work, as the platform does. */
 export const deliver = async (
   message: ReturnType<typeof buildMessage>,
-  overrides: Record<string, unknown> = {}
+  overrides: Partial<CloudflareBindings> = {}
 ) => {
   const ctx = createExecutionContext();
   try {
     await handleIncomingEmail(
-      message as never,
+      fromPartial(message),
       { ...testEnv, ...overrides },
       ctx
     );

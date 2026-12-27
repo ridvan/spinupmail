@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   getEmailDomain,
   isDomainLike,
@@ -5,6 +6,7 @@ import {
   normalizeEmailAddress,
 } from "./email-address";
 import { getAllowedDomains } from "@/shared/env";
+import { parseJsonAs } from "@/shared/json";
 
 const SOURCE_URLS = [
   "https://disposable.github.io/disposable-email-domains/domains.txt",
@@ -23,18 +25,20 @@ const REFRESH_LOCK_TTL_SECONDS = 5 * 60;
 const SHARD_PREFIX_LENGTH = 1;
 const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
 
-type DisposableDomainsManifest = {
-  activeSlot: "a" | "b";
-  fetchedAt: string;
-  refreshAfter: string;
-  hardExpireAt: string;
-  sourceUrl: string;
-  sourceEtag: string | null;
-  sourceSha256: string;
-  shardPrefixes: Array<string>;
-  shardPrefixLength: number;
-  domainCount: number;
-};
+const manifestSchema = z.object({
+  activeSlot: z.enum(["a", "b"]),
+  fetchedAt: z.string(),
+  refreshAfter: z.string(),
+  hardExpireAt: z.string(),
+  sourceUrl: z.string(),
+  sourceEtag: z.string().nullable(),
+  sourceSha256: z.string(),
+  shardPrefixes: z.array(z.string()),
+  shardPrefixLength: z.number(),
+  domainCount: z.number(),
+});
+
+type DisposableDomainsManifest = z.infer<typeof manifestSchema>;
 
 type RefreshOptions = {
   force?: boolean;
@@ -56,27 +60,6 @@ export const resetDisposableEmailDomainCachesForTests = () => {
   manifestCache = null;
   shardCache.clear();
   refreshInFlight = null;
-};
-
-const parseManifest = (value: string | null) => {
-  if (!value) {
-    return null;
-  }
-
-  try {
-    const parsed = JSON.parse(value) as DisposableDomainsManifest;
-    if (
-      !parsed ||
-      (parsed.activeSlot !== "a" && parsed.activeSlot !== "b") ||
-      !Array.isArray(parsed.shardPrefixes)
-    ) {
-      return null;
-    }
-
-    return parsed;
-  } catch {
-    return null;
-  }
 };
 
 const hashText = async (value: string) => {
@@ -163,7 +146,10 @@ const readManifest = async (
     return manifestCache.value;
   }
 
-  const manifest = parseManifest(await env.SUM_KV.get(MANIFEST_KEY));
+  const manifest = parseJsonAs(
+    await env.SUM_KV.get(MANIFEST_KEY),
+    manifestSchema
+  );
   manifestCache = {
     value: manifest,
     loadedAtMs: now,

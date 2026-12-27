@@ -246,7 +246,6 @@ export const createE2EAuthTestRouter = () => {
         session: {
           session: {
             id: crypto.randomUUID(),
-            userId: payload.userId,
             activeOrganizationId: payload.organizationId,
           },
           user: {

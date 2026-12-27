@@ -4,7 +4,7 @@ export const formatDate = (value: string | Date | null | undefined) => {
   if (!value) {
     return "Never";
   }
-  const date = value instanceof Date ? value : new Date(value);
+  const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return "Unknown";
   }

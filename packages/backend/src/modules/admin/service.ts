@@ -13,6 +13,7 @@ import type {
   AdminUserDetailResponse,
   PlatformRole,
 } from "@spinupmail/contracts";
+import { jsonObjectSchema } from "@spinupmail/contracts";
 import { eq } from "drizzle-orm";
 import { sessions, users } from "@/db";
 import { getDb } from "@/platform/db/client";
@@ -31,6 +32,7 @@ import {
   findAdminOverviewStats,
   findAdminUserDetail,
 } from "./repo";
+import { parseJsonAs } from "@/shared/json";
 import { recordOperationalEvent } from "./operational-events";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -55,19 +57,12 @@ const clampPagination = ({
       : 20,
 });
 
-const toIsoString = (value: unknown): string | null => {
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value.toISOString();
+const toIsoString = (value: Date | number | string | null | undefined) => {
+  if (value === null || value === undefined) {
+    return null;
   }
-  if (typeof value === "number" && Number.isFinite(value)) {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
-  }
-  if (typeof value === "string" && value.trim()) {
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
-  }
-  return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 };
 
 const getTotalPages = (totalItems: number, pageSize: number) =>
@@ -93,48 +88,10 @@ const getSystemStatus = ({
   return "healthy";
 };
 
-const parseMetadata = (
-  value: string | null
-): Record<string, unknown> | null => {
-  if (!value) {
-    return null;
-  }
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return null;
-    }
-    return parsed as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-};
-
-const parseRecord = (value: unknown): Record<string, unknown> | null => {
-  if (!value) {
-    return null;
-  }
-  if (typeof value === "object" && !Array.isArray(value)) {
-    return value as Record<string, unknown>;
-  }
-  if (typeof value !== "string") {
-    return null;
-  }
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return null;
-    }
-    return parsed as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-};
-
 const mapOperationalEvent = (item: {
   id: string;
-  severity: string;
-  type: string;
+  severity: AdminOperationalEventSeverity;
+  type: AdminOperationalEventType;
   organizationId: string | null;
   addressId: string | null;
   emailId: string | null;
@@ -143,11 +100,11 @@ const mapOperationalEvent = (item: {
   organizationName: string | null;
   message: string;
   metadataJson: string | null;
-  createdAt: unknown;
+  createdAt: Date;
 }): AdminOperationalEvent => ({
   id: item.id,
-  severity: item.severity as AdminOperationalEventSeverity,
-  type: item.type as AdminOperationalEventType,
+  severity: item.severity,
+  type: item.type,
   organizationId: item.organizationId ?? null,
   addressId: item.addressId ?? null,
   emailId: item.emailId ?? null,
@@ -155,7 +112,7 @@ const mapOperationalEvent = (item: {
   dispatchId: item.dispatchId ?? null,
   organizationName: item.organizationName ?? null,
   message: item.message,
-  metadata: parseMetadata(item.metadataJson),
+  metadata: parseJsonAs(item.metadataJson, jsonObjectSchema),
   createdAt: toIsoString(item.createdAt),
 });
 
@@ -433,7 +390,7 @@ export const getAdminUserDetail = async ({
         lastRequest: toIsoString(key.lastRequest),
         expiresAt: toIsoString(key.expiresAt),
         createdAt: toIsoString(key.createdAt),
-        metadata: parseRecord(key.metadata),
+        metadata: parseJsonAs(key.metadata, jsonObjectSchema),
       })),
       recentEvents: detail.recentEvents.map(mapOperationalEvent),
     },
@@ -471,7 +428,7 @@ export const getAdminOrganizationDetail = async ({
         name: detail.organization.name,
         slug: detail.organization.slug,
         createdAt: toIsoString(detail.organization.createdAt),
-        metadata: parseRecord(detail.organization.metadata),
+        metadata: parseJsonAs(detail.organization.metadata, jsonObjectSchema),
         memberCount: Number(memberRollup?.count ?? 0) || 0,
         addressCount: Number(addressRollup?.count ?? 0) || 0,
         receivedEmailCount: Number(emailRollup?.receivedCount ?? 0) || 0,
@@ -517,7 +474,7 @@ export const getAdminOrganizationDetail = async ({
         lastRequest: toIsoString(key.lastRequest),
         expiresAt: toIsoString(key.expiresAt),
         createdAt: toIsoString(key.createdAt),
-        metadata: parseRecord(key.metadata),
+        metadata: parseJsonAs(key.metadata, jsonObjectSchema),
       })),
       recentEvents: detail.recentEvents.map(mapOperationalEvent),
     },
@@ -566,7 +523,7 @@ export const getAdminApiKeys = async ({
         lastRequest: toIsoString(item.lastRequest),
         expiresAt: toIsoString(item.expiresAt),
         createdAt: toIsoString(item.createdAt),
-        metadata: parseRecord(item.metadata),
+        metadata: parseJsonAs(item.metadata, jsonObjectSchema),
       };
     }),
     page: pagination.page,
@@ -643,7 +600,7 @@ class AdminActionError extends Error {
   }
 }
 
-class AdminActionResponse extends Error {
+class AdminActionResponseError extends Error {
   constructor(readonly response: Response) {
     super("admin action response");
   }
@@ -764,7 +721,7 @@ export const performAdminUserAction = async ({
       throw new AdminActionError(500, "unable to impersonate user");
     }
     if (!impersonationResponse.ok) {
-      throw new AdminActionResponse(impersonationResponse);
+      throw new AdminActionResponseError(impersonationResponse);
     }
     actionResponse = impersonationResponse;
   }
@@ -785,11 +742,11 @@ export const performAdminUserAction = async ({
     },
   });
 
-  return actionResponse ?? { ok: true };
+  return actionResponse;
 };
 
 export const getAdminActionErrorResponse = (error: unknown) => {
-  if (error instanceof AdminActionResponse) {
+  if (error instanceof AdminActionResponseError) {
     return { response: error.response };
   }
   if (error instanceof AdminActionError) {

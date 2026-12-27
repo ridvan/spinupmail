@@ -266,50 +266,44 @@ const redactEmailAddress = (value: string | null | undefined) => {
   return `${redactToken(local) ?? "***"}@${redactDomain(domain) ?? "***"}`;
 };
 
-const sanitizeLogExtra = (extra?: Record<string, unknown>) => {
-  if (!extra) {
-    return undefined;
-  }
-
-  const sanitized: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(extra)) {
-    if (key === "messageId" && typeof value === "string") {
-      sanitized[key] = redactToken(value);
-      continue;
-    }
-
-    if (key === "blockedSenderDomains" && Array.isArray(value)) {
-      sanitized[key] = value.map((item: unknown) =>
-        typeof item === "string" ? redactDomain(item) : item
-      );
-      continue;
-    }
-
-    sanitized[key] = value;
-  }
-
-  return sanitized;
+type AbuseLogExtra = {
+  blockedSenderDomains?: Array<string>;
+  expiresAt?: string;
+  messageId?: string;
+  threshold?: string;
 };
+
+const redactLogExtra = ({
+  blockedSenderDomains,
+  messageId,
+  ...extra
+}: AbuseLogExtra) => ({
+  ...extra,
+  ...(messageId === undefined ? null : { messageId: redactToken(messageId) }),
+  ...(blockedSenderDomains
+    ? { blockedSenderDomains: blockedSenderDomains.map(redactDomain) }
+    : null),
+});
 
 const logDrop = ({
   addressId,
   reason,
   senderAddress,
   senderDomain,
-  extra,
+  extra = {},
 }: {
   addressId: string;
   reason: string;
   senderAddress: string | null;
   senderDomain: string | null;
-  extra?: Record<string, unknown>;
+  extra?: AbuseLogExtra;
 }) => {
   console.info("[email] Dropped inbound email due to abuse policy", {
     addressId,
     reason,
     senderAddress: redactEmailAddress(senderAddress) ?? "unknown",
     senderDomain: redactDomain(senderDomain) ?? "unknown",
-    ...(sanitizeLogExtra(extra) ?? {}),
+    ...redactLogExtra(extra),
   });
 };
 
@@ -318,20 +312,20 @@ const logAcceptedBlockActivation = ({
   reason,
   senderAddress,
   senderDomain,
-  extra,
+  extra = {},
 }: {
   addressId: string;
   reason: string;
   senderAddress: string | null;
   senderDomain: string | null;
-  extra?: Record<string, unknown>;
+  extra?: AbuseLogExtra;
 }) => {
   console.warn("[email] Accepted inbound email triggered abuse block", {
     addressId,
     reason,
     senderAddress: redactEmailAddress(senderAddress) ?? "unknown",
     senderDomain: redactDomain(senderDomain) ?? "unknown",
-    ...(sanitizeLogExtra(extra) ?? {}),
+    ...redactLogExtra(extra),
   });
 };
 

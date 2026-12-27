@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ProtectedLayoutPage } from "@/pages/protected-layout-page";
@@ -76,7 +77,7 @@ const buildAuthState = ({
   isLoading: boolean;
   signOut?: ReturnType<typeof vi.fn>;
 }) =>
-  ({
+  fromPartial<ReturnType<typeof useAuth>>({
     session: null,
     user,
     activeOrganizationId: "org-1",
@@ -91,7 +92,7 @@ const buildAuthState = ({
     completeOrganizationSwitch: vi.fn(),
     cancelOrganizationSwitch: vi.fn(),
     signOut,
-  }) as unknown as ReturnType<typeof useAuth>;
+  });
 
 describe("ProtectedLayoutPage", () => {
   beforeEach(() => {

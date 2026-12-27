@@ -1,13 +1,32 @@
 import type {
   AdminOperationalEventSeverity,
   AdminOperationalEventType,
+  JsonObject,
+  JsonValue,
 } from "@spinupmail/contracts";
+import { isDate } from "node:util/types";
 import { sql } from "drizzle-orm";
 import { operationalEvents } from "@/db";
 import { getDb } from "@/platform/db/client";
 import { consumeFixedWindowRateLimit } from "@/shared/rate-limiter";
 import { parsePositiveInteger } from "@/shared/env";
 import { hashForRateLimitKey } from "@/shared/utils/crypto";
+
+/** Values callers may log; sanitizing turns them into plain JSON. */
+type MetadataValue =
+  | string
+  | number
+  | bigint
+  | boolean
+  | Date
+  | null
+  | undefined
+  | ReadonlyArray<MetadataValue>
+  | { readonly [key: string]: MetadataValue };
+
+export type OperationalEventMetadata = {
+  readonly [key: string]: MetadataValue;
+};
 
 type OperationalEventInput = {
   env: CloudflareBindings;
@@ -19,7 +38,7 @@ type OperationalEventInput = {
   integrationId?: string | null;
   dispatchId?: string | null;
   message: string;
-  metadata?: Record<string, unknown> | null;
+  metadata?: OperationalEventMetadata | null;
 };
 
 const SENSITIVE_KEY_PATTERN =
@@ -113,7 +132,24 @@ const truncateString = (value: string, maxLength: number) => {
   return `${value.slice(0, Math.max(0, maxLength - suffix.length))}${suffix}`;
 };
 
-const sanitizeMetadataValue = (value: unknown, depth = 0): unknown => {
+const sanitizeMetadataObject = (value: object, depth: number): JsonObject => {
+  const output: JsonObject = {};
+  const entries = Object.entries(value);
+  for (const [key, entry] of entries.slice(
+    0,
+    MAX_OPERATIONAL_EVENT_OBJECT_KEYS
+  )) {
+    output[key] = SENSITIVE_KEY_PATTERN.test(normalizeMetadataKey(key))
+      ? "[redacted]"
+      : sanitizeMetadataValue(entry, depth + 1);
+  }
+  if (entries.length > MAX_OPERATIONAL_EVENT_OBJECT_KEYS) {
+    output._truncated = `${entries.length - MAX_OPERATIONAL_EVENT_OBJECT_KEYS} keys truncated`;
+  }
+  return output;
+};
+
+const sanitizeMetadataValue = (value: unknown, depth: number): JsonValue => {
   if (depth > 4) {
     return "[truncated]";
   }
@@ -126,16 +162,13 @@ const sanitizeMetadataValue = (value: unknown, depth = 0): unknown => {
   if (typeof value === "string") {
     return truncateString(value, MAX_OPERATIONAL_EVENT_STRING_LENGTH);
   }
-  if (value instanceof Date) {
+  if (isDate(value)) {
     return value.toISOString();
-  }
-  if (typeof value === "bigint") {
-    return value.toString();
   }
   if (Array.isArray(value)) {
     const sanitized = value
       .slice(0, MAX_OPERATIONAL_EVENT_ARRAY_ITEMS)
-      .map(item => sanitizeMetadataValue(item, depth + 1));
+      .map((item: unknown) => sanitizeMetadataValue(item, depth + 1));
     if (value.length > MAX_OPERATIONAL_EVENT_ARRAY_ITEMS) {
       sanitized.push(
         `[${value.length - MAX_OPERATIONAL_EVENT_ARRAY_ITEMS} items truncated]`
@@ -143,39 +176,12 @@ const sanitizeMetadataValue = (value: unknown, depth = 0): unknown => {
     }
     return sanitized;
   }
-  if (typeof value !== "object") {
-    return String(value);
-  }
-
-  const output: Record<string, unknown> = {};
-  const entries = Object.entries(value);
-  for (const [key, entry] of entries.slice(
-    0,
-    MAX_OPERATIONAL_EVENT_OBJECT_KEYS
-  )) {
-    if (SENSITIVE_KEY_PATTERN.test(normalizeMetadataKey(key))) {
-      output[key] = "[redacted]";
-      continue;
-    }
-    output[key] = sanitizeMetadataValue(entry, depth + 1);
-  }
-  if (entries.length > MAX_OPERATIONAL_EVENT_OBJECT_KEYS) {
-    output._truncated = `${entries.length - MAX_OPERATIONAL_EVENT_OBJECT_KEYS} keys truncated`;
-  }
-  return output;
+  return typeof value === "object"
+    ? sanitizeMetadataObject(value, depth)
+    : String(value);
 };
 
-const sanitizeMetadata = (metadata?: Record<string, unknown> | null) => {
-  if (!metadata) {
-    return null;
-  }
-  return sanitizeMetadataValue(metadata) as Record<string, unknown>;
-};
-
-const serializeMetadata = (
-  metadata: Record<string, unknown> | null,
-  maxBytes: number
-) => {
+const serializeMetadata = (metadata: JsonObject | null, maxBytes: number) => {
   if (!metadata) {
     return null;
   }
@@ -199,7 +205,7 @@ const serializeMetadata = (
     : JSON.stringify({ truncated: true });
 };
 
-const getMetadataReason = (metadata: Record<string, unknown> | null) =>
+const getMetadataReason = (metadata: JsonObject | null) =>
   typeof metadata?.reason === "string" ? metadata.reason : null;
 
 const buildNoisyEventRateLimitKey = ({
@@ -212,7 +218,7 @@ const buildNoisyEventRateLimitKey = ({
   message,
   metadata,
 }: Omit<OperationalEventInput, "env"> & {
-  metadata: Record<string, unknown> | null;
+  metadata: JsonObject | null;
 }) =>
   [
     "operational-event",
@@ -228,7 +234,7 @@ const buildNoisyEventRateLimitKey = ({
 
 const shouldRecordOperationalEvent = async (
   input: Omit<OperationalEventInput, "metadata"> & {
-    metadata: Record<string, unknown> | null;
+    metadata: JsonObject | null;
   }
 ) => {
   if (!NOISY_EVENT_TYPES.has(input.type)) {
@@ -263,7 +269,9 @@ export const recordOperationalEvent = async ({
   message,
   metadata,
 }: OperationalEventInput) => {
-  const sanitizedMetadata = sanitizeMetadata(metadata);
+  const sanitizedMetadata = metadata
+    ? sanitizeMetadataObject(metadata, 0)
+    : null;
   const messageForStorage = truncateString(
     message,
     MAX_OPERATIONAL_EVENT_MESSAGE_LENGTH

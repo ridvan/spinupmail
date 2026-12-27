@@ -1,4 +1,5 @@
 import {
+  apiErrorSchema,
   createEmailAddressResponseSchema,
   createOrganizationResponseSchema,
   domainConfigSchema,
@@ -16,10 +17,9 @@ import type { ExtensionConnection } from "@/lib/types";
 
 const parseApiError = async (response: Response) => {
   try {
-    const payload = (await response.clone().json()) as {
-      details?: string;
-      error?: string;
-    };
+    const payload = apiErrorSchema
+      .partial()
+      .parse(await response.clone().json());
     return payload.error ?? payload.details ?? response.statusText;
   } catch {
     const text = await response.text();

@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -87,20 +87,18 @@ export const EmailPreview = ({
   const { effectiveTimeZone } = useTimezone();
   const { activeOrganizationId } = useAuth();
   const deleteMutation = useDeleteEmailMutation(email?.addressId ?? null);
-  const deleteIconRef = React.useRef<DeleteIconHandle>(null);
-  const confirmDeleteIconRef = React.useRef<DeleteIconHandle>(null);
-  const cancelDeleteIconRef = React.useRef<XIconHandle>(null);
-  const [pendingDeleteEmailId, setPendingDeleteEmailId] = React.useState<
+  const deleteIconRef = useRef<DeleteIconHandle>(null);
+  const confirmDeleteIconRef = useRef<DeleteIconHandle>(null);
+  const cancelDeleteIconRef = useRef<XIconHandle>(null);
+  const [pendingDeleteEmailId, setPendingDeleteEmailId] = useState<
     string | null
   >(null);
-  const [downloadingAttachmentId, setDownloadingAttachmentId] = React.useState<
+  const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<
     string | null
   >(null);
-  const [attachmentError, setAttachmentError] = React.useState<string | null>(
-    null
-  );
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [remoteContentState, setRemoteContentState] =
-    React.useState<RemoteContentState>({
+    useState<RemoteContentState>({
       allowRemoteContent: false,
       emailId: email?.id ?? null,
       remoteContentBlocked: false,
@@ -116,7 +114,7 @@ export const EmailPreview = ({
         };
   const currentEmailId = email?.id ?? null;
 
-  const handleAllowRemoteContent = React.useCallback(() => {
+  const handleAllowRemoteContent = useCallback(() => {
     if (!currentEmailId) {
       return;
     }
@@ -128,7 +126,7 @@ export const EmailPreview = ({
     });
   }, [activeRemoteContentState.remoteContentBlocked, currentEmailId]);
 
-  const handleRemoteContentBlockedChange = React.useCallback(
+  const handleRemoteContentBlockedChange = useCallback(
     (blocked: boolean) => {
       if (!currentEmailId) {
         return;

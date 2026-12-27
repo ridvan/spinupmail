@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
@@ -46,7 +47,7 @@ describe("starter inbox provisioning", () => {
       .mockReturnValueOnce("sample-3");
 
     const result = await seedStarterInbox({
-      env: { EMAIL_DOMAINS: "spinupmail.com" } as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({ EMAIL_DOMAINS: "spinupmail.com" }),
       organizationId: "org-1",
       userId: "user-1",
       organizationName: "Acme Org",
@@ -100,7 +101,7 @@ describe("starter inbox provisioning", () => {
       .mockReturnValueOnce("sample-3");
 
     await seedStarterInbox({
-      env: { EMAIL_DOMAINS: "spinupmail.com" } as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({ EMAIL_DOMAINS: "spinupmail.com" }),
       organizationId: "org-1",
       userId: "user-1",
       organizationName: 'Acme Örg <Launch> & "Ship"',
@@ -141,7 +142,7 @@ describe("starter inbox provisioning", () => {
       .mockResolvedValueOnce(true);
 
     await seedStarterInbox({
-      env: { EMAIL_DOMAINS: "spinupmail.com" } as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({ EMAIL_DOMAINS: "spinupmail.com" }),
       organizationId: "org-1",
       userId: "user-1",
       organizationName: "Acme Org",
@@ -159,7 +160,7 @@ describe("starter inbox provisioning", () => {
     });
 
     const result = await seedStarterInbox({
-      env: { EMAIL_DOMAINS: "spinupmail.com" } as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({ EMAIL_DOMAINS: "spinupmail.com" }),
       organizationId: "org-1",
       userId: "user-1",
       organizationName: "Acme Org",
@@ -179,7 +180,7 @@ describe("starter inbox provisioning", () => {
   it("fails cleanly when EMAIL_DOMAINS is missing", async () => {
     await expect(
       seedStarterInbox({
-        env: {} as CloudflareBindings,
+        env: fromPartial<CloudflareBindings>({}),
         organizationId: "org-1",
         userId: "user-1",
         organizationName: "Acme Org",

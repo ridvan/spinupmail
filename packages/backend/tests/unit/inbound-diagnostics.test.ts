@@ -47,7 +47,7 @@ describe("inbound email diagnostics", () => {
 
   it("serializes bigint, errors, and circular references without throwing", () => {
     const error = new Error("boom");
-    const payload: Record<string, unknown> = {
+    const payload: { rawSize: bigint; error: Error; self?: object } = {
       rawSize: 42n,
       error,
     };
@@ -55,19 +55,11 @@ describe("inbound email diagnostics", () => {
 
     expect(() => safeJsonStringify(payload)).not.toThrow();
 
-    const parsed = JSON.parse(safeJsonStringify(payload)) as {
-      rawSize: string;
-      error: {
-        name: string;
-        message: string;
-      };
-      self: string;
-    };
-
-    expect(parsed.rawSize).toBe("42");
-    expect(parsed.error.name).toBe("Error");
-    expect(parsed.error.message).toBe("boom");
-    expect(parsed.self).toBe("[Circular]");
+    expect(JSON.parse(safeJsonStringify(payload))).toMatchObject({
+      rawSize: "42",
+      error: { name: "Error", message: "boom" },
+      self: "[Circular]",
+    });
   });
 
   it("swallows console logging failures", () => {

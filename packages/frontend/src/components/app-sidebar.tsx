@@ -1,4 +1,5 @@
-import * as React from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentProps } from "react";
 import { useLocation, useNavigate } from "react-router";
 import {
   Mailbox01Icon,
@@ -40,7 +41,7 @@ import { MemberAvatar } from "@/features/organization/components/members/member-
 import type { AuthUser } from "@/lib/auth";
 import { isPlatformAdminRole } from "@spinupmail/contracts";
 
-type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
+type AppSidebarProps = ComponentProps<typeof Sidebar> & {
   user: AuthUser | null;
   onSignOut: () => Promise<void> | void;
   onRefreshSession?: () => Promise<void>;
@@ -92,8 +93,8 @@ export const AppSidebar = ({
   const location = useLocation();
   const navigate = useNavigate();
   const [hasRefreshedSession, setHasRefreshedSession] =
-    React.useState(!onRefreshSession);
-  const navigateIfNeeded = React.useCallback(
+    useState(!onRefreshSession);
+  const navigateIfNeeded = useCallback(
     (to: string) => {
       if (location.pathname === to) {
         return;
@@ -104,7 +105,7 @@ export const AppSidebar = ({
   );
   const userAvatarSeed = user?.id ?? user?.email ?? user?.name ?? "guest";
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!onRefreshSession) {
       return;
     }
@@ -121,7 +122,7 @@ export const AppSidebar = ({
     };
   }, [onRefreshSession]);
 
-  const visibleNavItems = React.useMemo(
+  const visibleNavItems = useMemo(
     () =>
       hasRefreshedSession &&
       isPlatformAdminRole((user as { role?: unknown } | null)?.role)
@@ -136,8 +137,8 @@ export const AppSidebar = ({
         : navItems,
     [hasRefreshedSession, user]
   );
-  const [isUserDropdownOpen, setIsUserDropdownOpen] = React.useState(false);
-  const userChevronsRef = React.useRef<ChevronsUpDownIconHandle | null>(null);
+  const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
+  const userChevronsRef = useRef<ChevronsUpDownIconHandle | null>(null);
 
   const handleUserTriggerMouseEnter = () => {
     if (isUserDropdownOpen) {

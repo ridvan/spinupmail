@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import {
   createExecutionContext,
   waitOnExecutionContext,
@@ -100,11 +101,11 @@ describe("data cleanup (D1 and R2)", () => {
       await runScheduledMaintenance({
         ...testEnv,
         EXPIRED_ADDRESS_RETENTION_DAYS: "7",
-        R2_BUCKET: {
+        R2_BUCKET: fromPartial<R2Bucket>({
           list: async () => {
             throw new Error("R2 is down");
           },
-        } as unknown as R2Bucket,
+        }),
       });
 
       expect(await addressIds()).toContain("old");
@@ -222,11 +223,11 @@ describe("data cleanup (D1 and R2)", () => {
         "/auth/organization/delete",
         { organizationId: owner.organizationId },
         { cookie: owner.cookie },
-        {
+        fromPartial<R2Bucket>({
           list: async () => {
             throw new Error("R2 is down");
           },
-        } as unknown as R2Bucket
+        })
       );
 
       expect(response.status).toBe(200);

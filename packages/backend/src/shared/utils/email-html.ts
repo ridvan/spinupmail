@@ -8,7 +8,10 @@ import {
 } from "@spinupmail/email-html";
 import type { UrlPolicy } from "@spinupmail/email-html";
 import render from "dom-serializer";
+import { isTag, isText } from "domhandler";
+import type { ChildNode, Document, Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
+import type SanitizeHtml from "sanitize-html";
 
 const EMAIL_GLOBAL_ALLOWED_ATTRIBUTES = [
   "align",
@@ -44,52 +47,15 @@ type InlineAttachment = {
   inlinePath: string;
 };
 
-type HtmlNode = {
-  attribs?: Record<string, string>;
-  children?: Array<HtmlNode>;
-  data?: string;
-  name?: string;
-  type: string;
-};
+let sanitizeHtmlPromise: Promise<typeof SanitizeHtml> | undefined;
 
-type HtmlElement = HtmlNode & {
-  attribs: Record<string, string>;
-  children: Array<HtmlNode>;
-  name: string;
-};
-
-type HtmlDocument = {
-  children: Array<HtmlNode>;
-};
-
-type SanitizeHtmlFn = (
-  dirty: string,
-  options?: Record<string, unknown>
-) => string;
-
-let sanitizeHtmlPromise: Promise<SanitizeHtmlFn> | undefined;
-
-const loadSanitizeHtml = async (): Promise<SanitizeHtmlFn> => {
-  if (!sanitizeHtmlPromise) {
-    sanitizeHtmlPromise = import("sanitize-html").then(module => {
-      const sanitizeHtml =
-        typeof module === "function"
-          ? module
-          : ((module.default ?? null) as SanitizeHtmlFn | null);
-
-      if (!sanitizeHtml) {
-        throw new TypeError("sanitize-html export not found");
-      }
-
-      return sanitizeHtml;
-    });
-  }
-
+/** Loaded on first use; most requests never sanitize an email. */
+const loadSanitizeHtml = () => {
+  sanitizeHtmlPromise ??= import("sanitize-html").then(
+    module => module.default
+  );
   return sanitizeHtmlPromise;
 };
-
-const isElementNode = (node: HtmlNode): node is HtmlElement =>
-  node.type === "style" || node.type === "script" || node.type === "tag";
 
 const normalizeContentId = (value: string) => {
   const trimmed = value.trim();
@@ -105,7 +71,7 @@ const keepLoadableUrl: UrlPolicy = url =>
   ["data", "cid", "internal", "remote"].includes(classifyUrl(url)) ? url : null;
 
 const sanitizeStyleAttribute = (
-  element: HtmlElement,
+  element: Element,
   applyUrlPolicy: UrlPolicy
 ) => {
   const styleValue = element.attribs.style;
@@ -126,24 +92,20 @@ const sanitizeStyleAttribute = (
 };
 
 const buildStyleTextNodes = (css: string) => {
-  const document = parseDocument(`<style>${css}</style>`) as HtmlDocument;
+  const document = parseDocument(`<style>${css}</style>`);
   const styleNode = document.children.find(
-    node => isElementNode(node) && node.name === "style"
+    node => isTag(node) && node.name === "style"
   );
 
-  return styleNode && isElementNode(styleNode) ? styleNode.children : [];
+  return styleNode && isTag(styleNode) ? styleNode.children : [];
 };
 
 const sanitizeStyleElement = (
-  element: HtmlElement,
+  element: Element,
   applyUrlPolicy: UrlPolicy
 ): boolean => {
   const css = element.children
-    .map(child =>
-      typeof child.data === "string"
-        ? child.data
-        : render(child as Parameters<typeof render>[0])
-    )
+    .map(child => (isText(child) ? child.data : render(child)))
     .join("");
   const sanitizedCss = sanitizeCssStylesheet(css, applyUrlPolicy);
   if (!sanitizedCss) {
@@ -154,7 +116,7 @@ const sanitizeStyleElement = (
 };
 
 const applyUrlPolicyToAttribute = (
-  element: HtmlElement,
+  element: Element,
   attributeName: string,
   applyUrlPolicy: UrlPolicy
 ) => {
@@ -172,7 +134,7 @@ const applyUrlPolicyToAttribute = (
 };
 
 const rewriteHtmlSrcsetAttribute = (
-  element: HtmlElement,
+  element: Element,
   applyUrlPolicy: UrlPolicy
 ) => {
   const attributeValue = element.attribs.srcset;
@@ -190,18 +152,18 @@ const rewriteHtmlSrcsetAttribute = (
 };
 
 const transformHtmlChildren = (
-  nodes: Array<HtmlNode>,
+  nodes: Array<ChildNode>,
   applyUrlPolicy: UrlPolicy
-): Array<HtmlNode> => {
-  const nextChildren: Array<HtmlNode> = [];
+): Array<ChildNode> => {
+  const nextChildren: Array<ChildNode> = [];
 
   for (const node of nodes) {
-    if (!isElementNode(node)) {
+    if (!isTag(node)) {
       nextChildren.push(node);
       continue;
     }
 
-    node.children = transformHtmlChildren(node.children ?? [], applyUrlPolicy);
+    node.children = transformHtmlChildren(node.children, applyUrlPolicy);
     sanitizeStyleAttribute(node, applyUrlPolicy);
 
     rewriteHtmlSrcsetAttribute(node, applyUrlPolicy);
@@ -220,9 +182,8 @@ const transformHtmlChildren = (
   return nextChildren;
 };
 
-const serializeHtmlDocument = (document: HtmlDocument) =>
-  // oxlint-disable-next-line quality/no-chained-type-assertions -- HtmlNode is a looser view of the same parsed nodes
-  render(document.children as unknown as Parameters<typeof render>[0], {
+const serializeHtmlDocument = (document: Document) =>
+  render(document.children, {
     decodeEntities: false,
     encodeEntities: "utf8",
   });
@@ -233,7 +194,7 @@ const transformHtmlDocument = (html: string, applyUrlPolicy: UrlPolicy) => {
     lowerCaseAttributeNames: false,
     lowerCaseTags: true,
     recognizeSelfClosing: true,
-  }) as HtmlDocument;
+  });
 
   document.children = transformHtmlChildren(document.children, applyUrlPolicy);
   return serializeHtmlDocument(document);

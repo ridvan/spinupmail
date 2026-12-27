@@ -1,12 +1,12 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { defineConfig } from "vite-plus";
 import mdx from "@mdx-js/rollup";
 import rehypePrettyCode from "rehype-pretty-code";
+import rehypeSlug from "rehype-slug";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
-import rehypeSlug from "rehype-slug";
+import { defineConfig } from "vite-plus";
 import { getDocsHighlighter } from "./shiki-docs.mjs";
 
 const DOCS_DIR = join(import.meta.filename, "../src/content/docs");

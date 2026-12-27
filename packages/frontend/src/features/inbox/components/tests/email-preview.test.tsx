@@ -1,3 +1,5 @@
+import { mockToastPromise } from "@/test/toast";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toast } from "sonner";
@@ -29,39 +31,31 @@ const mockedUseDeleteEmailMutation = vi.mocked(useDeleteEmailMutation);
 const mockedUseTimezone = vi.mocked(useTimezone);
 const mockedToastPromise = vi.mocked(toast.promise);
 
-const resolveToastPromise = <T,>(
-  promise: Parameters<typeof toast.promise>[0]
-): Promise<T> => {
-  if (typeof promise === "function") {
-    return promise() as Promise<T>;
-  }
-
-  return promise as Promise<T>;
-};
-
 describe("EmailPreview", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    mockedUseAuth.mockReturnValue({
-      activeOrganizationId: "org-1",
-    } as unknown as ReturnType<typeof useAuth>);
-
-    mockedUseTimezone.mockReturnValue({
-      effectiveTimeZone: "UTC",
-    } as unknown as ReturnType<typeof useTimezone>);
-
-    mockedToastPromise.mockImplementation(
-      (promise: Parameters<typeof toast.promise>[0]) => ({
-        unwrap: () => resolveToastPromise(promise),
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        activeOrganizationId: "org-1",
       })
     );
 
-    mockedUseDeleteEmailMutation.mockReturnValue({
-      mutateAsync: vi.fn(),
-      isPending: false,
-      error: null,
-    } as unknown as ReturnType<typeof useDeleteEmailMutation>);
+    mockedUseTimezone.mockReturnValue(
+      fromPartial<ReturnType<typeof useTimezone>>({
+        effectiveTimeZone: "UTC",
+      })
+    );
+
+    mockedToastPromise.mockImplementation(mockToastPromise);
+
+    mockedUseDeleteEmailMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useDeleteEmailMutation>>({
+        mutateAsync: vi.fn(),
+        isPending: false,
+        error: null,
+      })
+    );
   });
 
   it("shows a load remote content action and reloads the renderer after opt-in", async () => {
@@ -212,11 +206,13 @@ describe("EmailPreview", () => {
       deleted: true,
       id: "email-4",
     });
-    mockedUseDeleteEmailMutation.mockReturnValue({
-      mutateAsync: deleteMutateAsync,
-      isPending: false,
-      error: null,
-    } as unknown as ReturnType<typeof useDeleteEmailMutation>);
+    mockedUseDeleteEmailMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useDeleteEmailMutation>>({
+        mutateAsync: deleteMutateAsync,
+        isPending: false,
+        error: null,
+      })
+    );
 
     render(
       <EmailPreview

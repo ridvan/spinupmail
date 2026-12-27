@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AddressBookIcon,
   Alert02Icon,
@@ -14,8 +13,10 @@ import {
   ShieldIcon,
   UserMultiple02Icon,
 } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { CloudflareCloudIcon } from "@/components/icons/cloudflare-cloud-icon";
 import { cn } from "@/lib/utils";
+import type { IconSvgElement } from "@hugeicons/react";
 
 const groupIconById = {
   "get-started": Rocket01Icon,
@@ -24,7 +25,7 @@ const groupIconById = {
   operations: Mail01Icon,
 } as const;
 
-const pageIconBySlug = {
+const pageIconBySlug: Partial<Record<string, IconSvgElement>> = {
   installation: Rocket01Icon,
   "api-overview": BookOpen01Icon,
   "api-domains": DatabaseIcon,
@@ -38,7 +39,7 @@ const pageIconBySlug = {
   "multi-domain": LayoutIcon,
   "local-development": ComputerIcon,
   "limits-security": Alert02Icon,
-} as const;
+};
 
 export function DocsGroupIcon({
   groupId,
@@ -71,11 +72,10 @@ export function DocsPageIcon({
     return <CloudflareCloudIcon className={cn("shrink-0", className)} />;
   }
 
-  if (!(slug in pageIconBySlug)) {
+  const icon = pageIconBySlug[slug];
+  if (!icon) {
     return null;
   }
-
-  const icon = pageIconBySlug[slug as keyof typeof pageIconBySlug];
 
   return (
     <HugeiconsIcon

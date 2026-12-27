@@ -1,27 +1,47 @@
-import * as React from "react";
+import { useCallback, useRef, useSyncExternalStore } from "react";
+import type { z } from "zod";
 
 const LOCAL_STORAGE_CHANGE_EVENT = "local-storage-change";
 
-function readLocalStorageValue<T>(key: string, initialValue: T): T {
+type LocalStorageChangeEvent = CustomEvent<{ key: string }>;
+
+declare global {
+  interface WindowEventMap {
+    [LOCAL_STORAGE_CHANGE_EVENT]: LocalStorageChangeEvent;
+  }
+}
+
+type Updater<T> = (previous: T) => T;
+
+const isUpdater = <T>(value: T | Updater<T>): value is Updater<T> =>
+  typeof value === "function";
+
+function readLocalStorageValue<T>(
+  key: string,
+  schema: z.ZodType<T>,
+  initialValue: T
+): T {
   if (typeof window === "undefined") {
     return initialValue;
   }
 
   try {
     const item = window.localStorage.getItem(key);
-    return item !== null ? (JSON.parse(item) as T) : initialValue;
+    return item === null ? initialValue : schema.parse(JSON.parse(item));
   } catch {
     return initialValue;
   }
 }
 
+/** Stored values that no longer match the schema fall back to the initial one. */
 export function useLocalStorage<T>(
   key: string,
+  schema: z.ZodType<T>,
   initialValue: T
-): [T, (value: T | ((prev: T) => T)) => void] {
-  const initialValueRef = React.useRef(initialValue);
+): [T, (value: T | Updater<T>) => void] {
+  const initialValueRef = useRef(initialValue);
 
-  const subscribe = React.useCallback(
+  const subscribe = useCallback(
     (onStoreChange: () => void) => {
       if (typeof window === "undefined") {
         return () => {};
@@ -33,9 +53,8 @@ export function useLocalStorage<T>(
         }
       };
 
-      const onLocalChange = (event: Event) => {
-        const customEvent = event as CustomEvent<{ key: string }>;
-        if (customEvent.detail?.key === key) {
+      const onLocalChange = (event: LocalStorageChangeEvent) => {
+        if (event.detail.key === key) {
           onStoreChange();
         }
       };
@@ -50,28 +69,25 @@ export function useLocalStorage<T>(
     [key]
   );
 
-  const getSnapshot = React.useCallback(
-    () => readLocalStorageValue<T>(key, initialValueRef.current),
-    [key]
+  const getSnapshot = useCallback(
+    () => readLocalStorageValue(key, schema, initialValueRef.current),
+    [key, schema]
   );
 
-  const storedValue = React.useSyncExternalStore(
+  const storedValue = useSyncExternalStore(
     subscribe,
     getSnapshot,
     () => initialValueRef.current
   );
 
-  const setValue = React.useCallback(
-    (value: T | ((prev: T) => T)) => {
+  const setValue = useCallback(
+    (value: T | Updater<T>) => {
       if (typeof window === "undefined") {
         return;
       }
 
       const prevValue = getSnapshot();
-      const nextValue =
-        typeof value === "function"
-          ? (value as (prev: T) => T)(prevValue)
-          : value;
+      const nextValue = isUpdater(value) ? value(prevValue) : value;
 
       try {
         window.localStorage.setItem(key, JSON.stringify(nextValue));

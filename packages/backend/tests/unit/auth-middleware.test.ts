@@ -1,3 +1,5 @@
+import { stubAuth } from "../fixtures/auth";
+import type { AuthApiStub } from "../fixtures/auth";
 const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
 }));
@@ -12,15 +14,18 @@ import { requireAuth } from "@/app/middleware/require-auth";
 import { requirePlatformAdmin } from "@/app/middleware/require-platform-admin";
 import { requireOrganizationScope } from "@/app/middleware/require-organization-scope";
 
-const buildAuthApp = (getSession: ReturnType<typeof vi.fn>) => {
+const buildAuthApp = (getSession: AuthApiStub["getSession"]) => {
   const app = new Hono<AppHonoEnv>();
 
   app.use("*", async (c, next) => {
-    c.set("auth", {
-      api: {
-        getSession,
-      },
-    } as never);
+    c.set(
+      "auth",
+      stubAuth({
+        api: {
+          getSession,
+        },
+      })
+    );
     await next();
   });
 
@@ -38,17 +43,20 @@ const buildAuthApp = (getSession: ReturnType<typeof vi.fn>) => {
 };
 
 const buildOrganizationScopeApp = (
-  getFullOrganization: ReturnType<typeof vi.fn>,
+  getFullOrganization: AuthApiStub["getFullOrganization"],
   session: AppHonoEnv["Variables"]["session"]
 ) => {
   const app = new Hono<AppHonoEnv>();
 
   app.use("*", async (c, next) => {
-    c.set("auth", {
-      api: {
-        getFullOrganization,
-      },
-    } as never);
+    c.set(
+      "auth",
+      stubAuth({
+        api: {
+          getFullOrganization,
+        },
+      })
+    );
     c.set("session", session);
     await next();
   });
@@ -63,7 +71,7 @@ const buildOrganizationScopeApp = (
 };
 
 const buildPlatformAdminApp = (
-  getSession: ReturnType<typeof vi.fn>,
+  getSession: AuthApiStub["getSession"],
   role: string | null | undefined
 ) => {
   const app = new Hono<AppHonoEnv>();
@@ -75,11 +83,14 @@ const buildPlatformAdminApp = (
   mocks.getDb.mockReturnValue({ select });
 
   app.use("*", async (c, next) => {
-    c.set("auth", {
-      api: {
-        getSession,
-      },
-    } as never);
+    c.set(
+      "auth",
+      stubAuth({
+        api: {
+          getSession,
+        },
+      })
+    );
     await next();
   });
 

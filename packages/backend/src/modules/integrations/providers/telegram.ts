@@ -9,10 +9,13 @@ import {
   validateIntegrationConnectionRequestSchema,
 } from "@spinupmail/contracts";
 import type {
+  JsonValue,
   TelegramIntegrationPublicConfig,
   TelegramIntegrationSecretConfig,
   TelegramIntegrationValidationSummary,
 } from "@spinupmail/contracts";
+import { z } from "zod";
+import { parseJsonAs } from "@/shared/json";
 import type {
   ClassifiedIntegrationFailure,
   EmailReceivedPayload,
@@ -44,29 +47,48 @@ class TelegramApiError extends Error {
   }
 }
 
-type TelegramGetMeResult = {
-  id: number | string;
-  is_bot?: boolean;
-  username?: string;
-};
+const telegramChatSchema = z.object({
+  title: z.string().optional(),
+  username: z.string().optional(),
+  first_name: z.string().optional(),
+  last_name: z.string().optional(),
+});
 
-type TelegramSendMessageResult = {
-  chat?: {
-    id?: number | string;
-    title?: string;
-    username?: string;
-    first_name?: string;
-    last_name?: string;
-  };
-};
+const telegramBotSchema = z.object({
+  id: z.union([z.number(), z.string()]),
+  is_bot: z.boolean().optional(),
+  username: z.string().optional(),
+});
 
-type TelegramGetChatResult = {
-  id?: number | string;
-  title?: string;
-  username?: string;
-  first_name?: string;
-  last_name?: string;
-};
+const telegramMessageSchema = z.object({
+  chat: telegramChatSchema.optional(),
+});
+
+/** Telegram's envelope; what a method returns is in `result`. */
+const telegramResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  description: z.string().optional(),
+  error_code: z.number().optional(),
+  parameters: z.object({ retry_after: z.number().optional() }).optional(),
+  result: z.json().optional(),
+});
+
+type TelegramRequest =
+  | { method: "getMe"; payload?: undefined }
+  | { method: "getChat"; payload: { chat_id: string } }
+  | {
+      method: "sendMessage";
+      payload: {
+        chat_id: string;
+        text: string;
+        disable_notification: boolean;
+        disable_web_page_preview?: boolean;
+        parse_mode?: "HTML";
+        reply_markup?: {
+          inline_keyboard: Array<Array<{ text: string; url: string }>>;
+        };
+      };
+    };
 
 const toNormalizedBaseUrl = (value: string | null | undefined) => {
   const trimmed = value?.trim();
@@ -83,24 +105,13 @@ const toNormalizedBaseUrl = (value: string | null | undefined) => {
   }
 };
 
-const readStringBinding = (
-  env: CloudflareBindings,
-  key: "BETTER_AUTH_BASE_URL" | "CORS_ORIGIN" | "DASHBOARD_BASE_URL"
-) => {
-  const rawValue: unknown = env[key];
-  return typeof rawValue === "string" ? rawValue : undefined;
-};
-
 const getDashboardBaseUrl = (env: CloudflareBindings) => {
-  const direct = toNormalizedBaseUrl(
-    readStringBinding(env, "DASHBOARD_BASE_URL")
-  );
+  const direct = toNormalizedBaseUrl(env.DASHBOARD_BASE_URL);
   if (direct) {
     return direct;
   }
 
-  const corsFirstOrigin = readStringBinding(env, "CORS_ORIGIN")
-    ?.split(",")
+  const corsFirstOrigin = env.CORS_ORIGIN?.split(",")
     .map(value => value.trim())
     .find(Boolean);
   const fromCors = toNormalizedBaseUrl(corsFirstOrigin);
@@ -108,7 +119,7 @@ const getDashboardBaseUrl = (env: CloudflareBindings) => {
     return fromCors;
   }
 
-  return toNormalizedBaseUrl(readStringBinding(env, "BETTER_AUTH_BASE_URL"));
+  return toNormalizedBaseUrl(env.BETTER_AUTH_BASE_URL);
 };
 
 const isTelegramInlineButtonUrlAllowed = (value: string) => {
@@ -156,35 +167,11 @@ const buildDashboardEmailUrl = ({
 const buildTelegramApiUrl = (botToken: string, method: string) =>
   `${TELEGRAM_API_BASE_URL}/bot${botToken}/${method}`;
 
-const readTelegramApiErrorMessage = (
-  payload: Record<string, unknown> | null,
-  fallback: string
-) => {
-  const description =
-    typeof payload?.description === "string" ? payload.description.trim() : "";
-
-  return description || fallback;
-};
-
-const readRetryAfterSeconds = (payload: Record<string, unknown> | null) => {
-  const parameters =
-    payload && typeof payload.parameters === "object" && payload.parameters
-      ? (payload.parameters as Record<string, unknown>)
-      : null;
-  return typeof parameters?.retry_after === "number"
-    ? parameters.retry_after
-    : null;
-};
-
-const callTelegramApi = async <TResult>({
+const callTelegramApi = async ({
   botToken,
   method,
   payload,
-}: {
-  botToken: string;
-  method: string;
-  payload?: Record<string, unknown>;
-}) => {
+}: TelegramRequest & { botToken: string }) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TELEGRAM_API_TIMEOUT_MS);
 
@@ -208,47 +195,47 @@ const callTelegramApi = async <TResult>({
     clearTimeout(timeout);
   }
 
-  let body: Record<string, unknown> | null = null;
-  try {
-    body = await response.json<Record<string, unknown>>();
-  } catch {
-    // Keep body as null when Telegram returns a non-JSON response.
-  }
+  const body = parseJsonAs(await response.text(), telegramResponseSchema);
 
-  if (!response.ok || body?.ok !== true) {
+  if (!response.ok || !body?.ok) {
     throw new TelegramApiError({
-      message: readTelegramApiErrorMessage(
-        body,
-        `Telegram ${method} request failed`
-      ),
-      status:
-        typeof body?.error_code === "number"
-          ? body.error_code
-          : response.status,
-      retryAfterSeconds: readRetryAfterSeconds(body),
+      message: body?.description?.trim() || `Telegram ${method} request failed`,
+      status: body?.error_code ?? response.status,
+      retryAfterSeconds: body?.parameters?.retry_after ?? null,
     });
   }
 
-  return body.result as TResult;
+  return body.result;
 };
 
-const formatChatLabel = (chat: TelegramSendMessageResult["chat"]) => {
-  const title = typeof chat?.title === "string" ? chat.title.trim() : "";
+const parseTelegramResult = <TSchema extends z.ZodType>(
+  result: JsonValue | undefined,
+  schema: TSchema
+): z.output<TSchema> => {
+  const parsed = schema.safeParse(result);
+  if (!parsed.success) {
+    throw new TelegramApiError({
+      message: "Telegram returned an unexpected response",
+    });
+  }
+  return parsed.data;
+};
+
+const formatChatLabel = (
+  chat: z.infer<typeof telegramChatSchema> | undefined
+) => {
+  const title = chat?.title?.trim();
   if (title) {
     return title;
   }
 
-  const username =
-    typeof chat?.username === "string" ? chat.username.trim() : "";
+  const username = chat?.username?.trim();
   if (username) {
     return `@${username}`;
   }
 
   const fullName = [chat?.first_name, chat?.last_name]
-    .filter(
-      (value): value is string =>
-        typeof value === "string" && value.trim().length > 0
-    )
+    .filter(value => value?.trim())
     .join(" ")
     .trim();
 
@@ -403,10 +390,10 @@ export const telegramIntegrationAdapter: IntegrationAdapter = {
       });
     }
 
-    const getMeResult = await callTelegramApi<TelegramGetMeResult>({
-      botToken,
-      method: "getMe",
-    });
+    const getMeResult = parseTelegramResult(
+      await callTelegramApi({ botToken, method: "getMe" }),
+      telegramBotSchema
+    );
 
     if (getMeResult.is_bot !== true) {
       throw new TelegramApiError({
@@ -415,10 +402,7 @@ export const telegramIntegrationAdapter: IntegrationAdapter = {
       });
     }
 
-    const botUsername =
-      typeof getMeResult.username === "string" && getMeResult.username.trim()
-        ? getMeResult.username.trim()
-        : "";
+    const botUsername = getMeResult.username?.trim();
     if (!botUsername) {
       throw new TelegramApiError({
         message: "Telegram bot username is missing",
@@ -428,15 +412,16 @@ export const telegramIntegrationAdapter: IntegrationAdapter = {
 
     const resolvedChat =
       context?.reason === "create"
-        ? await callTelegramApi<TelegramGetChatResult>({
-            botToken,
-            method: "getChat",
-            payload: {
-              chat_id: chatId,
-            },
-          })
-        : (
-            await callTelegramApi<TelegramSendMessageResult>({
+        ? parseTelegramResult(
+            await callTelegramApi({
+              botToken,
+              method: "getChat",
+              payload: { chat_id: chatId },
+            }),
+            telegramChatSchema
+          )
+        : parseTelegramResult(
+            await callTelegramApi({
               botToken,
               method: "sendMessage",
               payload: {
@@ -444,7 +429,8 @@ export const telegramIntegrationAdapter: IntegrationAdapter = {
                 text: `SpinupMail validation succeeded for "${name}".`,
                 disable_notification: true,
               },
-            })
+            }),
+            telegramMessageSchema
           ).chat;
 
     const publicConfig: TelegramIntegrationPublicConfig = {
@@ -473,7 +459,7 @@ export const telegramIntegrationAdapter: IntegrationAdapter = {
     const parsedPublicConfig = parsePublicConfig(publicConfig);
     const parsedSecretConfig = parseSecretConfig(secretConfig);
 
-    await callTelegramApi<TelegramSendMessageResult>({
+    await callTelegramApi({
       botToken: parsedSecretConfig.botToken,
       method: "sendMessage",
       payload: {
@@ -492,30 +478,25 @@ export const telegramIntegrationAdapter: IntegrationAdapter = {
       addressId: payload.addressId,
       emailId: payload.emailId,
     });
-    const requestPayload: Record<string, unknown> = {
-      chat_id: parsedPublicConfig.chatId || parsedSecretConfig.chatId,
-      text: formattedBody,
-      parse_mode: "HTML",
-      disable_web_page_preview: true,
-      disable_notification: true,
-    };
-    if (dashboardUrl) {
-      requestPayload.reply_markup = {
-        inline_keyboard: [
-          [
-            {
-              text: TELEGRAM_DASHBOARD_BUTTON_TEXT,
-              url: dashboardUrl,
-            },
-          ],
-        ],
-      };
-    }
-
-    await callTelegramApi<TelegramSendMessageResult>({
+    await callTelegramApi({
       botToken: parsedSecretConfig.botToken,
       method: "sendMessage",
-      payload: requestPayload,
+      payload: {
+        chat_id: parsedPublicConfig.chatId || parsedSecretConfig.chatId,
+        text: formattedBody,
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+        disable_notification: true,
+        ...(dashboardUrl
+          ? {
+              reply_markup: {
+                inline_keyboard: [
+                  [{ text: TELEGRAM_DASHBOARD_BUTTON_TEXT, url: dashboardUrl }],
+                ],
+              },
+            }
+          : null),
+      },
     });
   },
   classifyFailure: error => toTelegramFailure(error),

@@ -1,3 +1,4 @@
+import { stubAuth } from "../fixtures/auth";
 import {
   env,
   createExecutionContext,
@@ -32,7 +33,7 @@ const createAuthFactory = (options: {
       callbackURL?: string;
     };
     headers: Headers;
-  }) => Promise<unknown>;
+  }) => Promise<void>;
 }) => {
   const session =
     "session" in options
@@ -52,7 +53,7 @@ const createAuthFactory = (options: {
     "organization" in options ? options.organization : { id: "org-1" };
 
   return () =>
-    ({
+    stubAuth({
       api: {
         getSession: async () => session,
         getFullOrganization: async () => organization,
@@ -60,7 +61,7 @@ const createAuthFactory = (options: {
           options.sendVerificationEmail ?? (async () => undefined),
       },
       handler: async () => new Response("ok"),
-    }) as never;
+    });
 };
 
 const createVerifiedWorker = (
@@ -81,14 +82,8 @@ const requestWorker = async (
   return response;
 };
 
-const workerEnv = env as unknown as Pick<CloudflareBindings, "EMAIL_DOMAINS">;
-const workerMailPrefixEnv = env as unknown as Pick<
-  CloudflareBindings,
-  "FORCED_MAIL_PREFIX"
->;
-
 const getConfiguredDomains = () =>
-  (workerEnv.EMAIL_DOMAINS ?? "")
+  (env.EMAIL_DOMAINS ?? "")
     .split(",")
     .map((domain: string) => normalizeDomain(domain))
     .filter(Boolean);
@@ -137,7 +132,7 @@ describe("worker fetch (workers pool) runtime behavior", () => {
     await expect(response.json()).resolves.toEqual({
       items: getConfiguredDomains(),
       default: getConfiguredDomains()[0] ?? null,
-      forcedLocalPartPrefix: getForcedMailPrefix(workerMailPrefixEnv) ?? null,
+      forcedLocalPartPrefix: getForcedMailPrefix(env) ?? null,
       maxReceivedEmailsPerOrganization:
         getMaxReceivedEmailsPerOrganization(env),
       maxReceivedEmailsPerAddress: getMaxReceivedEmailsPerAddress(env),

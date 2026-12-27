@@ -1,15 +1,15 @@
-import { useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowDown01Icon,
   ArrowUp01Icon,
   LayoutIcon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { docsNavGroups } from "./content/docs-nav";
 import { getDocPageBySlug } from "./content/docs-content";
+import { docsNavGroups } from "./content/docs-nav";
 import { DocsGroupIcon, DocsPageIcon } from "./docs-icons";
 
 type DocsSidebarProps = {

@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -30,9 +30,9 @@ const handleHostedSignIn = async () => {
 
 export function AuthPage() {
   const { persistConnectedState } = usePopupSession();
-  const [baseUrl, setBaseUrl] = React.useState(HOSTED_API_BASE_URL);
-  const [apiKey, setApiKey] = React.useState("");
-  const [showCustom, setShowCustom] = React.useState(false);
+  const [baseUrl, setBaseUrl] = useState(HOSTED_API_BASE_URL);
+  const [apiKey, setApiKey] = useState("");
+  const [showCustom, setShowCustom] = useState(false);
 
   const customConnectMutation = useMutation({
     mutationFn: async () => {

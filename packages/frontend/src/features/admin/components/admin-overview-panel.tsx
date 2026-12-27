@@ -1,4 +1,4 @@
-import * as React from "react";
+import type { ComponentType, ReactNode } from "react";
 import NumberFlow from "@number-flow/react";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, XAxis } from "recharts";
@@ -51,10 +51,10 @@ const CompactMetric = ({
   detail,
   loading,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string }>;
   label: string;
-  value: React.ReactNode;
-  detail?: React.ReactNode;
+  value: ReactNode;
+  detail?: ReactNode;
   loading?: boolean;
 }) => (
   <div className="flex min-w-0 items-start gap-3">
@@ -86,10 +86,10 @@ const InsightRow = ({
   value,
   detail,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string }>;
   label: string;
-  value: React.ReactNode;
-  detail?: React.ReactNode;
+  value: ReactNode;
+  detail?: ReactNode;
 }) => (
   <div className="flex min-w-0 items-center justify-between gap-3 text-sm">
     <div className="flex min-w-0 items-center gap-2">

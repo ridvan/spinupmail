@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { AdminOperationalEventType } from "@spinupmail/contracts";
 import { Eye } from "lucide-react";
@@ -45,16 +45,16 @@ const ANOMALY_TYPES = [
 ] as const satisfies ReadonlyArray<AdminOperationalEventType | "all">;
 
 export const AdminAnomaliesPanel = () => {
-  const [page, setPage] = React.useState(1);
-  const [selectedEvent, setSelectedEvent] = React.useState<
+  const [page, setPage] = useState(1);
+  const [selectedEvent, setSelectedEvent] = useState<
     AdminOperationalEventsResponse["items"][number] | null
   >(null);
   const [severity, setSeverity] =
-    React.useState<(typeof ANOMALY_SEVERITIES)[number]>("all");
-  const [type, setType] = React.useState<(typeof ANOMALY_TYPES)[number]>("all");
-  const [organizationId, setOrganizationId] = React.useState("");
-  const [fromDate, setFromDate] = React.useState("");
-  const [toDate, setToDate] = React.useState("");
+    useState<(typeof ANOMALY_SEVERITIES)[number]>("all");
+  const [type, setType] = useState<(typeof ANOMALY_TYPES)[number]>("all");
+  const [organizationId, setOrganizationId] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const anomaliesQuery = useQuery<AdminOperationalEventsResponse>({
     queryKey: queryKeys.adminAnomalies({
       page,
@@ -97,7 +97,7 @@ export const AdminAnomaliesPanel = () => {
           value={severity}
           onValueChange={value => {
             setPage(1);
-            setSeverity(value as typeof severity);
+            setSeverity(value ?? "all");
           }}
         >
           <SelectTrigger size="sm" aria-label="Severity">
@@ -117,7 +117,7 @@ export const AdminAnomaliesPanel = () => {
           value={type}
           onValueChange={value => {
             setPage(1);
-            setType(value as typeof type);
+            setType(value ?? "all");
           }}
         >
           <SelectTrigger size="sm" aria-label="Type">

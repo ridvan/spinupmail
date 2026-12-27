@@ -1,3 +1,5 @@
+import type { EmailListItem } from "@spinupmail/contracts";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { InboxPage } from "@/pages/inbox-page";
@@ -92,13 +94,15 @@ const addresses = [
   { id: "a2", address: "a2@example.com" },
 ];
 
-const emailsByAddress = {
+const emailsByAddress: Partial<
+  Record<string, Array<Pick<EmailListItem, "id" | "subject" | "from">>>
+> = {
   a1: [
     { id: "e1", subject: "first", from: "from1@example.com" },
     { id: "e2", subject: "second", from: "from2@example.com" },
   ],
   a2: [{ id: "e2", subject: "second", from: "from2@example.com" }],
-} as Record<string, Array<{ id: string; subject: string; from: string }>>;
+};
 
 const renderInboxRoute = (initialEntries: Array<string>) =>
   renderWithRouter({
@@ -116,25 +120,31 @@ describe("InboxPage", () => {
     vi.useRealTimers();
     document.title = "SpinupMail";
 
-    mockedUseAuth.mockReturnValue({
-      activeOrganizationId: "org-1",
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        activeOrganizationId: "org-1",
+      })
+    );
 
-    mockedUseAllAddressesQuery.mockReturnValue({
-      data: addresses,
-      isLoading: false,
-      isFetching: false,
-      error: null,
-    } as unknown as ReturnType<typeof useAllAddressesQuery>);
+    mockedUseAllAddressesQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useAllAddressesQuery>>({
+        data: addresses,
+        isLoading: false,
+        isFetching: false,
+        error: null,
+      })
+    );
 
-    mockedUseLocalStorage.mockReturnValue([
-      null,
-      setPreferredAddressId,
-    ] as unknown as ReturnType<typeof useLocalStorage>);
+    mockedUseLocalStorage.mockReturnValue(
+      fromPartial<ReturnType<typeof useLocalStorage>>([
+        null,
+        setPreferredAddressId,
+      ])
+    );
 
     mockedUseInboxEmailsQuery.mockImplementation(
       (addressId, search, page = 1) =>
-        ({
+        fromPartial<ReturnType<typeof useInboxEmailsQuery>>({
           data: {
             items:
               addressId && search === "nomatch"
@@ -152,22 +162,21 @@ describe("InboxPage", () => {
           isLoading: false,
           isFetching: false,
           error: null,
-        }) as unknown as ReturnType<typeof useInboxEmailsQuery>
+        })
     );
 
-    mockedUseInboxEmailDetailQuery.mockImplementation(
-      emailId =>
-        ({
-          data: emailId
-            ? {
-                id: emailId,
-                subject: `detail-${emailId}`,
-              }
-            : null,
-          isLoading: false,
-          isFetching: false,
-          error: null,
-        }) as unknown as ReturnType<typeof useInboxEmailDetailQuery>
+    mockedUseInboxEmailDetailQuery.mockImplementation(emailId =>
+      fromPartial<ReturnType<typeof useInboxEmailDetailQuery>>({
+        data: emailId
+          ? {
+              id: emailId,
+              subject: `detail-${emailId}`,
+            }
+          : null,
+        isLoading: false,
+        isFetching: false,
+        error: null,
+      })
     );
   });
 
@@ -183,19 +192,23 @@ describe("InboxPage", () => {
   });
 
   it("normalizes to base inbox route when no addresses exist", async () => {
-    mockedUseAllAddressesQuery.mockReturnValue({
-      data: [],
-      isLoading: false,
-      isFetching: false,
-      error: null,
-    } as unknown as ReturnType<typeof useAllAddressesQuery>);
+    mockedUseAllAddressesQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useAllAddressesQuery>>({
+        data: [],
+        isLoading: false,
+        isFetching: false,
+        error: null,
+      })
+    );
 
-    mockedUseInboxEmailsQuery.mockReturnValue({
-      data: { items: [] },
-      isLoading: false,
-      isFetching: false,
-      error: null,
-    } as unknown as ReturnType<typeof useInboxEmailsQuery>);
+    mockedUseInboxEmailsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useInboxEmailsQuery>>({
+        data: { items: [] },
+        isLoading: false,
+        isFetching: false,
+        error: null,
+      })
+    );
 
     const { router } = renderInboxRoute(["/inbox/a1"]);
 
@@ -203,10 +216,12 @@ describe("InboxPage", () => {
   });
 
   it("falls back to preferred address when route address is missing", async () => {
-    mockedUseLocalStorage.mockReturnValue([
-      "a2",
-      setPreferredAddressId,
-    ] as unknown as ReturnType<typeof useLocalStorage>);
+    mockedUseLocalStorage.mockReturnValue(
+      fromPartial<ReturnType<typeof useLocalStorage>>([
+        "a2",
+        setPreferredAddressId,
+      ])
+    );
 
     const { router } = renderInboxRoute(["/inbox"]);
 
@@ -217,12 +232,14 @@ describe("InboxPage", () => {
   });
 
   it("sets inbox title when viewing an address without a selected mail", async () => {
-    mockedUseInboxEmailsQuery.mockReturnValue({
-      data: { items: [] },
-      isLoading: false,
-      isFetching: false,
-      error: null,
-    } as unknown as ReturnType<typeof useInboxEmailsQuery>);
+    mockedUseInboxEmailsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useInboxEmailsQuery>>({
+        data: { items: [] },
+        isLoading: false,
+        isFetching: false,
+        error: null,
+      })
+    );
 
     renderInboxRoute(["/inbox/a1"]);
 
@@ -235,34 +252,40 @@ describe("InboxPage", () => {
     const longSubject =
       "This is a very long inbox subject that should be truncated fairly before the page title suffix is appended for the browser tab";
 
-    mockedUseInboxEmailsQuery.mockReturnValue({
-      data: {
-        items: [{ id: "e1", subject: longSubject, from: "from1@example.com" }],
-      },
-      isLoading: false,
-      isFetching: false,
-      error: null,
-    } as unknown as ReturnType<typeof useInboxEmailsQuery>);
+    mockedUseInboxEmailsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useInboxEmailsQuery>>({
+        data: {
+          items: [
+            { id: "e1", subject: longSubject, from: "from1@example.com" },
+          ],
+        },
+        isLoading: false,
+        isFetching: false,
+        error: null,
+      })
+    );
 
-    mockedUseInboxEmailDetailQuery.mockReturnValue({
-      data: {
-        id: "e1",
-        addressId: "a1",
-        to: "a1@example.com",
-        from: "from1@example.com",
-        senderLabel: "from1@example.com",
-        subject: longSubject,
-        headers: {},
-        attachments: [],
-        rawTruncated: false,
-        isSample: false,
-        receivedAt: null,
-        receivedAtMs: null,
-      },
-      isLoading: false,
-      isFetching: false,
-      error: null,
-    } as unknown as ReturnType<typeof useInboxEmailDetailQuery>);
+    mockedUseInboxEmailDetailQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useInboxEmailDetailQuery>>({
+        data: {
+          id: "e1",
+          addressId: "a1",
+          to: "a1@example.com",
+          from: "from1@example.com",
+          senderLabel: "from1@example.com",
+          subject: longSubject,
+          headers: {},
+          attachments: [],
+          rawTruncated: false,
+          isSample: false,
+          receivedAt: null,
+          receivedAtMs: null,
+        },
+        isLoading: false,
+        isFetching: false,
+        error: null,
+      })
+    );
 
     renderInboxRoute(["/inbox/a1/e1"]);
 
@@ -274,12 +297,14 @@ describe("InboxPage", () => {
   });
 
   it("uses the email list subject while mail detail is still unavailable", async () => {
-    mockedUseInboxEmailDetailQuery.mockReturnValue({
-      data: null,
-      isLoading: true,
-      isFetching: true,
-      error: null,
-    } as unknown as ReturnType<typeof useInboxEmailDetailQuery>);
+    mockedUseInboxEmailDetailQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useInboxEmailDetailQuery>>({
+        data: undefined,
+        isLoading: true,
+        isFetching: true,
+        error: null,
+      })
+    );
 
     renderInboxRoute(["/inbox/a1/e1"]);
 
@@ -320,7 +345,7 @@ describe("InboxPage", () => {
   });
 
   it("waits for placeholder email data before replacing an address route", async () => {
-    let emailsQueryState = {
+    let emailsQueryState = fromPartial<ReturnType<typeof useInboxEmailsQuery>>({
       data: {
         items: emailsByAddress.a1,
         page: 1,
@@ -332,12 +357,9 @@ describe("InboxPage", () => {
       isFetching: true,
       isPlaceholderData: true,
       error: null,
-    };
+    });
 
-    mockedUseInboxEmailsQuery.mockImplementation(
-      () =>
-        emailsQueryState as unknown as ReturnType<typeof useInboxEmailsQuery>
-    );
+    mockedUseInboxEmailsQuery.mockImplementation(() => emailsQueryState);
 
     const { router } = renderInboxRoute(["/inbox/a1"]);
 
@@ -345,7 +367,7 @@ describe("InboxPage", () => {
       expect(router.state.location.pathname).toBe("/inbox/a1")
     );
 
-    emailsQueryState = {
+    emailsQueryState = fromPartial<ReturnType<typeof useInboxEmailsQuery>>({
       data: {
         items: [{ id: "e2", subject: "second", from: "from2@example.com" }],
         page: 1,
@@ -357,7 +379,7 @@ describe("InboxPage", () => {
       isFetching: false,
       isPlaceholderData: false,
       error: null,
-    };
+    });
 
     await act(async () => {
       await router.navigate("/inbox/a1?fresh=1");
@@ -369,26 +391,32 @@ describe("InboxPage", () => {
   });
 
   it("renders errors from addresses, emails, and email detail queries", () => {
-    mockedUseAllAddressesQuery.mockReturnValue({
-      data: addresses,
-      isLoading: false,
-      isFetching: false,
-      error: new Error("Unable to load addresses"),
-    } as unknown as ReturnType<typeof useAllAddressesQuery>);
+    mockedUseAllAddressesQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useAllAddressesQuery>>({
+        data: addresses,
+        isLoading: false,
+        isFetching: false,
+        error: new Error("Unable to load addresses"),
+      })
+    );
 
-    mockedUseInboxEmailsQuery.mockReturnValue({
-      data: { items: emailsByAddress.a1 },
-      isLoading: false,
-      isFetching: false,
-      error: new Error("Unable to load emails"),
-    } as unknown as ReturnType<typeof useInboxEmailsQuery>);
+    mockedUseInboxEmailsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useInboxEmailsQuery>>({
+        data: { items: emailsByAddress.a1 },
+        isLoading: false,
+        isFetching: false,
+        error: new Error("Unable to load emails"),
+      })
+    );
 
-    mockedUseInboxEmailDetailQuery.mockReturnValue({
-      data: null,
-      isLoading: false,
-      isFetching: false,
-      error: new Error("Unable to load preview"),
-    } as unknown as ReturnType<typeof useInboxEmailDetailQuery>);
+    mockedUseInboxEmailDetailQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useInboxEmailDetailQuery>>({
+        data: undefined,
+        isLoading: false,
+        isFetching: false,
+        error: new Error("Unable to load preview"),
+      })
+    );
 
     renderInboxRoute(["/inbox/a1/e1"]);
 
@@ -578,40 +606,38 @@ describe("InboxPage", () => {
       ...addresses,
     ];
 
-    let addressesQueryState = {
+    let addressesQueryState = fromPartial<
+      ReturnType<typeof useAllAddressesQuery>
+    >({
       data: staleAddresses,
       isLoading: false,
       isFetching: true,
       error: null,
-    };
+    });
 
-    mockedUseAllAddressesQuery.mockImplementation(
-      () =>
-        addressesQueryState as unknown as ReturnType<
-          typeof useAllAddressesQuery
-        >
+    mockedUseAllAddressesQuery.mockImplementation(() => addressesQueryState);
+
+    mockedUseLocalStorage.mockReturnValue(
+      fromPartial<ReturnType<typeof useLocalStorage>>([
+        "a1",
+        setPreferredAddressId,
+      ])
     );
 
-    mockedUseLocalStorage.mockReturnValue([
-      "a1",
-      setPreferredAddressId,
-    ] as unknown as ReturnType<typeof useLocalStorage>);
-
-    mockedUseInboxEmailsQuery.mockImplementation(
-      addressId =>
-        ({
-          data: {
-            items:
-              addressId === "a3"
-                ? [{ id: "e3", subject: "third", from: "from3@example.com" }]
-                : addressId
-                  ? (emailsByAddress[addressId] ?? [])
-                  : [],
-          },
-          isLoading: false,
-          isFetching: false,
-          error: null,
-        }) as unknown as ReturnType<typeof useInboxEmailsQuery>
+    mockedUseInboxEmailsQuery.mockImplementation(addressId =>
+      fromPartial<ReturnType<typeof useInboxEmailsQuery>>({
+        data: {
+          items:
+            addressId === "a3"
+              ? [{ id: "e3", subject: "third", from: "from3@example.com" }]
+              : addressId
+                ? (emailsByAddress[addressId] ?? [])
+                : [],
+        },
+        isLoading: false,
+        isFetching: false,
+        error: null,
+      })
     );
 
     const { router } = renderInboxRoute(["/inbox/a3"]);
@@ -621,12 +647,12 @@ describe("InboxPage", () => {
     );
     expect(router.state.location.pathname).toBe("/inbox/a3");
 
-    addressesQueryState = {
+    addressesQueryState = fromPartial<ReturnType<typeof useAllAddressesQuery>>({
       data: freshAddresses,
       isLoading: false,
       isFetching: false,
       error: null,
-    };
+    });
 
     await act(async () => {
       await router.navigate("/inbox/a3?refetch=1");

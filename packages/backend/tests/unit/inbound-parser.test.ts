@@ -1,4 +1,4 @@
-import * as fc from "fast-check";
+import { assert, integer, property, string } from "fast-check";
 import {
   capTextForStorage,
   extractBodiesFromRaw,
@@ -141,26 +141,22 @@ describe("inbound email parser", () => {
   });
 
   it("property check: capTextForStorage returns undefined when utf8 bytes exceed max", async () => {
-    await fc.assert(
-      fc.property(
-        fc.string(),
-        fc.integer({ min: 1, max: 32 }),
-        (value, max) => {
-          const output = capTextForStorage(value, max);
-          const bytes = new TextEncoder().encode(value).byteLength;
+    await assert(
+      property(string(), integer({ min: 1, max: 32 }), (value, max) => {
+        const output = capTextForStorage(value, max);
+        const bytes = new TextEncoder().encode(value).byteLength;
 
-          if (value.length === 0) {
-            expect(output).toBeUndefined();
-            return;
-          }
-
-          if (bytes <= max) {
-            expect(output).toBe(value);
-          } else {
-            expect(output).toBeUndefined();
-          }
+        if (value.length === 0) {
+          expect(output).toBeUndefined();
+          return;
         }
-      )
+
+        if (bytes <= max) {
+          expect(output).toBe(value);
+        } else {
+          expect(output).toBeUndefined();
+        }
+      })
     );
   });
 });

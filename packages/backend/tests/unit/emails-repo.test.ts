@@ -1,4 +1,7 @@
-import { SQLiteAsyncDialect } from "drizzle-orm/sqlite-core";
+import type { AppDb } from "@/platform/db/client";
+import { fromPartial } from "@total-typescript/shoehorn";
+import type { SQL } from "drizzle-orm";
+import { renderSql } from "../fixtures/sql";
 import {
   buildDeleteEmailByIdAndAddressStatement,
   buildDecrementAddressEmailCountStatement,
@@ -15,8 +18,6 @@ import {
   searchEmailsForAddress,
 } from "@/modules/emails/repo";
 
-const dialect = new SQLiteAsyncDialect();
-
 const createPreparedStatement = (query: string) => {
   const statement = {
     query,
@@ -30,24 +31,21 @@ const createPreparedStatement = (query: string) => {
   return statement;
 };
 
-const renderSql = (fragment: unknown) =>
-  dialect.sqlToQuery(fragment as Parameters<typeof dialect.sqlToQuery>[0]);
-
 const createSelectChain = () => {
   const state: {
-    where?: unknown;
-    orderBy?: Array<unknown>;
+    where?: SQL;
+    orderBy?: Array<SQL>;
     groupBy?: Array<unknown>;
-    innerJoinOns?: Array<unknown>;
+    innerJoinOns?: Array<SQL>;
   } = {};
 
   const chain = {
     from: vi.fn(() => chain),
-    innerJoin: vi.fn((_: unknown, on: unknown) => {
+    innerJoin: vi.fn((_: unknown, on: SQL) => {
       state.innerJoinOns = [...(state.innerJoinOns ?? []), on];
       return chain;
     }),
-    where: vi.fn((value: unknown) => {
+    where: vi.fn((value: SQL) => {
       state.where = value;
       return chain;
     }),
@@ -55,39 +53,27 @@ const createSelectChain = () => {
       state.groupBy = values;
       return chain;
     }),
-    orderBy: vi.fn((...values: Array<unknown>) => {
+    orderBy: vi.fn((...values: Array<SQL>) => {
       state.orderBy = values;
       return chain;
     }),
     get: vi.fn(() => Promise.resolve(null)),
   };
 
-  const db = {
+  const db = fromPartial<AppDb>({
     select: vi.fn(() => chain),
-  } as unknown as AppDbLike;
+  });
 
   return { db, state, chain };
 };
 
-type AppDbLike = {
-  select: ReturnType<typeof vi.fn>;
-};
-
 describe("emails repo", () => {
   it("builds a decrement statement for the address email count", () => {
-    const db = {
-      $client: {
-        prepare: vi.fn((query: string) => createPreparedStatement(query)),
-      },
-    } as unknown as Parameters<
-      typeof buildDecrementAddressEmailCountStatement
-    >[0];
+    const prepare = vi.fn((query: string) => createPreparedStatement(query));
+    const db = fromPartial<AppDb>({ $client: { prepare } });
 
-    const statement = buildDecrementAddressEmailCountStatement(
-      db,
-      "address-1",
-      "email-1"
-    ) as unknown as { query: string; values: Array<unknown> };
+    buildDecrementAddressEmailCountStatement(db, "address-1", "email-1");
+    const statement = prepare.mock.results[0]?.value;
 
     expect(statement.query).toContain("UPDATE email_addresses");
     expect(statement.query).toContain(
@@ -97,19 +83,11 @@ describe("emails repo", () => {
   });
 
   it("builds address-scoped delete statements for email rows", () => {
-    const db = {
-      $client: {
-        prepare: vi.fn((query: string) => createPreparedStatement(query)),
-      },
-    } as unknown as Parameters<
-      typeof buildDeleteEmailByIdAndAddressStatement
-    >[0];
+    const prepare = vi.fn((query: string) => createPreparedStatement(query));
+    const db = fromPartial<AppDb>({ $client: { prepare } });
 
-    const statement = buildDeleteEmailByIdAndAddressStatement(
-      db,
-      "email-1",
-      "address-1"
-    ) as unknown as { query: string; values: Array<unknown> };
+    buildDeleteEmailByIdAndAddressStatement(db, "email-1", "address-1");
+    const statement = prepare.mock.results[0]?.value;
 
     expect(statement.query).toContain(
       "DELETE FROM emails WHERE id = ? AND address_id = ?"
@@ -119,11 +97,11 @@ describe("emails repo", () => {
 
   it("returns no search results for punctuation-only queries without touching the database", async () => {
     const prepare = vi.fn();
-    const db = {
+    const db = fromPartial<Parameters<typeof searchEmailsForAddress>[0]["db"]>({
       $client: {
         prepare,
       },
-    } as unknown as Parameters<typeof searchEmailsForAddress>[0]["db"];
+    });
 
     await expect(
       searchEmailsForAddress({
@@ -168,11 +146,11 @@ describe("emails repo", () => {
       statement.query = query;
       return statement;
     });
-    const db = {
+    const db = fromPartial<Parameters<typeof searchEmailsForAddress>[0]["db"]>({
       $client: {
         prepare,
       },
-    } as unknown as Parameters<typeof searchEmailsForAddress>[0]["db"];
+    });
 
     await expect(
       searchEmailsForAddress({
@@ -220,11 +198,11 @@ describe("emails repo", () => {
         results: [],
       }),
     };
-    const db = {
+    const db = fromPartial<Parameters<typeof searchEmailsForAddress>[0]["db"]>({
       $client: {
         prepare: vi.fn(() => statement),
       },
-    } as unknown as Parameters<typeof searchEmailsForAddress>[0]["db"];
+    });
 
     await searchEmailsForAddress({
       db,
@@ -238,18 +216,18 @@ describe("emails repo", () => {
 
   it("builds bounded address listings with after and before filters", () => {
     const state: {
-      where?: unknown;
-      orderBy?: Array<unknown>;
+      where?: SQL;
+      orderBy?: Array<SQL>;
       limit?: number;
       offset?: number;
     } = {};
     const chain = {
       from: vi.fn(() => chain),
-      where: vi.fn((value: unknown) => {
+      where: vi.fn((value: SQL) => {
         state.where = value;
         return chain;
       }),
-      orderBy: vi.fn((...values: Array<unknown>) => {
+      orderBy: vi.fn((...values: Array<SQL>) => {
         state.orderBy = values;
         return chain;
       }),
@@ -262,9 +240,9 @@ describe("emails repo", () => {
         return chain;
       }),
     };
-    const db = {
+    const db = fromPartial<Parameters<typeof listEmailsForAddress>[0]["db"]>({
       select: vi.fn(() => chain),
-    } as unknown as Parameters<typeof listEmailsForAddress>[0]["db"];
+    });
 
     listEmailsForAddress({
       db,
@@ -293,9 +271,11 @@ describe("emails repo", () => {
   });
 
   it("returns an empty attachment-count list without issuing a select when no emails are provided", async () => {
-    const db = {
-      select: vi.fn(),
-    } as unknown as Parameters<typeof findAttachmentCountsForEmails>[0];
+    const db = fromPartial<Parameters<typeof findAttachmentCountsForEmails>[0]>(
+      {
+        select: vi.fn(),
+      }
+    );
 
     await expect(
       findAttachmentCountsForEmails(db, "org-1", [])
@@ -307,9 +287,13 @@ describe("emails repo", () => {
     const byId = createSelectChain();
     const byValue = createSelectChain();
 
-    void findAddressByIdAndOrganization(byId.db as never, "org-1", "address-1");
+    void findAddressByIdAndOrganization(
+      fromPartial(byId.db),
+      "org-1",
+      "address-1"
+    );
     void findAddressByValueAndOrganization(
-      byValue.db as never,
+      fromPartial(byValue.db),
       "org-1",
       "ops@spinupmail.com"
     );
@@ -324,7 +308,7 @@ describe("emails repo", () => {
   it("groups attachment counts by email within the organization", () => {
     const { db, state } = createSelectChain();
 
-    void findAttachmentCountsForEmails(db as never, "org-1", [
+    void findAttachmentCountsForEmails(fromPartial(db), "org-1", [
       "email-1",
       "email-2",
     ]);
@@ -342,17 +326,17 @@ describe("emails repo", () => {
     const del = createSelectChain();
 
     void findEmailDetailByIdAndOrganization(
-      detail.db as never,
+      fromPartial(detail.db),
       "org-1",
       "email-1"
     );
     void findEmailRawSourceByIdAndOrganization(
-      raw.db as never,
+      fromPartial(raw.db),
       "org-1",
       "email-1"
     );
     void findEmailDeleteTargetByIdAndOrganization(
-      del.db as never,
+      fromPartial(del.db),
       "org-1",
       "email-1"
     );
@@ -384,18 +368,18 @@ describe("emails repo", () => {
     const attachmentKeys = createSelectChain();
 
     void findEmailAttachmentsByEmailAndOrganization(
-      attachments.db as never,
+      fromPartial(attachments.db),
       "org-1",
       "email-1"
     );
     void findAttachmentByIdsAndOrganization(
-      singleAttachment.db as never,
+      fromPartial(singleAttachment.db),
       "org-1",
       "email-1",
       "attachment-1"
     );
     void findAttachmentKeysByEmailAndOrganization(
-      attachmentKeys.db as never,
+      fromPartial(attachmentKeys.db),
       "org-1",
       "email-1"
     );

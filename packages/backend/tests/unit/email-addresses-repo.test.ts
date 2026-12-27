@@ -1,4 +1,6 @@
-import { SQLiteAsyncDialect } from "drizzle-orm/sqlite-core";
+import { fromPartial } from "@total-typescript/shoehorn";
+import type { SQL } from "drizzle-orm";
+import { renderSql } from "../fixtures/sql";
 import {
   countAddressesByOrganization,
   insertAddress,
@@ -6,26 +8,21 @@ import {
   listRecentAddressActivityPage,
 } from "@/modules/email-addresses/repo";
 
-const dialect = new SQLiteAsyncDialect();
-
-const renderSql = (fragment: unknown) =>
-  dialect.sqlToQuery(fragment as Parameters<typeof dialect.sqlToQuery>[0]);
-
 const createQueryChain = () => {
   const state: {
-    where?: unknown;
-    orderBy?: Array<unknown>;
+    where?: SQL;
+    orderBy?: Array<SQL>;
     limit?: number;
     offset?: number;
   } = {};
 
   const chain = {
     from: vi.fn(() => chain),
-    where: vi.fn((value: unknown) => {
+    where: vi.fn((value: SQL) => {
       state.where = value;
       return chain;
     }),
-    orderBy: vi.fn((...values: Array<unknown>) => {
+    orderBy: vi.fn((...values: Array<SQL>) => {
       state.orderBy = values;
       return chain;
     }),
@@ -40,10 +37,12 @@ const createQueryChain = () => {
     get: vi.fn(() => Promise.resolve({ count: 0 })),
   };
 
-  const db = {
+  const db = fromPartial<
+    Parameters<typeof listAddressesByOrganization>[0]["db"]
+  >({
     select: vi.fn(() => chain),
     run: vi.fn(),
-  } as unknown as Parameters<typeof listAddressesByOrganization>[0]["db"];
+  });
 
   return { db, state, chain };
 };
@@ -138,9 +137,9 @@ describe("email addresses repo", () => {
 
   it("inserts addresses with organization caps, expiry timestamps, and autocreate flags", async () => {
     const run = vi.fn().mockResolvedValue({ meta: { changes: 1 } });
-    const db = {
+    const db = fromPartial<Parameters<typeof insertAddress>[0]>({
       run,
-    } as unknown as Parameters<typeof insertAddress>[0];
+    });
 
     await insertAddress(
       db,

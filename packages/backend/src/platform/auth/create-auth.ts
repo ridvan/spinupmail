@@ -1,4 +1,4 @@
-import type { IncomingRequestCfProperties } from "@cloudflare/workers-types";
+import type { RequestGeolocation } from "@/platform/auth/geolocation";
 import type { WorkerExecutionContext } from "@/shared/worker-context";
 import { betterAuth } from "better-auth";
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
@@ -91,20 +91,9 @@ const verifyPasswordWithNodeCrypto = async ({
   }
 };
 
-const getCloudflareGeolocation = (cf?: IncomingRequestCfProperties) => ({
-  timezone: cf?.timezone,
-  city: cf?.city,
-  country: cf?.country,
-  region: cf?.region,
-  regionCode: cf?.regionCode,
-  colo: cf?.colo,
-  latitude: cf?.latitude,
-  longitude: cf?.longitude,
-});
-
 function createAuth(
   env?: CloudflareBindings,
-  cf?: IncomingRequestCfProperties,
+  geolocation?: RequestGeolocation,
   executionContext?: WorkerExecutionContext
 ) {
   const enableE2ETestUtils = isE2ETestUtilsEnabled(env);
@@ -245,7 +234,7 @@ function createAuth(
           before: async session => ({
             data: {
               ...session,
-              ...getCloudflareGeolocation(cf),
+              ...geolocation,
             },
           }),
         },

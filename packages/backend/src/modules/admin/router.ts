@@ -200,7 +200,7 @@ export const createAdminRouter = () => {
       const input = c.req.valid("json");
 
       try {
-        const result = await performAdminUserAction({
+        const response = await performAdminUserAction({
           env: c.env,
           runImpersonation:
             input.action === "impersonate"
@@ -225,10 +225,7 @@ export const createAdminRouter = () => {
           actorRole: session.user.role,
           input,
         });
-        if (result instanceof Response) {
-          return result;
-        }
-        return c.json(result, 200);
+        return response ?? c.json({ ok: true }, 200);
       } catch (error) {
         const response = getAdminActionErrorResponse(error);
         if (response) {

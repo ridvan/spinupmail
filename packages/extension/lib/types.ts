@@ -6,6 +6,7 @@ import type {
   ExtensionBootstrapResponse,
   ExtensionInvitation,
 } from "@spinupmail/contracts";
+import { z } from "zod";
 
 export type ConnectionMode = "hosted" | "custom";
 
@@ -36,22 +37,11 @@ export type PopupFocusIntent = {
   emailId: string;
 };
 
-export type SignInHostedMessage = {
-  type: "auth:sign-in-hosted";
-};
+export const runtimeMessageSchema = z.object({
+  type: z.enum(["auth:sign-in-hosted", "auth:sign-out", "popup:opened"]),
+});
 
-export type SignOutMessage = {
-  type: "auth:sign-out";
-};
-
-export type PopupOpenedMessage = {
-  type: "popup:opened";
-};
-
-export type RuntimeMessage =
-  | PopupOpenedMessage
-  | SignInHostedMessage
-  | SignOutMessage;
+export type RuntimeMessage = z.infer<typeof runtimeMessageSchema>;
 
 export type RuntimeResponse = { ok: true } | { ok: false; error: string };
 

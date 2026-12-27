@@ -1,3 +1,4 @@
+import { emailListResponseSchema } from "@spinupmail/contracts";
 import { getAdminOrganizations } from "@/modules/admin/service";
 import { listEmails } from "@/modules/emails/service";
 import { getAddressIntegrationsByAddressIds } from "@/modules/integrations/service";
@@ -43,8 +44,7 @@ describe("lists longer than D1's parameter limit", () => {
     });
 
     expect(result.status).toBe(200);
-    const items = (result.body as { items: Array<Record<string, unknown>> })
-      .items;
+    const { items } = emailListResponseSchema.parse(result.body);
     expect(items).toHaveLength(100);
     expect(items[0]).toMatchObject({ id: "email-100", attachmentCount: 1 });
   });

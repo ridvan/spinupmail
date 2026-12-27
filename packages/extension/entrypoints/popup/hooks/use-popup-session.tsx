@@ -1,4 +1,4 @@
-import * as React from "react";
+import { createContext, useContext } from "react";
 import type { AuthState } from "@/lib/types";
 
 export type PopupSessionValue = {
@@ -22,11 +22,12 @@ export type PopupSessionValue = {
   toggleNotifications: () => Promise<void>;
 };
 
-export const PopupSessionContext =
-  React.createContext<PopupSessionValue | null>(null);
+export const PopupSessionContext = createContext<PopupSessionValue | null>(
+  null
+);
 
 export function usePopupSession() {
-  const context = React.useContext(PopupSessionContext);
+  const context = useContext(PopupSessionContext);
 
   if (!context) {
     throw new Error("usePopupSession must be used inside PopupSessionProvider");

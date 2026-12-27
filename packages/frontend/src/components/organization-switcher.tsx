@@ -1,4 +1,5 @@
-import * as React from "react";
+import { useMemo, useRef, useState } from "react";
+import type { FormEvent as ReactFormEvent } from "react";
 import NumberFlow from "@number-flow/react";
 import {
   ArrowRight01Icon,
@@ -64,6 +65,7 @@ import {
   useUserInvitationsQuery,
 } from "@/features/organization/hooks/use-organizations";
 import type { OrganizationItem } from "@/features/organization/hooks/use-organizations";
+import { toErrorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 
 const MAX_ORGANIZATIONS = 3;
@@ -82,29 +84,29 @@ export const OrganizationSwitcher = () => {
   const userInvitationsQuery = useUserInvitationsQuery();
   const setActiveMutation = useSetActiveOrganizationMutation();
   const createMutation = useCreateOrganizationMutation();
-  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
-  const [isDropdownOpen, setIsDropdownOpen] = React.useState(false);
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = React.useState(false);
-  const [organizationName, setOrganizationName] = React.useState("");
-  const [createErrorMessage, setCreateErrorMessage] = React.useState<
-    string | null
-  >(null);
-  const chevronsRef = React.useRef<ChevronsUpDownIconHandle | null>(null);
-  const cancelCreateIconRef = React.useRef<XIconHandle | null>(null);
-  const confirmCreateIconRef = React.useRef<PlusIconHandle | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [organizationName, setOrganizationName] = useState("");
+  const [createErrorMessage, setCreateErrorMessage] = useState<string | null>(
+    null
+  );
+  const chevronsRef = useRef<ChevronsUpDownIconHandle | null>(null);
+  const cancelCreateIconRef = useRef<XIconHandle | null>(null);
+  const confirmCreateIconRef = useRef<PlusIconHandle | null>(null);
 
   const organizations: Array<OrganizationItem> = organizationsQuery.data ?? [];
   const activeOrganization =
     organizations.find(org => org.id === activeOrganizationId) ??
     organizations[0];
-  const organizationStatsById = React.useMemo(() => {
+  const organizationStatsById = useMemo(() => {
     const stats = organizationStatsQuery.data ?? [];
     return new Map(stats.map(item => [item.organizationId, item]));
   }, [organizationStatsQuery.data]);
   const activeOrganizationStats = activeOrganization
     ? organizationStatsById.get(activeOrganization.id)
     : undefined;
-  const pendingInvitations = React.useMemo(
+  const pendingInvitations = useMemo(
     () =>
       (userInvitationsQuery.data ?? []).filter(
         invitation => invitation.status === "pending"
@@ -162,7 +164,7 @@ export const OrganizationSwitcher = () => {
     try {
       await setActiveMutation.mutateAsync(organizationId);
     } catch (error) {
-      setErrorMessage((error as Error).message);
+      setErrorMessage(toErrorMessage(error));
     }
   };
 
@@ -196,7 +198,7 @@ export const OrganizationSwitcher = () => {
     setIsCreateDialogOpen(true);
   };
 
-  const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleCreate = async (event: ReactFormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (isCreateDisabled || trimmedOrganizationName.length < 2) {
@@ -222,7 +224,7 @@ export const OrganizationSwitcher = () => {
       resetCreateDialog();
       await navigate("/", { replace: true });
     } catch (error) {
-      setCreateErrorMessage((error as Error).message);
+      setCreateErrorMessage(toErrorMessage(error));
     }
   };
 
@@ -531,7 +533,10 @@ export const OrganizationSwitcher = () => {
               teammates after it&apos;s created.
             </DialogDescription>
           </DialogHeader>
-          <form className="space-y-4" onSubmit={handleCreate}>
+          <form
+            className="space-y-4"
+            onSubmit={event => void handleCreate(event)}
+          >
             <div className="space-y-2">
               <Label htmlFor="organization-name">Organization name</Label>
               <Input

@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { OrganizationOnboardingPage } from "@/pages/organization-onboarding-page";
@@ -74,45 +75,59 @@ describe("OrganizationOnboardingPage", () => {
     setActiveOrganizationMutateAsync.mockResolvedValue({ success: true });
     acceptInvitationMutateAsync.mockResolvedValue({ success: true });
 
-    mockedUseAuth.mockReturnValue({
-      activeOrganizationId: null,
-      refreshSession,
-      signOut,
-      isSigningOut: false,
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        activeOrganizationId: null,
+        refreshSession,
+        signOut,
+        isSigningOut: false,
+      })
+    );
 
-    mockedUseOrganizationInvitationQuery.mockReturnValue({
-      data: null,
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useOrganizationInvitationQuery>);
+    mockedUseOrganizationInvitationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationInvitationQuery>>({
+        data: null,
+        isLoading: false,
+        error: null,
+      })
+    );
 
-    mockedUseUserInvitationsQuery.mockReturnValue({
-      data: [],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useUserInvitationsQuery>);
+    mockedUseUserInvitationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useUserInvitationsQuery>>({
+        data: [],
+        isLoading: false,
+        error: null,
+      })
+    );
 
-    mockedUseOrganizationsQuery.mockReturnValue({
-      data: [],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useOrganizationsQuery>);
+    mockedUseOrganizationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationsQuery>>({
+        data: [],
+        isLoading: false,
+        error: null,
+      })
+    );
 
-    mockedUseCreateOrganizationMutation.mockReturnValue({
-      mutateAsync: createOrganizationMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useCreateOrganizationMutation>);
+    mockedUseCreateOrganizationMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useCreateOrganizationMutation>>({
+        mutateAsync: createOrganizationMutateAsync,
+        isPending: false,
+      })
+    );
 
-    mockedUseSetActiveOrganizationMutation.mockReturnValue({
-      mutateAsync: setActiveOrganizationMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useSetActiveOrganizationMutation>);
+    mockedUseSetActiveOrganizationMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useSetActiveOrganizationMutation>>({
+        mutateAsync: setActiveOrganizationMutateAsync,
+        isPending: false,
+      })
+    );
 
-    mockedUseAcceptInvitationMutation.mockReturnValue({
-      mutateAsync: acceptInvitationMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useAcceptInvitationMutation>);
+    mockedUseAcceptInvitationMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useAcceptInvitationMutation>>({
+        mutateAsync: acceptInvitationMutateAsync,
+        isPending: false,
+      })
+    );
   });
 
   it("creates an organization, refreshes session, and navigates to sanitized next", async () => {
@@ -133,15 +148,17 @@ describe("OrganizationOnboardingPage", () => {
   });
 
   it("accepts invitation from explicit invitation query and navigates", async () => {
-    mockedUseOrganizationInvitationQuery.mockReturnValue({
-      data: {
-        id: "inv-query",
-        organizationName: "Acme",
-        inviterEmail: "owner@example.com",
-      },
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useOrganizationInvitationQuery>);
+    mockedUseOrganizationInvitationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationInvitationQuery>>({
+        data: {
+          id: "inv-query",
+          organizationName: "Acme",
+          inviterEmail: "owner@example.com",
+        },
+        isLoading: false,
+        error: null,
+      })
+    );
 
     const { router } = renderPage([
       "/onboarding/organization?invitationId=inv-query&next=/inbox",
@@ -157,24 +174,26 @@ describe("OrganizationOnboardingPage", () => {
   });
 
   it("accepts invitation from pending invitation list and filters non-pending entries", async () => {
-    mockedUseUserInvitationsQuery.mockReturnValue({
-      data: [
-        {
-          id: "inv-pending",
-          organizationName: "Pending Org",
-          role: "member",
-          status: "pending",
-        },
-        {
-          id: "inv-accepted",
-          organizationName: "Accepted Org",
-          role: "member",
-          status: "accepted",
-        },
-      ],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useUserInvitationsQuery>);
+    mockedUseUserInvitationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useUserInvitationsQuery>>({
+        data: [
+          {
+            id: "inv-pending",
+            organizationName: "Pending Org",
+            role: "member",
+            status: "pending",
+          },
+          {
+            id: "inv-accepted",
+            organizationName: "Accepted Org",
+            role: "member",
+            status: "accepted",
+          },
+        ],
+        isLoading: false,
+        error: null,
+      })
+    );
 
     const { router } = renderPage(["/onboarding/organization?next=/inbox"]);
 
@@ -190,14 +209,16 @@ describe("OrganizationOnboardingPage", () => {
   });
 
   it("shows existing organizations section when no active org exists and orgs are available", () => {
-    mockedUseOrganizationsQuery.mockReturnValue({
-      data: [
-        { id: "org-1", name: "Acme", slug: "acme" },
-        { id: "org-2", name: "Beta", slug: "beta" },
-      ],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useOrganizationsQuery>);
+    mockedUseOrganizationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationsQuery>>({
+        data: [
+          { id: "org-1", name: "Acme", slug: "acme" },
+          { id: "org-2", name: "Beta", slug: "beta" },
+        ],
+        isLoading: false,
+        error: null,
+      })
+    );
 
     renderPage(["/onboarding/organization"]);
 
@@ -206,29 +227,35 @@ describe("OrganizationOnboardingPage", () => {
   });
 
   it("hides existing organizations section when active organization already exists", () => {
-    mockedUseOrganizationsQuery.mockReturnValue({
-      data: [{ id: "org-1", name: "Acme", slug: "acme" }],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useOrganizationsQuery>);
-    mockedUseUserInvitationsQuery.mockReturnValue({
-      data: [
-        {
-          id: "inv-1",
-          organizationName: "Shared Org",
-          role: "member",
-          status: "pending",
-        },
-      ],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useUserInvitationsQuery>);
-    mockedUseAuth.mockReturnValue({
-      activeOrganizationId: "org-1",
-      refreshSession,
-      signOut,
-      isSigningOut: false,
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseOrganizationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationsQuery>>({
+        data: [{ id: "org-1", name: "Acme", slug: "acme" }],
+        isLoading: false,
+        error: null,
+      })
+    );
+    mockedUseUserInvitationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useUserInvitationsQuery>>({
+        data: [
+          {
+            id: "inv-1",
+            organizationName: "Shared Org",
+            role: "member",
+            status: "pending",
+          },
+        ],
+        isLoading: false,
+        error: null,
+      })
+    );
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        activeOrganizationId: "org-1",
+        refreshSession,
+        signOut,
+        isSigningOut: false,
+      })
+    );
 
     renderPage(["/onboarding/organization"]);
     expect(screen.queryByText("Already have organizations?")).toBeNull();

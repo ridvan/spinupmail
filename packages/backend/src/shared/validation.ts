@@ -1,10 +1,17 @@
+import { z } from "zod";
 import {
-  ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS,
   ADDRESS_MAX_RECEIVED_EMAIL_COUNT_MAX,
   DOMAIN_HOSTNAME_REGEX,
+  maxReceivedEmailActionSchema,
   sanitizeLocalPart,
 } from "@spinupmail/contracts";
+import type {
+  InboundRatePolicy,
+  JsonValue,
+  MaxReceivedEmailAction,
+} from "@spinupmail/contracts";
 import { normalizeDomain } from "./env";
+import { parseJson } from "./json";
 
 export {
   ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS,
@@ -115,18 +122,30 @@ export const applyForcedLocalPartPrefix = (
   return `${prefixedStart}${localPart}`;
 };
 
-export const parseAddressMeta = (meta: string | null | undefined): unknown => {
+/** Older addresses may hold plain text, which is returned unchanged. */
+export const parseAddressMeta = (
+  meta: string | null | undefined
+): JsonValue => {
   if (!meta) {
     return null;
   }
   try {
-    return JSON.parse(meta);
+    return parseJson(meta);
   } catch {
     return meta;
   }
 };
 
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
+/** Settings kept in an address's metadata, next to keys the API user chose. */
+type AddressMeta = {
+  allowedFromDomains?: unknown;
+  blockedSenderDomains?: unknown;
+  inboundRatePolicy?: unknown;
+  maxReceivedEmailAction?: unknown;
+  maxReceivedEmailCount?: unknown;
+};
+
+const isAddressMeta = (value: unknown): value is AddressMeta =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 export const normalizeAllowedFromDomains = (value: unknown) => {
@@ -146,100 +165,74 @@ export const normalizeAllowedFromDomains = (value: unknown) => {
 export const normalizeBlockedSenderDomains = normalizeAllowedFromDomains;
 
 export const getAllowedFromDomainsFromMeta = (meta: unknown) => {
-  if (!isRecord(meta)) {
+  if (!isAddressMeta(meta)) {
     return [];
   }
   return normalizeAllowedFromDomains(meta.allowedFromDomains);
 };
 
 export const getBlockedSenderDomainsFromMeta = (meta: unknown) => {
-  if (!isRecord(meta)) {
+  if (!isAddressMeta(meta)) {
     return [];
   }
   return normalizeBlockedSenderDomains(meta.blockedSenderDomains);
 };
 
-export type AddressMaxReceivedEmailAction =
-  (typeof ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS)[number];
-
-export type InboundRatePolicy = {
-  senderDomainSoftMax?: number;
-  senderDomainSoftWindowSeconds?: number;
-  senderDomainBlockMax?: number;
-  senderDomainBlockWindowSeconds?: number;
-  senderAddressBlockMax?: number;
-  senderAddressBlockWindowSeconds?: number;
-  inboxBlockMax?: number;
-  inboxBlockWindowSeconds?: number;
-  dedupeWindowSeconds?: number;
-  initialBlockSeconds?: number;
-  maxBlockSeconds?: number;
-};
+export type { InboundRatePolicy };
+export type AddressMaxReceivedEmailAction = MaxReceivedEmailAction;
 
 const INBOUND_RATE_POLICY_INT_MAX = 864_000;
 
-const normalizeInboundRatePolicyNumber = (value: unknown) => {
-  if (typeof value !== "number") {
-    return undefined;
-  }
-  if (!Number.isInteger(value) || value <= 0) {
-    return undefined;
-  }
-  return Math.min(value, INBOUND_RATE_POLICY_INT_MAX);
-};
+/** Limits that are not positive whole numbers are ignored, not rejected. */
+const storedRateLimitSchema = z
+  .number()
+  .int()
+  .positive()
+  .transform(limit => Math.min(limit, INBOUND_RATE_POLICY_INT_MAX))
+  .optional()
+  .catch(undefined);
+
+const storedInboundRatePolicySchema = z.object({
+  senderDomainSoftMax: storedRateLimitSchema,
+  senderDomainSoftWindowSeconds: storedRateLimitSchema,
+  senderDomainBlockMax: storedRateLimitSchema,
+  senderDomainBlockWindowSeconds: storedRateLimitSchema,
+  senderAddressBlockMax: storedRateLimitSchema,
+  senderAddressBlockWindowSeconds: storedRateLimitSchema,
+  inboxBlockMax: storedRateLimitSchema,
+  inboxBlockWindowSeconds: storedRateLimitSchema,
+  dedupeWindowSeconds: storedRateLimitSchema,
+  initialBlockSeconds: storedRateLimitSchema,
+  maxBlockSeconds: storedRateLimitSchema,
+});
 
 export const normalizeInboundRatePolicy = (
   value: unknown
 ): InboundRatePolicy | null => {
-  if (!isRecord(value)) {
+  const stored = storedInboundRatePolicySchema.safeParse(value).data;
+  if (!stored) {
     return null;
   }
 
   const policy: InboundRatePolicy = {};
-
-  const assign = (key: keyof InboundRatePolicy, rawValue: unknown) => {
-    const normalized = normalizeInboundRatePolicyNumber(rawValue);
-    if (normalized !== undefined) {
-      policy[key] = normalized;
+  for (const key of storedInboundRatePolicySchema.keyof().options) {
+    const limit = stored[key];
+    if (limit !== undefined) {
+      policy[key] = limit;
     }
-  };
-
-  assign("senderDomainSoftMax", value.senderDomainSoftMax);
-  assign("senderDomainSoftWindowSeconds", value.senderDomainSoftWindowSeconds);
-  assign("senderDomainBlockMax", value.senderDomainBlockMax);
-  assign(
-    "senderDomainBlockWindowSeconds",
-    value.senderDomainBlockWindowSeconds
-  );
-  assign("senderAddressBlockMax", value.senderAddressBlockMax);
-  assign(
-    "senderAddressBlockWindowSeconds",
-    value.senderAddressBlockWindowSeconds
-  );
-  assign("inboxBlockMax", value.inboxBlockMax);
-  assign("inboxBlockWindowSeconds", value.inboxBlockWindowSeconds);
-  assign("dedupeWindowSeconds", value.dedupeWindowSeconds);
-  assign("initialBlockSeconds", value.initialBlockSeconds);
-  assign("maxBlockSeconds", value.maxBlockSeconds);
-
+  }
   return Object.keys(policy).length > 0 ? policy : null;
 };
 
 export const getInboundRatePolicyFromMeta = (meta: unknown) => {
-  if (!isRecord(meta)) {
+  if (!isAddressMeta(meta)) {
     return null;
   }
   return normalizeInboundRatePolicy(meta.inboundRatePolicy);
 };
 
-const isAddressMaxReceivedEmailAction = (
-  value: unknown
-): value is AddressMaxReceivedEmailAction =>
-  typeof value === "string" &&
-  (ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS as ReadonlyArray<string>).includes(value);
-
 export const getMaxReceivedEmailCountFromMeta = (meta: unknown) => {
-  if (!isRecord(meta)) {
+  if (!isAddressMeta(meta)) {
     return null;
   }
 
@@ -259,12 +252,14 @@ export const getMaxReceivedEmailCountFromMeta = (meta: unknown) => {
 export const getMaxReceivedEmailActionFromMeta = (
   meta: unknown
 ): AddressMaxReceivedEmailAction => {
-  if (!isRecord(meta)) {
+  if (!isAddressMeta(meta)) {
     return "cleanAll";
   }
 
-  const raw = meta.maxReceivedEmailAction;
-  return isAddressMaxReceivedEmailAction(raw) ? raw : "cleanAll";
+  return (
+    maxReceivedEmailActionSchema.safeParse(meta.maxReceivedEmailAction).data ??
+    "cleanAll"
+  );
 };
 
 export const applyMaxReceivedEmailLimitToMeta = ({
@@ -283,7 +278,7 @@ export const applyMaxReceivedEmailLimitToMeta = ({
 
     try {
       const parsed: unknown = JSON.parse(meta);
-      if (!isRecord(parsed)) {
+      if (!isAddressMeta(parsed)) {
         return meta;
       }
 
@@ -307,7 +302,7 @@ export const applyMaxReceivedEmailLimitToMeta = ({
 
   try {
     const parsed: unknown = JSON.parse(meta);
-    if (!isRecord(parsed)) {
+    if (!isAddressMeta(parsed)) {
       return null;
     }
     return JSON.stringify({
@@ -365,14 +360,14 @@ export const buildAddressMetaForStorage = (
 
   const nextAllowedFromDomains = allowedFromDomains ?? [];
   const nextBlockedSenderDomains = blockedSenderDomains ?? [];
-  let record: Record<string, unknown>;
+  let record: AddressMeta;
 
   if (meta === undefined || meta === null) {
     record = {};
   } else if (typeof meta === "string") {
     try {
       const parsed: unknown = JSON.parse(meta);
-      if (!isRecord(parsed)) {
+      if (!isAddressMeta(parsed)) {
         return null;
       }
       record = { ...parsed };
@@ -380,7 +375,7 @@ export const buildAddressMetaForStorage = (
       return null;
     }
   } else {
-    if (!isRecord(meta)) {
+    if (!isAddressMeta(meta)) {
       return null;
     }
     record = { ...meta };

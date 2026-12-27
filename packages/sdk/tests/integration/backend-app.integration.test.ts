@@ -1,4 +1,6 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { SpinupMail } from "@/index";
+import { stubAuth } from "../../../backend/tests/fixtures/auth";
 
 const addressServiceMocks = vi.hoisted(() => ({
   listEmailAddresses: vi.fn(),
@@ -48,21 +50,21 @@ const createAuthFactory = (options: {
     "organization" in options ? options.organization : { id: "org-1" };
 
   return () =>
-    ({
+    stubAuth({
       api: {
         getSession: vi.fn().mockResolvedValue(options.session),
         getFullOrganization: vi.fn().mockResolvedValue(organization),
       },
       handler: vi.fn().mockResolvedValue(new Response("ok")),
-    }) as never;
+    });
 };
 
-const bindings = {
+const bindings = fromPartial<CloudflareBindings>({
   EMAIL_DOMAINS: "spinupmail.dev",
   MAX_ADDRESSES_PER_ORGANIZATION: "10",
   MAX_RECEIVED_EMAILS_PER_ORGANIZATION: "1000",
   MAX_RECEIVED_EMAILS_PER_ADDRESS: "100",
-} as unknown as CloudflareBindings;
+});
 
 const executionCtx = {
   waitUntil: vi.fn(),
@@ -145,16 +147,15 @@ describe("SpinupMail SDK backend app integration", () => {
     });
 
     const appFetch: typeof fetch = async (input, init) => {
-      const url =
-        typeof input === "string" || input instanceof URL
-          ? new URL(String(input))
-          : new URL(input.url);
+      const url = new URL(
+        typeof input === "object" && "url" in input ? input.url : input
+      );
 
       return app.request(
         `${url.pathname}${url.search}`,
         init,
         bindings,
-        executionCtx as never
+        fromPartial(executionCtx)
       );
     };
 
@@ -181,13 +182,9 @@ describe("SpinupMail SDK backend app integration", () => {
       queryPayload: {},
     });
 
-    const rawCall = emailServiceMocks.getEmailRaw.mock.calls[0]?.[0] as {
-      env: CloudflareBindings;
-      organizationId: string;
-      emailId: string;
-    };
-    expect(rawCall.organizationId).toBe("org-1");
-    expect(rawCall.emailId).toBe("mail-1");
+    expect(emailServiceMocks.getEmailRaw).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: "org-1", emailId: "mail-1" })
+    );
   }, 15_000);
 
   it("polls through backend routes until a message arrives", async () => {
@@ -279,16 +276,15 @@ describe("SpinupMail SDK backend app integration", () => {
     });
 
     const appFetch: typeof fetch = async (input, init) => {
-      const url =
-        typeof input === "string" || input instanceof URL
-          ? new URL(String(input))
-          : new URL(input.url);
+      const url = new URL(
+        typeof input === "object" && "url" in input ? input.url : input
+      );
 
       return app.request(
         `${url.pathname}${url.search}`,
         init,
         bindings,
-        executionCtx as never
+        fromPartial(executionCtx)
       );
     };
 

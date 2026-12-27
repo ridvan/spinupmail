@@ -454,13 +454,10 @@ describe("SpinupMail SDK client", () => {
     });
 
     const [, init] = fetchMock.mock.calls[0];
-    const body = JSON.parse(String(init?.body)) as {
-      localPart: string;
-      acceptedRiskNotice: boolean;
-    };
-
-    expect(body.acceptedRiskNotice).toBe(true);
-    expect(body.localPart).toMatch(/^sum-[a-z0-9]{12}$/);
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      acceptedRiskNotice: true,
+      localPart: expect.stringMatching(/^sum-[a-z0-9]{12}$/),
+    });
   });
 
   it("rejects out-of-range random bytes when generating localPart suffixes", async () => {
@@ -513,11 +510,9 @@ describe("SpinupMail SDK client", () => {
     });
 
     const [, init] = fetchMock.mock.calls[0];
-    const body = JSON.parse(String(init?.body)) as {
-      localPart: string;
-    };
-
-    expect(body.localPart).toBe("sum-ahov29gn3459");
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      localPart: "sum-ahov29gn3459",
+    });
     expect(getRandomValues).toHaveBeenCalledTimes(2);
   });
 

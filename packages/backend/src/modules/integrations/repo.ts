@@ -1,3 +1,5 @@
+import type { IntegrationEventType } from "@spinupmail/contracts";
+import { z } from "zod";
 import { and, count, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import {
   addressIntegrationSubscriptions,
@@ -176,15 +178,9 @@ export const buildInsertIntegrationStatement = ({
       values.createdByUserId,
       values.publicConfigJson,
       values.activeSecretVersion,
-      values.lastValidatedAt instanceof Date
-        ? values.lastValidatedAt.getTime()
-        : values.lastValidatedAt,
-      values.createdAt instanceof Date
-        ? values.createdAt.getTime()
-        : (values.createdAt ?? Date.now()),
-      values.updatedAt instanceof Date
-        ? values.updatedAt.getTime()
-        : (values.updatedAt ?? Date.now())
+      values.lastValidatedAt?.getTime() ?? null,
+      values.createdAt?.getTime() ?? Date.now(),
+      values.updatedAt?.getTime() ?? Date.now()
     );
 
 export const insertIntegrationSecret = ({
@@ -217,9 +213,7 @@ export const buildInsertIntegrationSecretStatement = ({
       values.integrationId,
       values.version,
       values.encryptedConfigJson,
-      values.createdAt instanceof Date
-        ? values.createdAt.getTime()
-        : values.createdAt
+      values.createdAt?.getTime() ?? Date.now()
     );
 
 export const findActiveIntegrationSecret = ({
@@ -360,7 +354,7 @@ export const deleteAddressSubscriptionsByAddressAndEventType = ({
   db: AppDatabase;
   organizationId: string;
   addressId: string;
-  eventType: string;
+  eventType: IntegrationEventType;
 }) =>
   db
     .delete(addressIntegrationSubscriptions)
@@ -382,7 +376,7 @@ export const buildDeleteAddressSubscriptionsByAddressAndEventTypeStatement = ({
   db: AppDb;
   organizationId: string;
   addressId: string;
-  eventType: string;
+  eventType: IntegrationEventType;
 }) =>
   db.$client
     .prepare(
@@ -443,12 +437,8 @@ export const buildInsertAddressSubscriptionsStatements = ({
         value.integrationId,
         value.eventType,
         value.enabled ? 1 : 0,
-        value.createdAt instanceof Date
-          ? value.createdAt.getTime()
-          : value.createdAt,
-        value.updatedAt instanceof Date
-          ? value.updatedAt.getTime()
-          : value.updatedAt,
+        value.createdAt?.getTime() ?? Date.now(),
+        value.updatedAt?.getTime() ?? Date.now(),
         value.organizationId,
         value.addressId
       )
@@ -497,7 +487,7 @@ export const listEnabledSubscriptionsForAddressAndEvent = ({
   db: AppDb;
   organizationId: string;
   addressId: string;
-  eventType: string;
+  eventType: IntegrationEventType;
 }) =>
   db
     .select({
@@ -579,6 +569,12 @@ const CLAIMABLE_STATUSES_SQL = `('pending', 'retry_scheduled')`;
  * quota and logging the attempt happen in one transaction, so a crash cannot
  * leave an attempt behind that blocks the next one.
  */
+const claimOutcomeSchema = z.object({
+  attemptCount: z.number(),
+  isClaimable: z.number(),
+  isClaimed: z.number(),
+});
+
 export const claimDispatch = async ({
   db,
   dispatchId,
@@ -664,9 +660,7 @@ export const claimDispatch = async ({
       )
       .bind(attemptId, dispatchId),
   ]);
-  const row = result?.results[0] as
-    | { attemptCount: number; isClaimable: number; isClaimed: number }
-    | undefined;
+  const row = claimOutcomeSchema.optional().parse(result?.results[0]);
 
   if (row?.isClaimed) {
     return { status: "claimed", attemptCount: row.attemptCount };

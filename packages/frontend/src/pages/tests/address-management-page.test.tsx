@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { useEffect } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
@@ -48,38 +49,46 @@ describe("AddressManagementPage", () => {
   it("renders stable section anchors for deep links", () => {
     createAddressFormMock.mockClear();
     addressListMock.mockClear();
-    mockedUseAuth.mockReturnValue({
-      user: {
-        id: "user-1",
-      },
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        user: {
+          id: "user-1",
+        },
+      })
+    );
 
-    mockedUseActiveOrganizationQuery.mockReturnValue({
-      data: {
-        members: [
-          {
-            role: "owner",
-            user: {
-              id: "user-1",
+    mockedUseActiveOrganizationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useActiveOrganizationQuery>>({
+        data: {
+          members: [
+            {
+              role: "owner",
+              user: {
+                id: "user-1",
+              },
             },
-          },
-        ],
-      },
-    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
+          ],
+        },
+      })
+    );
 
-    mockedUseIntegrationsQuery.mockReturnValue({
-      data: [],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useIntegrationsQuery>);
+    mockedUseIntegrationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useIntegrationsQuery>>({
+        data: [],
+        isLoading: false,
+        error: null,
+      })
+    );
 
-    mockedUseDomainsQuery.mockReturnValue({
-      data: {
-        items: [],
-      },
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useDomainsQuery>);
+    mockedUseDomainsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useDomainsQuery>>({
+        data: {
+          items: [],
+        },
+        isLoading: false,
+        error: null,
+      })
+    );
 
     render(
       <MemoryRouter>
@@ -101,42 +110,50 @@ describe("AddressManagementPage", () => {
   it("does not pass cached integrations to non-managers", () => {
     createAddressFormMock.mockClear();
     addressListMock.mockClear();
-    mockedUseAuth.mockReturnValue({
-      user: {
-        id: "user-2",
-      },
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        user: {
+          id: "user-2",
+        },
+      })
+    );
 
-    mockedUseActiveOrganizationQuery.mockReturnValue({
-      data: {
-        members: [
-          {
-            role: "member",
-            user: {
-              id: "user-2",
+    mockedUseActiveOrganizationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useActiveOrganizationQuery>>({
+        data: {
+          members: [
+            {
+              role: "member",
+              user: {
+                id: "user-2",
+              },
             },
+          ],
+        },
+      })
+    );
+
+    mockedUseIntegrationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useIntegrationsQuery>>({
+        data: [
+          {
+            id: "integration-1",
           },
         ],
-      },
-    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
+        isLoading: false,
+        error: null,
+      })
+    );
 
-    mockedUseIntegrationsQuery.mockReturnValue({
-      data: [
-        {
-          id: "integration-1",
+    mockedUseDomainsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useDomainsQuery>>({
+        data: {
+          items: [],
         },
-      ],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useIntegrationsQuery>);
-
-    mockedUseDomainsQuery.mockReturnValue({
-      data: {
-        items: [],
-      },
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useDomainsQuery>);
+        isLoading: false,
+        error: null,
+      })
+    );
 
     render(
       <MemoryRouter>
@@ -164,40 +181,48 @@ describe("AddressManagementPage", () => {
   it("forces the addresses tab on edit routes", () => {
     createAddressFormMock.mockClear();
     addressListMock.mockClear();
-    mockedUseAuth.mockReturnValue({
-      user: {
-        id: "user-1",
-      },
-      activeOrganizationId: "org-1",
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        user: {
+          id: "user-1",
+        },
+        activeOrganizationId: "org-1",
+      })
+    );
 
-    mockedUseActiveOrganizationQuery.mockReturnValue({
-      data: {
-        id: "org-1",
-        members: [
-          {
-            role: "owner",
-            user: {
-              id: "user-1",
+    mockedUseActiveOrganizationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useActiveOrganizationQuery>>({
+        data: {
+          id: "org-1",
+          members: [
+            {
+              role: "owner",
+              user: {
+                id: "user-1",
+              },
             },
-          },
-        ],
-      },
-    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
+          ],
+        },
+      })
+    );
 
-    mockedUseIntegrationsQuery.mockReturnValue({
-      data: [],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useIntegrationsQuery>);
+    mockedUseIntegrationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useIntegrationsQuery>>({
+        data: [],
+        isLoading: false,
+        error: null,
+      })
+    );
 
-    mockedUseDomainsQuery.mockReturnValue({
-      data: {
-        items: [],
-      },
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useDomainsQuery>);
+    mockedUseDomainsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useDomainsQuery>>({
+        data: {
+          items: [],
+        },
+        isLoading: false,
+        error: null,
+      })
+    );
 
     render(
       <MemoryRouter
@@ -226,14 +251,18 @@ describe("AddressManagementPage", () => {
       return null;
     };
     createAddressFormMock.mockImplementation(() => <CountMounts />);
-    mockedUseActiveOrganizationQuery.mockReturnValue({
-      data: undefined,
-    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
+    mockedUseActiveOrganizationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useActiveOrganizationQuery>>({
+        data: undefined,
+      })
+    );
 
-    mockedUseAuth.mockReturnValue({
-      user: null,
-      activeOrganizationId: null,
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        user: null,
+        activeOrganizationId: null,
+      })
+    );
     const { rerender } = render(
       <MemoryRouter>
         <AddressManagementPage />
@@ -241,10 +270,12 @@ describe("AddressManagementPage", () => {
     );
     expect(mountCount).toBe(0);
 
-    mockedUseAuth.mockReturnValue({
-      user: { id: "user-1" },
-      activeOrganizationId: "org-1",
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        user: { id: "user-1" },
+        activeOrganizationId: "org-1",
+      })
+    );
     rerender(
       <MemoryRouter>
         <AddressManagementPage />
@@ -252,9 +283,11 @@ describe("AddressManagementPage", () => {
     );
     expect(mountCount).toBe(1);
 
-    mockedUseActiveOrganizationQuery.mockReturnValue({
-      data: { id: "org-1", members: [] },
-    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
+    mockedUseActiveOrganizationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useActiveOrganizationQuery>>({
+        data: { id: "org-1", members: [] },
+      })
+    );
     rerender(
       <MemoryRouter>
         <AddressManagementPage />

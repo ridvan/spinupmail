@@ -1,5 +1,6 @@
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import type { BetterAuthPlugin } from "better-auth/types";
+import { z } from "zod";
 import {
   assertAllowedAuthEmailDomain,
   getInvalidAuthEmailError,
@@ -25,19 +26,18 @@ const getEmailQualificationError = (reason: "invalid" | "disposable") => {
   return getInvalidAuthEmailError();
 };
 
+const emailSchema = z.object({ email: z.string() });
+const newEmailSchema = z.object({ newEmail: z.string() });
+
 const extractRequestEmail = (path: string, body: unknown, query: unknown) => {
   if (path === "/change-email") {
-    const newEmail = (body as { newEmail?: unknown } | undefined)?.newEmail;
-    return typeof newEmail === "string" ? newEmail : null;
+    return newEmailSchema.safeParse(body).data?.newEmail ?? null;
   }
-
-  const bodyEmail = (body as { email?: unknown } | undefined)?.email;
-  if (typeof bodyEmail === "string") {
-    return bodyEmail;
-  }
-
-  const queryEmail = (query as { email?: unknown } | undefined)?.email;
-  return typeof queryEmail === "string" ? queryEmail : null;
+  return (
+    emailSchema.safeParse(body).data?.email ??
+    emailSchema.safeParse(query).data?.email ??
+    null
+  );
 };
 
 export const createEmailQualificationPlugin = (

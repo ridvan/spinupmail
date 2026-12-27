@@ -135,7 +135,8 @@ export const prepareEmailHtmlForRender = ({
     }
   });
 
-  const sanitizedRoot = createDOMPurify(view).sanitize(source.documentElement, {
+  const root = source.documentElement;
+  createDOMPurify(view).sanitize(root, {
     ALLOWED_ATTR: allowStyles
       ? [...ALLOWED_ATTRIBUTES, ...STYLING_ATTRIBUTES]
       : ALLOWED_ATTRIBUTES,
@@ -149,14 +150,8 @@ export const prepareEmailHtmlForRender = ({
     ALLOW_UNKNOWN_PROTOCOLS: false,
     FORCE_BODY: true,
     IN_PLACE: true,
-    RETURN_DOM: true,
     WHOLE_DOCUMENT: true,
   });
-  const root =
-    sanitizedRoot instanceof view.HTMLHtmlElement
-      ? sanitizedRoot
-      : source.documentElement;
-
   root.querySelectorAll<HTMLElement>("*").forEach(element => {
     const css = allowStyles ? styleByElement.get(element) : undefined;
     if (element.localName === "style") {

@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import {
   dispatchEmailReceivedEvent,
   handleIntegrationDispatchQueueBatch,
@@ -13,6 +14,7 @@ import {
   resetDatabase,
   testEnv,
   USER_ID,
+  overrideDatabase,
 } from "../fixtures/workers-db";
 
 const ENCRYPTION_KEY = btoa("k".repeat(32));
@@ -21,8 +23,8 @@ const HOUR_MS = 60 * 60 * 1000;
 type Sent = { body: { dispatchId: string }; delaySeconds?: number };
 let sent: Array<Sent> = [];
 
-const buildEnv = (overrides: Record<string, unknown> = {}) =>
-  ({
+const buildEnv = (overrides: Partial<CloudflareBindings> = {}) =>
+  fromPartial<CloudflareBindings>({
     ...testEnv,
     INTEGRATION_SECRET_ENCRYPTION_KEY: ENCRYPTION_KEY,
     INTEGRATION_QUEUE_BASE_DELAY_SECONDS: "30",
@@ -34,7 +36,7 @@ const buildEnv = (overrides: Record<string, unknown> = {}) =>
       },
     },
     ...overrides,
-  }) as unknown as CloudflareBindings;
+  });
 
 const mockTelegram = (status = 200, parameters?: { retry_after: number }) =>
   vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
@@ -115,7 +117,7 @@ const dispatch = async (env = buildEnv()) => {
 const consume = async (body: unknown, env = buildEnv()) => {
   const message = { id: "message-1", body, ack: vi.fn(), retry: vi.fn() };
   await handleIntegrationDispatchQueueBatch({
-    batch: { messages: [message] } as unknown as MessageBatch,
+    batch: fromPartial<MessageBatch>({ messages: [message] }),
     env,
   });
   return message;
@@ -191,16 +193,11 @@ describe("integration dispatches (D1)", () => {
     const telegram = mockTelegram();
     const { body } = await dispatch();
     let batches = 0;
-    const flakyDb = new Proxy(testEnv.SUM_DB, {
-      get: (target, key) => {
-        if (key === "batch" && (batches += 1) === 2) {
-          return () => Promise.reject(new Error("D1_ERROR: transient"));
-        }
-        const value: unknown = Reflect.get(target, key);
-        return typeof value === "function"
-          ? (value.bind(target) as unknown)
-          : value;
-      },
+    const flakyDb = overrideDatabase({
+      batch: statements =>
+        (batches += 1) === 2
+          ? Promise.reject(new Error("D1_ERROR: transient"))
+          : testEnv.SUM_DB.batch(statements),
     });
 
     const message = await consume(body, buildEnv({ SUM_DB: flakyDb }));
@@ -307,11 +304,11 @@ describe("integration dispatches (D1)", () => {
       const message = await consume(
         body,
         buildEnv({
-          SUM_DB: {
+          SUM_DB: overrideDatabase({
             prepare: () => {
               throw new Error("D1_ERROR: transient");
             },
-          },
+          }),
         })
       );
 

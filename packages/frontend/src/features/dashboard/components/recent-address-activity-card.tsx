@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Calendar03Icon, Calendar05Icon, Clock03Icon } from "@/lib/hugeicons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
@@ -81,22 +81,19 @@ const RecentAddressActivityCardContent = ({
   const { effectiveTimeZone } = useTimezone();
   const isSurface = variant === "surface";
   const queryClient = useQueryClient();
-  const searchIconRef = React.useRef<SearchIconHandle | null>(null);
-  const clearFilterIconRef = React.useRef<XIconHandle | null>(null);
-  const previousPageIconRef = React.useRef<ChevronLeftIconHandle | null>(null);
-  const nextPageIconRef = React.useRef<ChevronRightIconHandle | null>(null);
-  const [cursor, setCursor] = React.useState<string | null>(null);
-  const [cursorHistory, setCursorHistory] = React.useState<
-    Array<string | null>
-  >([]);
+  const searchIconRef = useRef<SearchIconHandle | null>(null);
+  const clearFilterIconRef = useRef<XIconHandle | null>(null);
+  const previousPageIconRef = useRef<ChevronLeftIconHandle | null>(null);
+  const nextPageIconRef = useRef<ChevronRightIconHandle | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [cursorHistory, setCursorHistory] = useState<Array<string | null>>([]);
   const [addressFilterValue, setAddressFilterValue] = useQueryState(
     "activityFilter",
     parseAsString
       .withDefault("")
       .withOptions({ clearOnDefault: true, history: "replace" })
   );
-  const [searchInputValue, setSearchInputValue] =
-    React.useState(addressFilterValue);
+  const [searchInputValue, setSearchInputValue] = useState(addressFilterValue);
   const [sortColumn, setSortColumn] = useQueryState(
     "activitySort",
     parseAsStringLiteral([
@@ -119,13 +116,13 @@ const RecentAddressActivityCardContent = ({
   const serverSortDirection: SortDirection = sortDirection ?? "desc";
   const addressSearchValue = addressFilterValue.trim();
 
-  React.useEffect(() => {
+  useEffect(() => {
     // Synchronize the debounced draft when URL navigation changes the filter.
     // oxlint-disable-next-line react-hooks/set-state-in-effect
     setSearchInputValue(addressFilterValue);
   }, [addressFilterValue]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const normalizedDraft = searchInputValue.trim();
     const nextSearchValue = normalizedDraft.length >= 2 ? normalizedDraft : "";
 
@@ -142,7 +139,7 @@ const RecentAddressActivityCardContent = ({
     };
   }, [addressFilterValue, searchInputValue, setAddressFilterValue]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     // A new query scope always starts from the first cursor page.
     // oxlint-disable-next-line react-hooks/set-state-in-effect
     setCursor(null);
@@ -171,7 +168,7 @@ const RecentAddressActivityCardContent = ({
   const pageNumber = cursorHistory.length + 1;
   const canGoPrevious = cursorHistory.length > 0;
 
-  const recentRows = React.useMemo<Array<ActivityRow>>(() => {
+  const recentRows = useMemo<Array<ActivityRow>>(() => {
     return (addresses ?? []).map(address => {
       const createdAtMs = toTimestamp(address.createdAt, address.createdAtMs);
       const lastReceivedAtMs = toTimestamp(
@@ -194,7 +191,7 @@ const RecentAddressActivityCardContent = ({
     });
   }, [addresses]);
 
-  const toggleSorting = React.useCallback(
+  const toggleSorting = useCallback(
     (columnId: RecentActivitySortColumn) => {
       const currentDirection = sortColumn === columnId ? sortDirection : null;
 
@@ -213,7 +210,7 @@ const RecentAddressActivityCardContent = ({
     [setSortColumn, setSortDirection, sortColumn, sortDirection]
   );
 
-  const getSortDirection = React.useCallback(
+  const getSortDirection = useCallback(
     (columnId: RecentActivitySortColumn) => {
       if (sortColumn !== columnId) {
         return false;
@@ -224,9 +221,7 @@ const RecentAddressActivityCardContent = ({
     [sortColumn, sortDirection]
   );
 
-  const columns = React.useMemo<
-    Array<ColumnDef<typeof coreFeatures, ActivityRow>>
-  >(
+  const columns = useMemo<Array<ColumnDef<typeof coreFeatures, ActivityRow>>>(
     () => [
       {
         accessorKey: "address",
@@ -368,7 +363,7 @@ const RecentAddressActivityCardContent = ({
     (_, index) => index + 1
   );
 
-  const handleNextPage = React.useCallback(() => {
+  const handleNextPage = useCallback(() => {
     if (!nextCursor || isFetching) {
       return;
     }
@@ -376,7 +371,7 @@ const RecentAddressActivityCardContent = ({
     setCursor(nextCursor);
   }, [cursor, isFetching, nextCursor]);
 
-  const handlePreviousPage = React.useCallback(() => {
+  const handlePreviousPage = useCallback(() => {
     if (!canGoPrevious || isFetching) {
       return;
     }
@@ -385,7 +380,7 @@ const RecentAddressActivityCardContent = ({
     setCursor(previousCursor);
   }, [canGoPrevious, cursorHistory, isFetching]);
 
-  const handlePageChange = React.useCallback(
+  const handlePageChange = useCallback(
     (targetPageNumber: number) => {
       if (isFetching || targetPageNumber === pageNumber) {
         return;

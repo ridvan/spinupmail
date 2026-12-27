@@ -1,35 +1,45 @@
+import type {
+  IntegrationProvider,
+  IntegrationEventType,
+} from "@spinupmail/contracts";
+import { integrationEventTypeSchema } from "@spinupmail/contracts";
+import { z } from "zod";
+
+export type {
+  IntegrationDispatchStatus,
+  IntegrationEventType,
+  IntegrationProvider,
+  IntegrationStatus,
+} from "@spinupmail/contracts";
+
 export const EMAIL_RECEIVED_EVENT_TYPE = "email.received" as const;
 
-export type IntegrationProvider = "telegram";
-export type IntegrationStatus = "active" | "archived";
-export type IntegrationEventType = typeof EMAIL_RECEIVED_EVENT_TYPE;
-export type IntegrationDispatchStatus =
-  | "pending"
-  | "processing"
-  | "retry_scheduled"
-  | "sent"
-  | "failed_permanent"
-  | "failed_dlq";
+/** Stored with the dispatch and read back when it is delivered. */
+export const emailReceivedPayloadSchema = z.object({
+  eventId: z.string(),
+  eventType: integrationEventTypeSchema,
+  occurredAt: z.string(),
+  organizationId: z.string(),
+  addressId: z.string(),
+  address: z.string(),
+  emailId: z.string(),
+  messageId: z.string().nullable(),
+  from: z.string(),
+  senderLabel: z.string(),
+  subject: z.string().nullable(),
+  preview: z.string(),
+  attachmentCount: z.number(),
+});
 
-export type EmailReceivedPayload = {
-  eventId: string;
-  eventType: IntegrationEventType;
-  occurredAt: string;
-  organizationId: string;
-  addressId: string;
-  address: string;
-  emailId: string;
-  messageId: string | null;
-  from: string;
-  senderLabel: string;
-  subject: string | null;
-  preview: string;
-  attachmentCount: number;
-};
+export type EmailReceivedPayload = z.infer<typeof emailReceivedPayloadSchema>;
 
-export type IntegrationDispatchQueueMessage = {
-  dispatchId: string;
-};
+export const integrationDispatchQueueMessageSchema = z.object({
+  dispatchId: z.string(),
+});
+
+export type IntegrationDispatchQueueMessage = z.infer<
+  typeof integrationDispatchQueueMessageSchema
+>;
 
 export type ClassifiedIntegrationFailure = {
   code: string;

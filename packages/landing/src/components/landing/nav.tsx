@@ -1,10 +1,10 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { BookOpen01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
-import { useEffect, useRef, useState } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
-import { ChevronRightIcon } from "@/components/ui/chevron-right";
+import { useEffect, useRef, useState } from "react";
 import { ThemeSelector } from "@/components/theme-selector";
 import { Button } from "@/components/ui/button";
+import { ChevronRightIcon } from "@/components/ui/chevron-right";
 import {
   DropdownMenu,
   DropdownMenuContent,

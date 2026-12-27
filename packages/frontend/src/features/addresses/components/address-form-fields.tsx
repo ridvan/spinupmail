@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useCallback, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import {
   ALLOWED_FROM_DOMAIN_MAX_LENGTH,
@@ -25,9 +25,9 @@ export const DomainTagsInput = ({
   isInvalid,
   placeholder = "example.com",
 }: DomainTagsInputProps) => {
-  const [draft, setDraft] = React.useState("");
+  const [draft, setDraft] = useState("");
 
-  const addDomains = React.useCallback(
+  const addDomains = useCallback(
     (rawValue: string) => {
       const parsed = rawValue
         .split(/[\s,]+/)
@@ -48,7 +48,7 @@ export const DomainTagsInput = ({
     [onChange, value]
   );
 
-  const commitDraft = React.useCallback(() => {
+  const commitDraft = useCallback(() => {
     if (!draft.trim()) {
       return;
     }

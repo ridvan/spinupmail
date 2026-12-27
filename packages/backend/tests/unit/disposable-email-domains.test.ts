@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { FakeKvNamespace } from "../fixtures/fake-kv";
 
@@ -31,9 +32,9 @@ describe("disposable email domains", () => {
     } = await import("@/platform/auth/disposable-email-domains");
     resetDisposableEmailDomainCachesForTests();
 
-    const env = {
+    const env = fromPartial<CloudflareBindings>({
       SUM_KV: new FakeKvNamespace(),
-    } as unknown as CloudflareBindings;
+    });
 
     await expect(
       isDisposableEmailDomain("remote-temp.test", env)
@@ -62,9 +63,9 @@ describe("disposable email domains", () => {
       resetDisposableEmailDomainCachesForTests,
     } = await import("@/platform/auth/disposable-email-domains");
 
-    const env = {
+    const env = fromPartial<CloudflareBindings>({
       SUM_KV: new FakeKvNamespace(),
-    } as unknown as CloudflareBindings;
+    });
 
     resetDisposableEmailDomainCachesForTests();
     const manifest = await refreshDisposableEmailDomains(env, { force: true });
@@ -112,9 +113,9 @@ describe("disposable email domains", () => {
     } = await import("@/platform/auth/disposable-email-domains");
     resetDisposableEmailDomainCachesForTests();
 
-    const env = {
+    const env = fromPartial<CloudflareBindings>({
       SUM_KV: new FakeKvNamespace(),
-    } as unknown as CloudflareBindings;
+    });
 
     await expect(
       isDisposableEmailDomain("remote-temp.test", env)
@@ -128,14 +129,13 @@ describe("disposable email domains", () => {
       "https://raw.githubusercontent.com/disposable/disposable-email-domains/master/domains.txt"
     );
 
-    const manifest = JSON.parse(
-      (await env.SUM_KV.get("auth:disposable-email-domains:manifest")) ?? "{}"
-    ) as {
-      sourceUrl?: string;
-    };
-    expect(manifest.sourceUrl).toBe(
-      "https://raw.githubusercontent.com/disposable/disposable-email-domains/master/domains.txt"
+    const manifest = await env.SUM_KV.get(
+      "auth:disposable-email-domains:manifest"
     );
+    expect(JSON.parse(manifest ?? "{}")).toMatchObject({
+      sourceUrl:
+        "https://raw.githubusercontent.com/disposable/disposable-email-domains/master/domains.txt",
+    });
   });
 
   it("clears refreshInFlight after a failed lock acquisition", async () => {
@@ -149,9 +149,9 @@ describe("disposable email domains", () => {
       resetDisposableEmailDomainCachesForTests,
     } = await import("@/platform/auth/disposable-email-domains");
 
-    const env = {
+    const env = fromPartial<CloudflareBindings>({
       SUM_KV: new FakeKvNamespace(),
-    } as unknown as CloudflareBindings;
+    });
 
     resetDisposableEmailDomainCachesForTests();
     await env.SUM_KV.put(
@@ -184,9 +184,9 @@ describe("disposable email domains", () => {
     } = await import("@/platform/auth/disposable-email-domains");
     resetDisposableEmailDomainCachesForTests();
 
-    const env = {
+    const env = fromPartial<CloudflareBindings>({
       SUM_KV: new FakeKvNamespace(),
-    } as unknown as CloudflareBindings;
+    });
 
     await expect(
       isDisposableEmailDomain("remote-temp.test", env)
@@ -210,10 +210,10 @@ describe("disposable email domains", () => {
     } = await import("@/platform/auth/disposable-email-domains");
     resetDisposableEmailDomainCachesForTests();
 
-    const env = {
+    const env = fromPartial<CloudflareBindings>({
       SUM_KV: new FakeKvNamespace(),
       EMAIL_DOMAINS: "spinupmail.com,spinuptest.com",
-    } as unknown as CloudflareBindings;
+    });
 
     await expect(isDisposableEmailDomain("spinupmail.com", env)).resolves.toBe(
       false

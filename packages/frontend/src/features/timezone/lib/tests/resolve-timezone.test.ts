@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import {
   normalizeTimeZone,
   resolveEffectiveTimeZone,
@@ -28,38 +29,26 @@ describe("resolve-timezone", () => {
   });
 
   it("falls back to session timezone when browser timezone is unavailable", () => {
-    const originalDateTimeFormat = Intl.DateTimeFormat;
-
-    (
-      Intl as unknown as { DateTimeFormat: Intl.DateTimeFormatConstructor }
-    ).DateTimeFormat = ((...args: Array<unknown>) => {
-      if (args.length === 0) {
-        return {
+    const dateTimeFormat = vi
+      .spyOn(Intl, "DateTimeFormat")
+      .mockImplementation(function DateTimeFormat() {
+        return fromPartial<Intl.DateTimeFormat>({
           resolvedOptions: () => ({}),
-        } as Intl.DateTimeFormat;
-      }
-
-      return {
-        resolvedOptions: () => ({}),
-        format: () => "",
-      } as Intl.DateTimeFormat;
-    }) as Intl.DateTimeFormatConstructor;
-
-    try {
-      const result = resolveEffectiveTimeZone({
-        userTimeZone: null,
-        sessionTimeZone: "America/New_York",
+          format: () => "",
+        });
       });
 
-      expect(result).toEqual({
-        timeZone: "America/New_York",
-        source: "session",
-      });
-    } finally {
-      (
-        Intl as unknown as { DateTimeFormat: Intl.DateTimeFormatConstructor }
-      ).DateTimeFormat = originalDateTimeFormat;
-    }
+    const result = resolveEffectiveTimeZone({
+      userTimeZone: null,
+      sessionTimeZone: "America/New_York",
+    });
+
+    expect(result).toEqual({
+      timeZone: "America/New_York",
+      source: "session",
+    });
+
+    dateTimeFormat.mockRestore();
   });
 
   it("rejects invalid timezone identifiers", () => {

@@ -1,5 +1,5 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { startTransition, useState } from "react";
@@ -336,11 +336,7 @@ export function HowItWorks() {
                 lines={activeTerminalStep.lines}
                 output={activeTerminalStep.output}
                 reduceMotion={!!reduceMotion}
-                getToneClassName={tone =>
-                  toneClassName[
-                    (tone as TerminalTokenTone | undefined) ?? "base"
-                  ]
-                }
+                getToneClassName={tone => toneClassName[tone ?? "base"]}
               />
             </div>
           </motion.div>

@@ -1,4 +1,5 @@
-import * as React from "react";
+import { useCallback, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { FieldLabel } from "@/components/ui/field";
 import type { TimeZoneSource } from "@/features/timezone/lib/resolve-timezone";
@@ -21,7 +22,7 @@ const describeSource = (source: TimeZoneSource) => {
 };
 
 const useLiveTime = (timeZone: string) => {
-  const getCurrentTime = React.useCallback(() => {
+  const getCurrentTime = useCallback(() => {
     try {
       return new Date().toLocaleString("en-US", {
         timeZone,
@@ -40,12 +41,12 @@ const useLiveTime = (timeZone: string) => {
     }
   }, [timeZone]);
 
-  const subscribe = React.useCallback((onStoreChange: () => void) => {
+  const subscribe = useCallback((onStoreChange: () => void) => {
     const intervalId = window.setInterval(onStoreChange, 1000);
     return () => window.clearInterval(intervalId);
   }, []);
 
-  return React.useSyncExternalStore(subscribe, getCurrentTime, () => "");
+  return useSyncExternalStore(subscribe, getCurrentTime, () => "");
 };
 
 export const UserProfileTimezoneSection = ({
@@ -58,8 +59,8 @@ export const UserProfileTimezoneSection = ({
   effectiveTimeZone: string;
   previewTimeZone?: string;
   source: TimeZoneSource;
-  manualTimezoneField: React.ReactNode;
-  timezoneField: React.ReactNode;
+  manualTimezoneField: ReactNode;
+  timezoneField: ReactNode;
 }) => {
   const activeTimeZone = previewTimeZone ?? effectiveTimeZone;
   const liveTime = useLiveTime(activeTimeZone);

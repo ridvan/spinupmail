@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { getDb } from "@/platform/db/client";
 import type { AppDb } from "@/platform/db/client";
 import {
@@ -24,11 +25,14 @@ import {
   postponeDispatchForQuota,
 } from "./repo";
 import type { DispatchFailure } from "./repo";
-import { EMAIL_RECEIVED_EVENT_TYPE } from "./types";
+import {
+  EMAIL_RECEIVED_EVENT_TYPE,
+  emailReceivedPayloadSchema,
+  integrationDispatchQueueMessageSchema,
+} from "./types";
 import type {
   EmailReceivedPayload,
   IntegrationDispatchQueueMessage,
-  IntegrationProvider,
 } from "./types";
 
 const CLAIMABLE_STATUSES = new Set(["pending", "retry_scheduled"]);
@@ -222,17 +226,6 @@ export const dispatchEmailReceivedEvent = async ({
   return { queuedCount };
 };
 
-const parseQueueMessage = (
-  value: unknown
-): IntegrationDispatchQueueMessage | null => {
-  if (!value || typeof value !== "object") {
-    return null;
-  }
-  const { dispatchId } = value as Record<string, unknown>;
-
-  return typeof dispatchId === "string" ? { dispatchId } : null;
-};
-
 /** Waits at least as long as the provider asked for. */
 const getRetryDelaySeconds = (
   attemptCount: number,
@@ -258,9 +251,14 @@ const isPastRetryWindow = (dispatch: Dispatch, atMs: number) =>
   atMs - (dispatch.windowStartedAt ?? dispatch.createdAt).getTime() >=
   dispatch.maxAttemptWindowMs;
 
-const parseStoredJson = (value: string, code: string, label: string) => {
+const parseStoredJson = <TSchema extends z.ZodType>(
+  value: string,
+  schema: TSchema,
+  code: string,
+  label: string
+): z.output<TSchema> => {
   try {
-    return JSON.parse(value) as unknown;
+    return schema.parse(JSON.parse(value));
   } catch (error) {
     throw new DispatchPreparationError(code, `${label} is invalid`, error);
   }
@@ -319,21 +317,24 @@ const prepareDelivery = async (
   }
 
   return {
-    adapter: getIntegrationAdapter(integration.provider as IntegrationProvider),
+    adapter: getIntegrationAdapter(integration.provider),
     input: {
       env,
       payload: parseStoredJson(
         dispatch.payloadJson,
+        emailReceivedPayloadSchema,
         "integration_dispatch_payload_invalid",
         "Stored integration dispatch payload"
-      ) as EmailReceivedPayload,
+      ),
       publicConfig: parseStoredJson(
         integration.publicConfigJson,
+        z.json(),
         "integration_public_config_invalid",
         "Stored integration public config"
       ),
       secretConfig: parseStoredJson(
         secretJson,
+        z.json(),
         "integration_secret_config_invalid",
         "Stored integration secret config"
       ),
@@ -474,7 +475,9 @@ export const handleIntegrationDispatchQueueBatch = async ({
   env: CloudflareBindings;
 }) => {
   for (const message of batch.messages) {
-    const body = parseQueueMessage(message.body);
+    const body = integrationDispatchQueueMessageSchema.safeParse(
+      message.body
+    ).data;
     try {
       if (body) {
         await processDispatch(env, body.dispatchId, message.id);
@@ -490,8 +493,10 @@ export const handleIntegrationDispatchQueueBatch = async ({
   }
 };
 
-export const failStalledIntegrationDispatches = (env: CloudflareBindings) =>
-  failStalledDispatches({
+export const failStalledIntegrationDispatches = async (
+  env: CloudflareBindings
+) => {
+  await failStalledDispatches({
     db: getDb(env),
     stalledBefore: new Date(Date.now() - STALLED_AFTER_MS),
     failure: toFailure(
@@ -499,3 +504,4 @@ export const failStalledIntegrationDispatches = (env: CloudflareBindings) =>
       "Delivery stopped before it finished"
     ),
   });
+};

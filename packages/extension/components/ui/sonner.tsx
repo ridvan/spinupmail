@@ -11,14 +11,12 @@ export function Toaster() {
           toast: "cn-toast",
         },
       }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "calc(var(--radius) + 2px)",
-        } as React.CSSProperties
-      }
+      style={{
+        "--normal-bg": "var(--popover)",
+        "--normal-text": "var(--popover-foreground)",
+        "--normal-border": "var(--border)",
+        "--border-radius": "calc(var(--radius) + 2px)",
+      }}
     />
   );
 }

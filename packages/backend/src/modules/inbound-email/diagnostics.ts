@@ -1,4 +1,5 @@
-type LogRecord = Record<string, unknown>;
+import type { JsonObject, JsonValue } from "@spinupmail/contracts";
+import { isDate, isUint8Array } from "node:util/types";
 
 type RawSizeNormalizationResult =
   | {
@@ -25,7 +26,7 @@ const describeValueType = (value: unknown) => {
 };
 
 const serializeError = (error: Error, seen: WeakSet<object>) => {
-  const details: LogRecord = {
+  const details: JsonObject = {
     name: error.name,
     message: error.message,
   };
@@ -48,7 +49,10 @@ const serializeError = (error: Error, seen: WeakSet<object>) => {
   return details;
 };
 
-const toLogValue = (value: unknown, seen = new WeakSet<object>()): unknown => {
+const toLogValue = (
+  value: unknown,
+  seen = new WeakSet<object>()
+): JsonValue => {
   if (typeof value === "bigint") {
     return value.toString();
   }
@@ -70,11 +74,11 @@ const toLogValue = (value: unknown, seen = new WeakSet<object>()): unknown => {
     return String(value);
   }
 
-  if (value instanceof Date) {
+  if (isDate(value)) {
     return value.toISOString();
   }
 
-  if (value instanceof Uint8Array) {
+  if (isUint8Array(value)) {
     return {
       type: "Uint8Array",
       byteLength: value.byteLength,
@@ -98,10 +102,10 @@ const toLogValue = (value: unknown, seen = new WeakSet<object>()): unknown => {
     seen.add(value);
 
     if (Array.isArray(value)) {
-      return value.map(item => toLogValue(item, seen));
+      return value.map((item: unknown) => toLogValue(item, seen));
     }
 
-    const serialized: LogRecord = {};
+    const serialized: JsonObject = {};
     for (const [key, entry] of Object.entries(value)) {
       serialized[key] = toLogValue(entry, seen);
     }
@@ -130,7 +134,7 @@ export const safeJsonStringify = (value: unknown) => {
 const safeLog = (
   level: "info" | "warn" | "error",
   message: string,
-  fields?: LogRecord
+  fields?: object
 ) => {
   try {
     const payload = fields ? ` ${safeJsonStringify(fields)}` : "";
@@ -144,15 +148,15 @@ const safeLog = (
   }
 };
 
-export const logInboundInfo = (message: string, fields?: LogRecord) => {
+export const logInboundInfo = (message: string, fields?: object) => {
   safeLog("info", message, fields);
 };
 
-export const logInboundWarn = (message: string, fields?: LogRecord) => {
+export const logInboundWarn = (message: string, fields?: object) => {
   safeLog("warn", message, fields);
 };
 
-export const logInboundError = (message: string, fields?: LogRecord) => {
+export const logInboundError = (message: string, fields?: object) => {
   safeLog("error", message, fields);
 };
 

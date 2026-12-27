@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -84,8 +84,8 @@ function EmailDetailContent({
   detail: EmailDetail;
   organizationId: string;
 }) {
-  const [allowRemoteContent, setAllowRemoteContent] = React.useState(false);
-  const [remoteBlocked, setRemoteBlocked] = React.useState(false);
+  const [allowRemoteContent, setAllowRemoteContent] = useState(false);
+  const [remoteBlocked, setRemoteBlocked] = useState(false);
 
   const openAttachment = async (
     path: string,
@@ -222,9 +222,9 @@ function HydratedEmailBody({
   onRemoteContentBlockedChange: (blocked: boolean) => void;
   organizationId: string;
 }) {
-  const [hydratedHtml, setHydratedHtml] = React.useState<string | null>(null);
+  const [hydratedHtml, setHydratedHtml] = useState<string | null>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     let revoke = () => {};
     let cancelled = false;
 

@@ -1,4 +1,6 @@
-import { SQLiteAsyncDialect } from "drizzle-orm/sqlite-core";
+import { fromPartial } from "@total-typescript/shoehorn";
+import type { SQL } from "drizzle-orm";
+import { renderSql } from "../fixtures/sql";
 import {
   findEmailActivity,
   findEmailSummary,
@@ -6,31 +8,27 @@ import {
   findOrganizationIdsForUser,
 } from "@/modules/organizations/repo";
 
-const dialect = new SQLiteAsyncDialect();
-
-const renderSql = (fragment: unknown) =>
-  dialect.sqlToQuery(fragment as Parameters<typeof dialect.sqlToQuery>[0]);
-
 const createPromiseLikeChain = <T>(result: T) => {
   const state: {
-    where?: unknown;
-    orderBy?: Array<unknown>;
-    groupBy?: Array<unknown>;
+    where?: SQL;
+    orderBy?: Array<SQL>;
+    groupBy?: Array<SQL>;
     limit?: number;
   } = {};
 
-  const chain: Record<string, unknown> = {
+  const resolved = Promise.resolve(result);
+  const chain = {
     from: vi.fn(() => chain),
     innerJoin: vi.fn(() => chain),
-    where: vi.fn((value: unknown) => {
+    where: vi.fn((value: SQL) => {
       state.where = value;
       return chain;
     }),
-    groupBy: vi.fn((...values: Array<unknown>) => {
+    groupBy: vi.fn((...values: Array<SQL>) => {
       state.groupBy = values;
       return chain;
     }),
-    orderBy: vi.fn((...values: Array<unknown>) => {
+    orderBy: vi.fn((...values: Array<SQL>) => {
       state.orderBy = values;
       return chain;
     }),
@@ -38,10 +36,7 @@ const createPromiseLikeChain = <T>(result: T) => {
       state.limit = value;
       return chain;
     }),
-    then: (
-      onFulfilled?: (value: T) => unknown,
-      onRejected?: (error: unknown) => unknown
-    ) => Promise.resolve(result).then(onFulfilled, onRejected),
+    then: resolved.then.bind(resolved),
   };
 
   return {
@@ -59,9 +54,9 @@ describe("organizations repo", () => {
       { organizationId: "org-3" },
     ];
     const { chain, state } = createPromiseLikeChain(membershipRows);
-    const db = {
+    const db = fromPartial<Parameters<typeof findOrganizationIdsForUser>[0]>({
       select: vi.fn(() => chain),
-    } as unknown as Parameters<typeof findOrganizationIdsForUser>[0];
+    });
 
     await expect(findOrganizationIdsForUser(db, "user-1")).resolves.toEqual([
       "org-2",
@@ -80,13 +75,13 @@ describe("organizations repo", () => {
     const memberQuery = createPromiseLikeChain(memberCountRows);
     const addressQuery = createPromiseLikeChain(addressCountRows);
     const emailQuery = createPromiseLikeChain(emailCountRows);
-    const db = {
+    const db = fromPartial<Parameters<typeof findOrganizationCounts>[0]>({
       select: vi
         .fn()
         .mockReturnValueOnce(memberQuery.chain)
         .mockReturnValueOnce(addressQuery.chain)
         .mockReturnValueOnce(emailQuery.chain),
-    } as unknown as Parameters<typeof findOrganizationCounts>[0];
+    });
 
     await expect(
       findOrganizationCounts(db, ["org-1", "org-2"])
@@ -103,9 +98,9 @@ describe("organizations repo", () => {
 
   it("builds minute-bucketed email activity with a half-open time window", async () => {
     const query = createPromiseLikeChain([]);
-    const db = {
+    const db = fromPartial<Parameters<typeof findEmailActivity>[0]>({
       select: vi.fn(() => query.chain),
-    } as unknown as Parameters<typeof findEmailActivity>[0];
+    });
 
     await findEmailActivity(
       db,
@@ -155,7 +150,7 @@ describe("organizations repo", () => {
     const q3 = createPromiseLikeChain(topDomainsRows);
     const q4 = createPromiseLikeChain(busiestInboxesRows);
     const q5 = createPromiseLikeChain(dormantInboxesRows);
-    const db = {
+    const db = fromPartial<Parameters<typeof findEmailSummary>[0]>({
       select: vi
         .fn()
         .mockReturnValueOnce(q1.chain)
@@ -163,7 +158,7 @@ describe("organizations repo", () => {
         .mockReturnValueOnce(q3.chain)
         .mockReturnValueOnce(q4.chain)
         .mockReturnValueOnce(q5.chain),
-    } as unknown as Parameters<typeof findEmailSummary>[0];
+    });
 
     await expect(
       findEmailSummary(db, "org-1", new Date("2026-02-01T00:00:00.000Z"))

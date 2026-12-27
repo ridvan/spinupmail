@@ -1,6 +1,7 @@
 import { apiKeyClient } from "@better-auth/api-key/client";
 import {
   adminClient,
+  inferAdditionalFields,
   organizationClient,
   twoFactorClient,
 } from "better-auth/client/plugins";
@@ -15,6 +16,11 @@ export const authClient = createAuthClient({
     organizationClient(),
     twoFactorClient(),
     adminClient(),
+    // The fields createAuth adds on the server.
+    inferAdditionalFields({
+      user: { timezone: { type: "string", required: false } },
+      session: { timezone: { type: "string", required: false, input: false } },
+    }),
   ],
 });
 

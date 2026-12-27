@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useMemo, useState } from "react";
 import BoringAvatar from "boring-avatars";
 import { useTheme } from "@/components/theme-provider";
 import { getAvatarColors } from "@/lib/avatar-colors";
@@ -15,16 +15,14 @@ export const MemberAvatar = ({
   name = "Member avatar",
 }: MemberAvatarProps) => {
   const { theme } = useTheme();
-  const [failedImageUrl, setFailedImageUrl] = React.useState<string | null>(
-    null
-  );
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const prefersDark =
     typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-color-scheme: dark)").matches;
   const resolvedTheme =
     theme === "system" ? (prefersDark ? "dark" : "light") : theme;
-  const avatarColors = React.useMemo(
+  const avatarColors = useMemo(
     () => getAvatarColors(seed, resolvedTheme),
     [seed, resolvedTheme]
   );

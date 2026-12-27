@@ -1,3 +1,5 @@
+import { mockToastPromise } from "@/test/toast";
+import { fromPartial } from "@total-typescript/shoehorn";
 import {
   act,
   fireEvent,
@@ -40,15 +42,6 @@ const mockedUseTimezone = vi.mocked(useTimezone);
 const mockedToastPromise = vi.mocked(toast.promise);
 const mockedToastSuccess = vi.mocked(toast.success);
 
-const resolveToastPromise = <T,>(
-  promise: Parameters<typeof toast.promise>[0]
-): Promise<T> => {
-  if (typeof promise === "function") {
-    return promise() as Promise<T>;
-  }
-  return promise as Promise<T>;
-};
-
 describe("ApiKeysPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -64,11 +57,7 @@ describe("ApiKeysPanel", () => {
       clearTimeZone: vi.fn(),
     });
 
-    mockedToastPromise.mockImplementation(
-      (promise: Parameters<typeof toast.promise>[0]) => ({
-        unwrap: () => resolveToastPromise(promise),
-      })
-    );
+    mockedToastPromise.mockImplementation(mockToastPromise);
 
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -82,19 +71,25 @@ describe("ApiKeysPanel", () => {
     const createMutateAsync = vi.fn().mockResolvedValue({
       key: "spin_live_secret_key_123",
     });
-    mockedUseCreateApiKeyMutation.mockReturnValue({
-      mutateAsync: createMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useCreateApiKeyMutation>);
-    mockedUseDeleteApiKeyMutation.mockReturnValue({
-      mutateAsync: vi.fn(),
-      isPending: false,
-    } as unknown as ReturnType<typeof useDeleteApiKeyMutation>);
-    mockedUseApiKeysQuery.mockReturnValue({
-      isLoading: false,
-      error: null,
-      data: [],
-    } as unknown as ReturnType<typeof useApiKeysQuery>);
+    mockedUseCreateApiKeyMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useCreateApiKeyMutation>>({
+        mutateAsync: createMutateAsync,
+        isPending: false,
+      })
+    );
+    mockedUseDeleteApiKeyMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useDeleteApiKeyMutation>>({
+        mutateAsync: vi.fn(),
+        isPending: false,
+      })
+    );
+    mockedUseApiKeysQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useApiKeysQuery>>({
+        isLoading: false,
+        error: null,
+        data: [],
+      })
+    );
 
     render(<ApiKeysPanel />);
 
@@ -136,27 +131,33 @@ describe("ApiKeysPanel", () => {
 
   it("shows revoke confirmation and revokes key only after confirmation", async () => {
     const deleteMutateAsync = vi.fn().mockResolvedValue({ success: true });
-    mockedUseCreateApiKeyMutation.mockReturnValue({
-      mutateAsync: vi.fn(),
-      isPending: false,
-    } as unknown as ReturnType<typeof useCreateApiKeyMutation>);
-    mockedUseDeleteApiKeyMutation.mockReturnValue({
-      mutateAsync: deleteMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useDeleteApiKeyMutation>);
-    mockedUseApiKeysQuery.mockReturnValue({
-      isLoading: false,
-      error: null,
-      data: [
-        {
-          id: "key-1",
-          name: "Production key",
-          start: "spin_A",
-          prefix: "spin_",
-          createdAt: "2026-02-20T18:04:00.000Z",
-        },
-      ],
-    } as unknown as ReturnType<typeof useApiKeysQuery>);
+    mockedUseCreateApiKeyMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useCreateApiKeyMutation>>({
+        mutateAsync: vi.fn(),
+        isPending: false,
+      })
+    );
+    mockedUseDeleteApiKeyMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useDeleteApiKeyMutation>>({
+        mutateAsync: deleteMutateAsync,
+        isPending: false,
+      })
+    );
+    mockedUseApiKeysQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useApiKeysQuery>>({
+        isLoading: false,
+        error: null,
+        data: [
+          {
+            id: "key-1",
+            name: "Production key",
+            start: "spin_A",
+            prefix: "spin_",
+            createdAt: "2026-02-20T18:04:00.000Z",
+          },
+        ],
+      })
+    );
 
     render(<ApiKeysPanel />);
 
@@ -182,19 +183,25 @@ describe("ApiKeysPanel", () => {
 
   it("keeps the revoke confirmation open when revoking fails", async () => {
     const deleteMutateAsync = vi.fn().mockRejectedValue(new Error("Offline"));
-    mockedUseCreateApiKeyMutation.mockReturnValue({
-      mutateAsync: vi.fn(),
-      isPending: false,
-    } as unknown as ReturnType<typeof useCreateApiKeyMutation>);
-    mockedUseDeleteApiKeyMutation.mockReturnValue({
-      mutateAsync: deleteMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useDeleteApiKeyMutation>);
-    mockedUseApiKeysQuery.mockReturnValue({
-      isLoading: false,
-      error: null,
-      data: [{ id: "key-1", name: "Production key", createdAt: null }],
-    } as unknown as ReturnType<typeof useApiKeysQuery>);
+    mockedUseCreateApiKeyMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useCreateApiKeyMutation>>({
+        mutateAsync: vi.fn(),
+        isPending: false,
+      })
+    );
+    mockedUseDeleteApiKeyMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useDeleteApiKeyMutation>>({
+        mutateAsync: deleteMutateAsync,
+        isPending: false,
+      })
+    );
+    mockedUseApiKeysQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useApiKeysQuery>>({
+        isLoading: false,
+        error: null,
+        data: [{ id: "key-1", name: "Production key", createdAt: null }],
+      })
+    );
 
     render(<ApiKeysPanel />);
 

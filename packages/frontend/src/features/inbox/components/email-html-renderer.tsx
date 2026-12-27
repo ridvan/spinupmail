@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useLayoutEffect, useRef } from "react";
 import {
   getEmailRendererHostStyles,
   prepareEmailHtmlForRender,
@@ -18,11 +18,11 @@ export const EmailHtmlRenderer = ({
   allowRemoteContent = false,
   onRemoteContentBlockedChange,
 }: EmailHtmlRendererProps) => {
-  const hostRef = React.useRef<HTMLDivElement>(null);
-  const shadowRootRef = React.useRef<ShadowRoot | null>(null);
-  const contentRootRef = React.useRef<HTMLDivElement | null>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const shadowRootRef = useRef<ShadowRoot | null>(null);
+  const contentRootRef = useRef<HTMLDivElement | null>(null);
 
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const hostElement = hostRef.current;
     if (!hostElement || shadowRootRef.current) {
       return;
@@ -44,7 +44,7 @@ export const EmailHtmlRenderer = ({
     contentRootRef.current = contentRoot;
   }, []);
 
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const hostElement = hostRef.current;
     const contentRoot = contentRootRef.current;
     if (!hostElement || !contentRoot) {
@@ -72,7 +72,7 @@ export const EmailHtmlRenderer = ({
     };
   }, []);
 
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const hostElement = hostRef.current;
     const contentRoot = contentRootRef.current;
     if (!hostElement || !contentRoot) {

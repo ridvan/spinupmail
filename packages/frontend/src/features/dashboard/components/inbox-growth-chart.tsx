@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useMemo } from "react";
 import { Area, AreaChart, XAxis } from "recharts";
 import NumberFlow from "@number-flow/react";
 import { BorderFullIcon } from "@/lib/hugeicons";
@@ -44,7 +44,7 @@ export const InboxGrowthChart = ({
   const { effectiveTimeZone } = useTimezone();
   const isSurface = variant === "surface";
 
-  const chartData = React.useMemo(() => {
+  const chartData = useMemo(() => {
     if (!addresses?.length) {
       return [];
     }

@@ -1,20 +1,20 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
   CheckmarkCircle02Icon,
   GithubIcon,
   MailIcon,
 } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { motion, useReducedMotion } from "motion/react";
 import { useRef } from "react";
-import { Badge } from "@/components/ui/badge";
+import { CloudflareCloudIcon } from "@/components/icons/cloudflare-cloud-icon";
 import { ArrowUpRightIcon } from "@/components/ui/arrow-up-right";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChevronRightIcon } from "@/components/ui/chevron-right";
-import { CloudflareCloudIcon } from "@/components/icons/cloudflare-cloud-icon";
 import { landingLinks } from "@/lib/links";
 import { cn } from "@/lib/utils";
-import type { ChevronRightIconHandle } from "@/components/ui/chevron-right";
 import type { ArrowUpRightIconHandle } from "@/components/ui/arrow-up-right";
+import type { ChevronRightIconHandle } from "@/components/ui/chevron-right";
 import type { ReactNode } from "react";
 
 const ease = [0.16, 1, 0.3, 1] as const;

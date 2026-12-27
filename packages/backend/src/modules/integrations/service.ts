@@ -27,11 +27,7 @@ import type { AppHonoEnv } from "@/app/types";
 import { enqueueDispatch } from "./dispatch";
 import { getIntegrationAdapter } from "./registry";
 import { EMAIL_RECEIVED_EVENT_TYPE } from "./types";
-import type {
-  IntegrationDispatchStatus,
-  IntegrationEventType,
-  IntegrationProvider,
-} from "./types";
+import type {} from "./types";
 import {
   buildDeleteAddressSubscriptionsByAddressAndEventTypeStatement,
   buildInsertAddressSubscriptionsStatements,
@@ -60,10 +56,10 @@ const clampInteger = (
   max: number,
   fallback: number
 ) => {
-  if (!Number.isFinite(value)) {
+  if (value === undefined || !Number.isFinite(value)) {
     return fallback;
   }
-  const normalized = Math.trunc(value as number);
+  const normalized = Math.trunc(value);
   if (normalized < min) {
     return min;
   }
@@ -123,7 +119,7 @@ const formatIntegrationSummary = (
     id: row.id,
     provider: "telegram",
     name: row.name,
-    status: row.status as "active" | "archived",
+    status: row.status,
     supportedEventTypes: [EMAIL_RECEIVED_EVENT_TYPE],
     mailboxCount: Number(row.mailboxCount ?? 0),
     publicConfig: parseTelegramPublicConfig(row.publicConfigJson),
@@ -149,9 +145,9 @@ const buildAddressIntegrationMap = (
     const existing = map.get(row.addressId) ?? [];
     existing.push({
       id: row.integrationId,
-      provider: row.integrationProvider as IntegrationProvider,
+      provider: row.integrationProvider,
       name: row.integrationName,
-      eventType: row.eventType as IntegrationEventType,
+      eventType: row.eventType,
     });
     map.set(row.addressId, existing);
   }
@@ -304,9 +300,7 @@ export const validateAddressIntegrationSubscriptions = async ({
       };
     }
 
-    const adapter = getIntegrationAdapter(
-      integration.provider as IntegrationProvider
-    );
+    const adapter = getIntegrationAdapter(integration.provider);
     if (!adapter.supportsEventType(subscription.eventType)) {
       return {
         ok: false as const,
@@ -397,8 +391,8 @@ export const validateIntegrationConnection = async ({
     return {
       status:
         failure.status && failure.status >= 400 && failure.status < 500
-          ? 400
-          : 502,
+          ? (400 as const)
+          : (502 as const),
       body: { error: failure.message },
     };
   }
@@ -551,8 +545,8 @@ export const createIntegration = async ({
     return {
       status:
         failure.status && failure.status >= 400 && failure.status < 500
-          ? 400
-          : 502,
+          ? (400 as const)
+          : (502 as const),
       body: { error: failure.message },
     };
   }
@@ -691,9 +685,9 @@ export const listIntegrationDispatches = async ({
       items: items.map(item => ({
         id: item.id,
         integrationId: item.integrationId,
-        provider: item.provider as IntegrationProvider,
-        eventType: item.eventType as IntegrationEventType,
-        status: item.status as IntegrationDispatchStatus,
+        provider: item.provider,
+        eventType: item.eventType,
+        status: item.status,
         attemptCount: Number(item.attemptCount ?? 0),
         createdAt: item.createdAt?.toISOString() ?? null,
         createdAtMs: item.createdAt?.getTime() ?? null,
@@ -751,7 +745,8 @@ export const replayIntegrationDispatch = async ({
     };
   }
 
-  if (!["failed_permanent", "failed_dlq"].includes(dispatch.status)) {
+  const { status } = dispatch;
+  if (status !== "failed_permanent" && status !== "failed_dlq") {
     return {
       status: 409 as const,
       body: { error: "Only failed dispatches can be replayed" },
@@ -769,7 +764,7 @@ export const replayIntegrationDispatch = async ({
       await restoreDispatchAfterReplayEnqueueFailure({
         db: adminCheck.db,
         id: dispatch.id,
-        status: dispatch.status as "failed_permanent" | "failed_dlq",
+        status,
         nextAttemptAt: dispatch.nextAttemptAt,
         processingStartedAt: dispatch.processingStartedAt,
         deliveredAt: dispatch.deliveredAt,
@@ -801,7 +796,7 @@ export const replayIntegrationDispatch = async ({
     status: 200 as const,
     body: {
       id: dispatch.id,
-      status: (replayed?.status ?? "pending") as IntegrationDispatchStatus,
+      status: replayed?.status ?? "pending",
       replayed: true,
     },
   };

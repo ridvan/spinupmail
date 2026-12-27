@@ -15,11 +15,8 @@ import {
   notificationSettingsItem,
   pollStateItem,
 } from "@/lib/storage";
-import type {
-  PopupFocusIntent,
-  RuntimeMessage,
-  RuntimeResponse,
-} from "@/lib/types";
+import type { PopupFocusIntent, RuntimeResponse } from "@/lib/types";
+import { runtimeMessageSchema } from "@/lib/types";
 import { clampList } from "@/lib/utils";
 
 const authRedirectSchema = z.object({
@@ -231,8 +228,13 @@ const toRuntimeErrorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "Unknown runtime error";
 
 const handleRuntimeMessage = async (
-  message: RuntimeMessage
+  received: unknown
 ): Promise<RuntimeResponse> => {
+  const message = runtimeMessageSchema.safeParse(received).data;
+  if (!message) {
+    return { error: "Unknown runtime message", ok: false };
+  }
+
   if (message.type === "auth:sign-in-hosted") {
     try {
       await refreshHostedSignIn();
@@ -253,15 +255,8 @@ const handleRuntimeMessage = async (
     return { ok: true };
   }
 
-  if (message.type === "popup:opened") {
-    await clearBadgeEmails();
-    return { ok: true };
-  }
-
-  return {
-    error: "Unknown runtime message",
-    ok: false,
-  };
+  await clearBadgeEmails();
+  return { ok: true };
 };
 
 export default defineBackground(() => {
@@ -315,7 +310,7 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    void handleRuntimeMessage(message as RuntimeMessage)
+    void handleRuntimeMessage(message)
       .then(sendResponse)
       .catch((error: unknown) => {
         sendResponse({

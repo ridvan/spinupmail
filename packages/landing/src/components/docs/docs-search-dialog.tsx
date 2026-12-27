@@ -1,5 +1,3 @@
-import { useMemo, useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AddressBookIcon,
   Alert02Icon,
@@ -13,7 +11,10 @@ import {
   ShieldIcon,
   UserMultiple02Icon,
 } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { CloudflareCloudIcon } from "@/components/icons/cloudflare-cloud-icon";
 import {
   Command,
   CommandDialog,
@@ -23,9 +24,9 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { CloudflareCloudIcon } from "@/components/icons/cloudflare-cloud-icon";
 import { docsNavGroups } from "./content/docs-nav";
 import { searchDocs } from "./content/docs-search-index";
+import type { IconSvgElement } from "@hugeicons/react";
 
 type DocsSearchDialogProps = {
   open: boolean;
@@ -131,7 +132,7 @@ function ResultIcon({ href }: { href: string }) {
     );
   }
 
-  const iconBySlug = {
+  const iconBySlug: Partial<Record<string, IconSvgElement>> = {
     installation: Rocket01Icon,
     "api-overview": BookOpen01Icon,
     "api-domains": LayoutIcon,
@@ -143,12 +144,9 @@ function ResultIcon({ href }: { href: string }) {
     "inbound-pipeline": Mail01Icon,
     "multi-domain": LayoutIcon,
     "limits-security": Alert02Icon,
-  } as const;
+  };
 
-  const icon =
-    slug in iconBySlug
-      ? iconBySlug[slug as keyof typeof iconBySlug]
-      : Search01Icon;
+  const icon = iconBySlug[slug] ?? Search01Icon;
 
   return (
     <HugeiconsIcon

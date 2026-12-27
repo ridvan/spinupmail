@@ -1,5 +1,5 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
@@ -442,9 +442,7 @@ export function ApiShowcase() {
                 sequenceKey={activeExample.id}
                 lines={activeExample.lines}
                 reduceMotion={!!reduceMotion}
-                getToneClassName={tone =>
-                  toneClassName[(tone as TokenTone | undefined) ?? "base"]
-                }
+                getToneClassName={tone => toneClassName[tone ?? "base"]}
                 codeClassName="bg-background/60 px-4 whitespace-pre"
               />
             </div>

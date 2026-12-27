@@ -1,19 +1,19 @@
 import type { DataRouteMatch, UIMatch } from "react-router";
+import { z } from "zod";
 
-export type RouteHandle = {
-  title?: string;
-  managesDocumentTitle?: boolean;
-};
+const routeHandleSchema = z.object({
+  title: z.string().optional(),
+  managesDocumentTitle: z.boolean().optional(),
+});
+
+export type RouteHandle = z.infer<typeof routeHandleSchema>;
 
 type MatchWithHandle = Pick<UIMatch, "handle"> | Pick<DataRouteMatch, "route">;
 
-const getHandle = (match: MatchWithHandle): RouteHandle | undefined => {
-  if ("route" in match) {
-    return match.route.handle as RouteHandle | undefined;
-  }
-
-  return match.handle as RouteHandle | undefined;
-};
+const getHandle = (match: MatchWithHandle) =>
+  routeHandleSchema.safeParse(
+    "route" in match ? match.route.handle : match.handle
+  ).data;
 
 export const resolveRouteTitle = (matches: Array<MatchWithHandle>) => {
   for (const match of [...matches].reverse()) {

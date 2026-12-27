@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { getAdjacentDocPages } from "./content/docs-content";
 import { expandApiEndpointReferencesInMarkdown } from "./content/api-reference-markdown";
+import { getAdjacentDocPages } from "./content/docs-content";
 import { docsMdxComponents } from "./docs-mdx-components";
 import type { DocPage } from "./content/docs-content";
 

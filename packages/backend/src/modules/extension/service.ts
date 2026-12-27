@@ -3,6 +3,8 @@ import type {
   ExtensionBootstrapResponse,
   ExtensionInvitation,
 } from "@spinupmail/contracts";
+import { extensionAuthExchangeResponseSchema } from "@spinupmail/contracts";
+import { parseAuthSession } from "@/app/auth-session";
 import type { AuthInstance, AuthSession } from "@/app/types";
 import { getExtensionRedirectOrigins, normalizeOrigin } from "@/shared/env";
 
@@ -15,84 +17,6 @@ const EXTENSION_API_KEY_METADATA = {
 } as const;
 
 const GOOGLE_PROVIDER = "google";
-
-type BetterAuthApi = AuthInstance["api"] & {
-  signInSocial: (args: {
-    body: {
-      provider: string;
-      callbackURL: string;
-      errorCallbackURL?: string;
-      disableRedirect?: boolean;
-    };
-    headers: Headers;
-    returnHeaders?: boolean;
-    returnStatus?: boolean;
-  }) => Promise<
-    | {
-        url?: string;
-        redirect?: boolean;
-      }
-    | {
-        headers?: Headers | null;
-        response?: {
-          url?: string;
-          redirect?: boolean;
-        } | null;
-        status?: number;
-      }
-    | null
-  >;
-  createApiKey: (args: {
-    body: {
-      name?: string;
-      metadata?: unknown;
-    };
-    headers: Headers;
-  }) => Promise<{ id?: string; key?: string } | null>;
-  deleteApiKey: (args: {
-    body: {
-      keyId: string;
-    };
-    headers: Headers;
-  }) => Promise<unknown>;
-  listOrganizations: (args: { headers: Headers }) => Promise<
-    Array<{
-      id: string;
-      name: string;
-      slug: string;
-      logo?: string | null;
-    }>
-  >;
-  listUserInvitations: (args: { headers: Headers }) => Promise<
-    Array<{
-      id: string;
-      email: string;
-      role: string;
-      status: string;
-      organizationName?: string;
-      inviterEmail?: string;
-    }>
-  >;
-  getInvitation: (args: {
-    headers: Headers;
-    query: { id: string };
-  }) => Promise<{
-    id: string;
-    email: string;
-    role: string;
-    status: string;
-    organizationName?: string;
-    inviterEmail?: string;
-  } | null>;
-  acceptInvitation: (args: {
-    headers: Headers;
-    body: { invitationId: string };
-  }) => Promise<{
-    member?: {
-      organizationId?: string | null;
-    };
-  } | null>;
-};
 
 type ExtensionExchangeEnvelope = ExtensionAuthExchangeResponse & {
   issuedAt: string;
@@ -120,32 +44,6 @@ const getSessionActiveOrganizationId = (session: AuthSession | null) => {
   }
   const normalized = value.trim();
   return normalized.length > 0 ? normalized : null;
-};
-
-const toAuthSession = (value: unknown): AuthSession | null => {
-  if (!value || typeof value !== "object") {
-    return null;
-  }
-
-  const candidate = value as {
-    session?: Record<string, unknown>;
-    user?: Record<string, unknown>;
-  };
-
-  if (!candidate.session || !candidate.user) {
-    return null;
-  }
-  if (typeof candidate.session.id !== "string") {
-    return null;
-  }
-  if (typeof candidate.user.id !== "string") {
-    return null;
-  }
-
-  return {
-    session: candidate.session as AuthSession["session"],
-    user: candidate.user as AuthSession["user"],
-  };
 };
 
 const toExtensionInvitation = (
@@ -242,8 +140,7 @@ const createExchangeEnvelope = async ({
   headers: Headers;
 }): Promise<PendingExtensionExchangeEnvelope> => {
   const bootstrap = await buildExtensionBootstrap({ auth, headers });
-  const authApi = auth.api as BetterAuthApi;
-  const createdKey = await authApi.createApiKey({
+  const createdKey = await auth.api.createApiKey({
     headers,
     body: {
       name: EXTENSION_API_KEY_NAME,
@@ -276,17 +173,15 @@ export const buildExtensionBootstrap = async ({
   headers: Headers;
   organizationIdHint?: string | null;
 }): Promise<ExtensionBootstrapResponse> => {
-  const authApi = auth.api as BetterAuthApi;
-  const rawSession = await auth.api.getSession({ headers });
-  const session = toAuthSession(rawSession);
+  const session = parseAuthSession(await auth.api.getSession({ headers }));
 
   if (!session) {
     throw new Error("Unauthorized");
   }
 
   const [organizations, invitations] = await Promise.all([
-    authApi.listOrganizations({ headers }),
-    authApi.listUserInvitations({ headers }),
+    auth.api.listOrganizations({ headers }),
+    auth.api.listUserInvitations({ headers }),
   ]);
 
   const defaultOrganizationId =
@@ -332,14 +227,13 @@ export const createGoogleExtensionStartUrl = async ({
 }) => {
   assertAllowedExtensionRedirectUri(env, redirectUri);
 
-  const authApi = auth.api as BetterAuthApi;
   const callbackUrl = new URL(
     "/api/extension/auth/google/callback",
     getApiBaseOrigin(env)
   );
   callbackUrl.searchParams.set("redirectUri", redirectUri);
 
-  const result = await authApi.signInSocial({
+  const result = await auth.api.signInSocial({
     headers,
     body: {
       provider: GOOGLE_PROVIDER,
@@ -395,8 +289,7 @@ export const createGoogleExtensionCompleteRedirect = async ({
       envelope: pendingExchange.envelope,
     });
   } catch (error) {
-    const authApi = auth.api as BetterAuthApi;
-    await authApi.deleteApiKey({
+    await auth.api.deleteApiKey({
       headers,
       body: {
         keyId: pendingExchange.keyId,
@@ -411,14 +304,15 @@ export const createGoogleExtensionCompleteRedirect = async ({
 };
 
 /** Unclaimed handoffs hold a plaintext API key, so do not keep them around. */
-export const deleteExpiredExtensionHandoffs = (
+export const deleteExpiredExtensionHandoffs = async (
   env: Pick<CloudflareBindings, "SUM_DB">
-) =>
-  env.SUM_DB.prepare(
+) => {
+  await env.SUM_DB.prepare(
     `DELETE FROM extension_auth_handoffs WHERE expires_at <= ?`
   )
     .bind(Date.now())
     .run();
+};
 
 export const exchangeExtensionCode = async ({
   env,
@@ -440,7 +334,7 @@ export const exchangeExtensionCode = async ({
     return null;
   }
 
-  return JSON.parse(result.envelope) as ExtensionAuthExchangeResponse;
+  return extensionAuthExchangeResponseSchema.parse(JSON.parse(result.envelope));
 };
 
 export const getExtensionInvitation = async ({
@@ -452,8 +346,7 @@ export const getExtensionInvitation = async ({
   headers: Headers;
   invitationId: string;
 }) => {
-  const authApi = auth.api as BetterAuthApi;
-  const invitation = await authApi.getInvitation({
+  const invitation = await auth.api.getInvitation({
     headers,
     query: {
       id: invitationId,
@@ -476,8 +369,7 @@ export const acceptExtensionInvitation = async ({
   headers: Headers;
   invitationId: string;
 }) => {
-  const authApi = auth.api as BetterAuthApi;
-  const result = await authApi.acceptInvitation({
+  const result = await auth.api.acceptInvitation({
     headers,
     body: {
       invitationId,

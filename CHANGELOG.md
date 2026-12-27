@@ -54,6 +54,7 @@ Versioning for tagged releases.
 - The create address form keeps a username typed while the page is loading.
 - The SDK and the browser extension can list inboxes that hold a bounce message,
   which has no sender.
+- Toast notifications follow the theme chosen in the app.
 - The change password form keeps what was typed when the update fails, and the
   revoke API key dialog stays open until the key is revoked.
 

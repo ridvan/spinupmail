@@ -1,4 +1,33 @@
+import {
+  adminActivityResponseSchema,
+  adminApiKeysResponseSchema,
+  adminOperationalEventsResponseSchema,
+  adminOrganizationDetailResponseSchema,
+  adminOrganizationsResponseSchema,
+  adminOverviewResponseSchema,
+  adminUserDetailResponseSchema,
+  createOrganizationResponseSchema,
+  deleteEmailAddressResponseSchema,
+  deleteEmailResponseSchema,
+  deleteIntegrationResponseSchema,
+  domainConfigSchema,
+  emailActivityResponseSchema,
+  emailAddressListResponseSchema,
+  emailAddressSchema,
+  emailDetailSchema,
+  emailListResponseSchema,
+  emailSummaryResponseSchema,
+  listIntegrationDispatchesResponseSchema,
+  listIntegrationsResponseSchema,
+  organizationIntegrationSchema,
+  organizationStatsResponseSchema,
+  recentAddressActivityResponseSchema,
+  replayIntegrationDispatchResponseSchema,
+  validateIntegrationConnectionResponseSchema,
+} from "@spinupmail/contracts";
+import { z } from "zod";
 import type {
+  JsonValue,
   AdminActivityResponse,
   AdminApiKeysResponse,
   AdminOperationalEventSeverity,
@@ -13,17 +42,9 @@ import type {
   AddressIntegration,
   CreateEmailAddressRequest,
   CreateIntegrationRequest,
-  CreateOrganizationResponse,
-  DeleteEmailAddressResponse,
   DeleteIntegrationResponse,
-  DomainConfig,
-  EmailActivityResponse,
   EmailAddress,
-  EmailAddressListResponse,
   EmailAddressSortBy,
-  EmailDetail,
-  EmailListResponse,
-  EmailSummaryResponse,
   IntegrationDispatch,
   IntegrationDispatchStatus,
   IntegrationEventType,
@@ -32,7 +53,6 @@ import type {
   ListIntegrationDispatchesResponse,
   OrganizationIntegration,
   OrganizationIntegrationSummary,
-  OrganizationStatsItem,
   RecentAddressActivitySortBy,
   SortDirection,
   TelegramIntegrationPublicConfig,
@@ -42,35 +62,33 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
 
-type ApiError = {
-  error: string | { message?: string; name?: string } | Record<string, unknown>;
-  details?: string;
-};
+const okResponseSchema = z.object({ ok: z.literal(true) });
+const deletedResponseSchema = z.object({
+  id: z.string(),
+  deleted: z.literal(true),
+});
 
-const normalizeApiErrorValue = (value: unknown): string | null => {
-  if (typeof value === "string" && value.trim()) {
-    return value;
+/** Errors are read leniently: proxies and older versions shape them freely. */
+const apiErrorBodySchema = z.object({
+  error: z.json().optional(),
+  details: z.json().optional(),
+});
+
+const readApiError = (value: JsonValue | undefined): string | null => {
+  if (typeof value === "string") {
+    return value.trim() ? value : null;
   }
-
-  if (value && typeof value === "object") {
-    const record = value as Record<string, unknown>;
-
-    if (typeof record.message === "string" && record.message.trim()) {
-      return record.message;
-    }
-
-    if (typeof record.error === "string" && record.error.trim()) {
-      return record.error;
-    }
-
-    try {
-      return JSON.stringify(value);
-    } catch {
-      return null;
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+  if (!Array.isArray(value)) {
+    for (const message of [value.message, value.error]) {
+      if (typeof message === "string" && message.trim()) {
+        return message;
+      }
     }
   }
-
-  return null;
+  return JSON.stringify(value);
 };
 
 export const resolveApiUrl = (path: string) => `${API_BASE}${path}`;
@@ -89,11 +107,9 @@ const appendOrganizationCacheKey = (
 const readErrorMessage = async (response: Response) => {
   let message = response.statusText || "Request failed";
   try {
-    const payload = (await response.clone().json()) as ApiError;
+    const payload = apiErrorBodySchema.parse(await response.clone().json());
     message =
-      normalizeApiErrorValue(payload.error) ??
-      normalizeApiErrorValue(payload.details) ??
-      message;
+      readApiError(payload.error) ?? readApiError(payload.details) ?? message;
   } catch {
     const text = await response.text();
     if (text) {
@@ -108,7 +124,8 @@ type ApiRequestInit = Omit<RequestInit, "headers"> & {
   headers?: Record<string, string>;
 };
 
-const apiFetch = async <T>(
+/** Sends a request and throws the server's message when it fails. */
+const apiRequest = async (
   path: string,
   init?: ApiRequestInit,
   organizationId?: string | null
@@ -128,8 +145,24 @@ const apiFetch = async <T>(
   if (!response.ok) {
     throw new Error(await readErrorMessage(response));
   }
+  return response;
+};
 
-  return (await response.json()) as T;
+/** Sends a request whose answer must match a contract. */
+const apiFetch = async <TSchema extends z.ZodType>(
+  schema: TSchema,
+  path: string,
+  init?: ApiRequestInit,
+  organizationId?: string | null
+): Promise<z.output<TSchema>> => {
+  const response = await apiRequest(path, init, organizationId);
+  const parsed = schema.safeParse(await response.json());
+  if (!parsed.success) {
+    throw new Error("The server sent an unexpected response", {
+      cause: parsed.error,
+    });
+  }
+  return parsed.data;
 };
 
 const parseFilenameFromDisposition = (headerValue: string | null) => {
@@ -200,7 +233,7 @@ export type {
 };
 
 export const getAdminOverview = async (options?: { signal?: AbortSignal }) =>
-  apiFetch<AdminOverviewResponse>("/api/admin/overview", {
+  apiFetch(adminOverviewResponseSchema, "/api/admin/overview", {
     signal: options?.signal,
   });
 
@@ -216,7 +249,8 @@ export const getAdminActivity = async (options?: {
   if (options?.timezone) {
     query.set("timezone", options.timezone);
   }
-  return apiFetch<AdminActivityResponse>(
+  return apiFetch(
+    adminActivityResponseSchema,
     `/api/admin/activity${buildQueryString(query)}`,
     { signal: options?.signal }
   );
@@ -234,7 +268,8 @@ export const listAdminOrganizations = async (options?: {
   if (options?.pageSize) {
     query.set("pageSize", String(options.pageSize));
   }
-  return apiFetch<AdminOrganizationsResponse>(
+  return apiFetch(
+    adminOrganizationsResponseSchema,
     `/api/admin/organizations${buildQueryString(query)}`,
     { signal: options?.signal }
   );
@@ -244,7 +279,8 @@ export const getAdminUserDetail = async (
   userId: string,
   options?: { signal?: AbortSignal }
 ) =>
-  apiFetch<AdminUserDetailResponse>(
+  apiFetch(
+    adminUserDetailResponseSchema,
     `/api/admin/users/${encodeURIComponent(userId)}`,
     { signal: options?.signal }
   );
@@ -253,7 +289,8 @@ export const getAdminOrganizationDetail = async (
   organizationId: string,
   options?: { signal?: AbortSignal }
 ) =>
-  apiFetch<AdminOrganizationDetailResponse>(
+  apiFetch(
+    adminOrganizationDetailResponseSchema,
     `/api/admin/organizations/${encodeURIComponent(organizationId)}`,
     { signal: options?.signal }
   );
@@ -270,7 +307,8 @@ export const listAdminApiKeys = async (options?: {
   if (options?.pageSize) {
     query.set("pageSize", String(options.pageSize));
   }
-  return apiFetch<AdminApiKeysResponse>(
+  return apiFetch(
+    adminApiKeysResponseSchema,
     `/api/admin/api-keys${buildQueryString(query)}`,
     { signal: options?.signal }
   );
@@ -308,7 +346,8 @@ export const listAdminAnomalies = async (options?: {
   if (options?.to) {
     query.set("to", options.to);
   }
-  return apiFetch<AdminOperationalEventsResponse>(
+  return apiFetch(
+    adminOperationalEventsResponseSchema,
     `/api/admin/anomalies${buildQueryString(query)}`,
     { signal: options?.signal }
   );
@@ -317,16 +356,21 @@ export const listAdminAnomalies = async (options?: {
 export const recordAdminAuditEvent = async (
   body: AdminRecordAuditEventRequest
 ) =>
-  apiFetch<{ ok: true }>("/api/admin/audit-events", {
+  apiFetch(okResponseSchema, "/api/admin/audit-events", {
     method: "POST",
     body: JSON.stringify(body),
   });
 
-export const performAdminUserAction = async (body: AdminUserActionRequest) =>
-  apiFetch<{ ok: true }>("/api/admin/user-actions", {
+/**
+ * Answers differ by action: impersonating returns Better Auth's new session, so
+ * callers only learn whether it worked.
+ */
+export const performAdminUserAction = async (body: AdminUserActionRequest) => {
+  await apiRequest("/api/admin/user-actions", {
     method: "POST",
     body: JSON.stringify(body),
   });
+};
 
 export type ValidatedIntegrationConnection =
   ValidateIntegrationConnectionResponse;
@@ -358,7 +402,8 @@ export const listEmailAddresses = async (options?: {
   }
   const suffix = buildQueryString(query);
 
-  return apiFetch<EmailAddressListResponse>(
+  return apiFetch(
+    emailAddressListResponseSchema,
     `/api/email-addresses${suffix}`,
     {
       signal: options?.signal,
@@ -374,7 +419,8 @@ export const getEmailAddress = async (
     organizationId?: string | null;
   }
 ) => {
-  return apiFetch<EmailAddress>(
+  return apiFetch(
+    emailAddressSchema,
     `/api/email-addresses/${encodeURIComponent(addressId)}`,
     {
       signal: options?.signal,
@@ -451,11 +497,8 @@ export const listRecentAddressActivity = async (options?: {
   }
   const suffix = buildQueryString(query);
 
-  return apiFetch<{
-    items: Array<EmailAddress>;
-    nextCursor: string | null;
-    totalItems: number;
-  }>(
+  return apiFetch(
+    recentAddressActivityResponseSchema,
     `/api/email-addresses/recent-activity${suffix}`,
     {
       signal: options?.signal,
@@ -468,7 +511,8 @@ export const listDomains = async (options?: {
   signal?: AbortSignal;
   organizationId?: string | null;
 }) => {
-  return apiFetch<DomainConfig>(
+  return apiFetch(
+    domainConfigSchema,
     "/api/domains",
     {
       signal: options?.signal,
@@ -480,7 +524,8 @@ export const listDomains = async (options?: {
 export const listOrganizationStats = async (options?: {
   signal?: AbortSignal;
 }) => {
-  const data = await apiFetch<{ items: Array<OrganizationStatsItem> }>(
+  const data = await apiFetch(
+    organizationStatsResponseSchema,
     "/api/organizations/stats",
     {
       signal: options?.signal,
@@ -490,7 +535,7 @@ export const listOrganizationStats = async (options?: {
 };
 
 export const createOrganization = async (name: string) =>
-  apiFetch<CreateOrganizationResponse>("/api/organizations", {
+  apiFetch(createOrganizationResponseSchema, "/api/organizations", {
     method: "POST",
     body: JSON.stringify({ name }),
   });
@@ -499,7 +544,8 @@ export const deleteOrganization = async (
   organizationId: string,
   payload: { confirmationName: string }
 ) =>
-  apiFetch<{ id: string; deleted: true }>(
+  apiFetch(
+    deletedResponseSchema,
     `/api/organizations/${encodeURIComponent(organizationId)}`,
     {
       method: "DELETE",
@@ -521,7 +567,8 @@ export const listEmailActivity = async (options?: {
     query.set("timezone", options.timezone);
   }
   const suffix = buildQueryString(query);
-  const data = await apiFetch<EmailActivityResponse>(
+  const data = await apiFetch(
+    emailActivityResponseSchema,
     `/api/organizations/stats/email-activity${suffix}`,
     { signal: options?.signal },
     options?.organizationId
@@ -533,7 +580,8 @@ export const getEmailSummary = async (options?: {
   signal?: AbortSignal;
   organizationId?: string | null;
 }) => {
-  return apiFetch<EmailSummaryResponse>(
+  return apiFetch(
+    emailSummaryResponseSchema,
     "/api/organizations/stats/email-summary",
     { signal: options?.signal },
     options?.organizationId
@@ -546,7 +594,8 @@ export const createEmailAddress = async (
   },
   options?: { organizationId?: string | null }
 ) => {
-  return apiFetch<EmailAddress>(
+  return apiFetch(
+    emailAddressSchema,
     "/api/email-addresses",
     {
       method: "POST",
@@ -560,7 +609,8 @@ export const deleteEmailAddress = async (
   addressId: string,
   options?: { organizationId?: string | null }
 ) => {
-  return apiFetch<DeleteEmailAddressResponse>(
+  return apiFetch(
+    deleteEmailAddressResponseSchema,
     `/api/email-addresses/${encodeURIComponent(addressId)}`,
     {
       method: "DELETE",
@@ -574,7 +624,8 @@ export const updateEmailAddress = async (
   payload: UpdateEmailAddressRequest,
   options?: { organizationId?: string | null }
 ) => {
-  return apiFetch<EmailAddress>(
+  return apiFetch(
+    emailAddressSchema,
     `/api/email-addresses/${encodeURIComponent(addressId)}`,
     {
       method: "PATCH",
@@ -588,7 +639,8 @@ export const listIntegrations = async (options?: {
   signal?: AbortSignal;
   organizationId?: string | null;
 }) =>
-  apiFetch<{ items: Array<OrganizationIntegrationSummary> }>(
+  apiFetch(
+    listIntegrationsResponseSchema,
     "/api/integrations",
     {
       signal: options?.signal,
@@ -600,7 +652,8 @@ export const validateIntegration = async (
   payload: CreateIntegrationRequest,
   options?: { organizationId?: string | null }
 ) =>
-  apiFetch<ValidatedIntegrationConnection>(
+  apiFetch(
+    validateIntegrationConnectionResponseSchema,
     "/api/integrations/validate",
     {
       method: "POST",
@@ -613,7 +666,8 @@ export const createIntegration = async (
   payload: CreateIntegrationRequest,
   options?: { organizationId?: string | null }
 ) =>
-  apiFetch<OrganizationIntegration>(
+  apiFetch(
+    organizationIntegrationSchema,
     "/api/integrations",
     {
       method: "POST",
@@ -626,7 +680,8 @@ export const deleteIntegration = async (
   integrationId: string,
   options?: { organizationId?: string | null }
 ) =>
-  apiFetch<DeleteIntegrationResponse>(
+  apiFetch(
+    deleteIntegrationResponseSchema,
     `/api/integrations/${encodeURIComponent(integrationId)}`,
     {
       method: "DELETE",
@@ -643,7 +698,8 @@ export const listIntegrationDispatches = async (
     organizationId?: string | null;
   }
 ) =>
-  apiFetch<ListIntegrationDispatchesResponse>(
+  apiFetch(
+    listIntegrationDispatchesResponseSchema,
     `/api/integrations/${encodeURIComponent(integrationId)}/dispatches${(() => {
       const query = new URLSearchParams();
       if (options?.page) {
@@ -667,11 +723,8 @@ export const replayIntegrationDispatch = async (
     organizationId?: string | null;
   }
 ) =>
-  apiFetch<{
-    id: string;
-    status: IntegrationDispatchStatus;
-    replayed: true;
-  }>(
+  apiFetch(
+    replayIntegrationDispatchResponseSchema,
     `/api/integrations/${encodeURIComponent(integrationId)}/dispatches/${encodeURIComponent(dispatchId)}/replay`,
     {
       method: "POST",
@@ -712,7 +765,8 @@ export const listEmails = async (options: {
   if (options.order) {
     query.set("order", options.order);
   }
-  const data = await apiFetch<EmailListResponse>(
+  const data = await apiFetch(
+    emailListResponseSchema,
     `/api/emails?${query.toString()}`,
     {
       signal: options.signal,
@@ -735,7 +789,8 @@ export const getEmail = async (
     query.set("raw", "1");
   }
   const suffix = query.size > 0 ? `?${query.toString()}` : "";
-  return apiFetch<EmailDetail>(
+  return apiFetch(
+    emailDetailSchema,
     `/api/emails/${emailId}${suffix}`,
     {
       signal: options?.signal,
@@ -748,7 +803,8 @@ export const deleteEmail = async (
   emailId: string,
   options?: { organizationId?: string | null }
 ) => {
-  return apiFetch<{ id: string; deleted: boolean }>(
+  return apiFetch(
+    deleteEmailResponseSchema,
     `/api/emails/${encodeURIComponent(emailId)}`,
     {
       method: "DELETE",

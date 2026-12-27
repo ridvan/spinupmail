@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import {
   getApiKeyUsageRateLimitConfig,
   getAuthAllowedEmailDomain,
@@ -32,9 +33,9 @@ describe("shared env helpers", () => {
   });
 
   it("normalizes EMAIL_DOMAINS values and deduplicates them", () => {
-    const env = {
+    const env = fromPartial<CloudflareBindings>({
       EMAIL_DOMAINS: "Example.com,foo.test,@bar.io.,foo.test",
-    } as unknown as CloudflareBindings;
+    });
 
     expect(getAllowedDomains(env)).toEqual([
       "example.com",
@@ -124,26 +125,36 @@ describe("shared env helpers", () => {
 
   it("parses max addresses per organization and falls back to default", () => {
     expect(
-      getMaxAddressesPerOrganization({
-        MAX_ADDRESSES_PER_ORGANIZATION: "250",
-      } as CloudflareBindings)
+      getMaxAddressesPerOrganization(
+        fromPartial<CloudflareBindings>({
+          MAX_ADDRESSES_PER_ORGANIZATION: "250",
+        })
+      )
     ).toBe(250);
     expect(
-      getMaxAddressesPerOrganization({
-        MAX_ADDRESSES_PER_ORGANIZATION: "1.5",
-      } as CloudflareBindings)
+      getMaxAddressesPerOrganization(
+        fromPartial<CloudflareBindings>({
+          MAX_ADDRESSES_PER_ORGANIZATION: "1.5",
+        })
+      )
     ).toBe(100);
     expect(
-      getMaxAddressesPerOrganization({
-        MAX_ADDRESSES_PER_ORGANIZATION: "0",
-      } as CloudflareBindings)
+      getMaxAddressesPerOrganization(
+        fromPartial<CloudflareBindings>({
+          MAX_ADDRESSES_PER_ORGANIZATION: "0",
+        })
+      )
     ).toBe(100);
     expect(
-      getMaxAddressesPerOrganization({
-        MAX_ADDRESSES_PER_ORGANIZATION: "invalid",
-      } as CloudflareBindings)
+      getMaxAddressesPerOrganization(
+        fromPartial<CloudflareBindings>({
+          MAX_ADDRESSES_PER_ORGANIZATION: "invalid",
+        })
+      )
     ).toBe(100);
-    expect(getMaxAddressesPerOrganization({} as CloudflareBindings)).toBe(100);
+    expect(
+      getMaxAddressesPerOrganization(fromPartial<CloudflareBindings>({}))
+    ).toBe(100);
   });
 
   it("parses max integrations per organization and falls back to default", () => {

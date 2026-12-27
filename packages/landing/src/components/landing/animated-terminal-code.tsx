@@ -3,33 +3,33 @@ import { cn } from "@/lib/utils";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
-export type AnimatedTerminalToken = {
+export type AnimatedTerminalToken<TTone extends string> = {
   text: string;
-  tone?: string;
+  tone?: TTone;
 };
 
-export type AnimatedTerminalLine =
+export type AnimatedTerminalLine<TTone extends string> =
   | {
       kind: "code";
       prompt?: boolean;
-      tokens: ReadonlyArray<AnimatedTerminalToken>;
+      tokens: ReadonlyArray<AnimatedTerminalToken<TTone>>;
     }
   | {
       kind: "blank";
     };
 
-type AnimatedTerminalCodeProps = {
+type AnimatedTerminalCodeProps<TTone extends string> = {
   sequenceKey: string;
-  lines: ReadonlyArray<AnimatedTerminalLine>;
+  lines: ReadonlyArray<AnimatedTerminalLine<TTone>>;
   output?: ReadonlyArray<string>;
   reduceMotion: boolean;
-  getToneClassName: (tone?: string) => string;
+  getToneClassName: (tone?: TTone) => string;
   codeClassName?: string;
   outputClassName?: string;
   showCursor?: boolean;
 };
 
-export function AnimatedTerminalCode({
+export function AnimatedTerminalCode<TTone extends string>({
   sequenceKey,
   lines,
   output,
@@ -38,7 +38,7 @@ export function AnimatedTerminalCode({
   codeClassName,
   outputClassName,
   showCursor = true,
-}: AnimatedTerminalCodeProps) {
+}: AnimatedTerminalCodeProps<TTone>) {
   let lastCodeLineIndex = -1;
 
   lines.forEach((line, index) => {

@@ -1,3 +1,5 @@
+import { mockToastPromise } from "@/test/toast";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -58,16 +60,9 @@ describe("CreateAddressForm", () => {
     vi.clearAllMocks();
     createMutation.mutateAsync.mockReset();
     mockedUseCreateAddressMutation.mockReturnValue(
-      createMutation as unknown as ReturnType<typeof useCreateAddressMutation>
+      fromPartial<ReturnType<typeof useCreateAddressMutation>>(createMutation)
     );
-    mockedToastPromise.mockImplementation(
-      (promise: PromiseLike<unknown> | (() => PromiseLike<unknown>)) => ({
-        unwrap: () =>
-          typeof promise === "function"
-            ? Promise.resolve(promise())
-            : Promise.resolve(promise),
-      })
-    );
+    mockedToastPromise.mockImplementation(mockToastPromise);
   });
 
   it("prefills max stored emails and updates it when the configured default arrives", async () => {
@@ -97,7 +92,7 @@ describe("CreateAddressForm", () => {
 
   it("blocks submit until the limit action is selected explicitly", async () => {
     mockedUseCreateAddressMutation.mockReturnValue(
-      createMutation as unknown as ReturnType<typeof useCreateAddressMutation>
+      fromPartial<ReturnType<typeof useCreateAddressMutation>>(createMutation)
     );
 
     await renderWithAct(<CreateAddressForm domains={["example.com"]} />);

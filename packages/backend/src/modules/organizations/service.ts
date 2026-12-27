@@ -78,26 +78,29 @@ const getErrorMessage = (error: unknown, fallback: string) => {
     typeof error === "object" &&
     error !== null &&
     "message" in error &&
-    typeof (error as { message?: unknown }).message === "string"
+    typeof error.message === "string"
   ) {
-    return (error as { message: string }).message;
+    return error.message;
   }
 
   return fallback;
 };
 
-const getErrorStatus = (error: unknown, fallback: number) => {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "status" in error &&
-    typeof (error as { status?: unknown }).status === "number"
-  ) {
-    return (error as { status: number }).status;
-  }
+const ORGANIZATION_ERROR_STATUSES = [
+  400, 401, 403, 404, 409, 422, 429, 500,
+] as const;
 
-  return fallback;
-};
+/** The status Better Auth failed with, when it is one clients can act on. */
+const getErrorStatus = (
+  error: unknown
+): (typeof ORGANIZATION_ERROR_STATUSES)[number] =>
+  ORGANIZATION_ERROR_STATUSES.find(
+    status =>
+      typeof error === "object" &&
+      error !== null &&
+      "status" in error &&
+      error.status === status
+  ) ?? 500;
 
 const toOrganizationBody = (organization: {
   id: string | number;
@@ -219,7 +222,7 @@ export const createOrganization = async ({
       });
 
       return {
-        status: getErrorStatus(error, 500) as 400 | 401 | 403 | 409 | 500,
+        status: getErrorStatus(error),
         body: {
           error: /EMAIL_DOMAINS|Address limit reached/i.test(message)
             ? message
@@ -297,14 +300,7 @@ export const deleteOrganization = async ({
   }
 
   try {
-    const authApi = auth.api as typeof auth.api & {
-      deleteOrganization: (args: {
-        body: { organizationId: string };
-        headers: Headers;
-      }) => Promise<unknown>;
-    };
-
-    await authApi.deleteOrganization({
+    await auth.api.deleteOrganization({
       body: { organizationId },
       headers,
     });
@@ -314,7 +310,7 @@ export const deleteOrganization = async ({
       error,
     });
     return {
-      status: getErrorStatus(error, 500) as 400 | 401 | 403 | 404 | 500,
+      status: getErrorStatus(error),
       body: { error: "Unable to delete organization" },
     };
   }
@@ -358,8 +354,7 @@ const getDayKeyFormatter = (timeZone: string) => {
 
 export const getDayKeyInTimeZone = (value: number | Date, timeZone: string) => {
   const formatter = getDayKeyFormatter(timeZone);
-  const date = value instanceof Date ? value : new Date(value);
-  const parts = formatter.formatToParts(date);
+  const parts = formatter.formatToParts(value);
   const year = parts.find(part => part.type === "year")?.value ?? "0000";
   const month = parts.find(part => part.type === "month")?.value ?? "01";
   const day = parts.find(part => part.type === "day")?.value ?? "01";

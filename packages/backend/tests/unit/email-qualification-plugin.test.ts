@@ -1,3 +1,5 @@
+import type { JsonObject } from "@spinupmail/contracts";
+import { fromAny, fromPartial } from "@total-typescript/shoehorn";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createEmailQualificationPlugin } from "@/platform/auth/email-qualification-plugin";
 
@@ -52,19 +54,23 @@ vi.mock("@/platform/auth/disposable-email-domains", () => ({
 }));
 
 const getHookHandler = () => {
-  const plugin = createEmailQualificationPlugin({} as never);
+  const plugin = createEmailQualificationPlugin(fromPartial({}));
   const hook = plugin.hooks?.before?.[0];
 
   expect(hook).toBeDefined();
   expect(
-    hook?.matcher?.({
-      path: "/sign-up/email",
-    } as never)
+    hook?.matcher?.(
+      fromPartial({
+        path: "/sign-up/email",
+      })
+    )
   ).toBe(true);
 
-  return hook?.handler as
-    | ((context: ReturnType<typeof buildContext>) => Promise<unknown>)
-    | undefined;
+  return async (context: ReturnType<typeof buildContext>) => {
+    // The mocked createAuthMiddleware returns the handler itself, which takes the
+    // full endpoint context instead of the input Better Auth's wrapper takes.
+    await hook?.handler(fromAny(context));
+  };
 };
 
 const buildContext = ({
@@ -75,8 +81,8 @@ const buildContext = ({
   currentUserId,
 }: {
   path: string;
-  body?: Record<string, unknown>;
-  query?: Record<string, unknown>;
+  body?: JsonObject;
+  query?: JsonObject;
   existingUserId?: string | null;
   currentUserId?: string;
 }) => {
@@ -229,29 +235,20 @@ describe("email qualification plugin", () => {
   });
 
   it("normalizes email during database updates", async () => {
-    const plugin = createEmailQualificationPlugin({} as never);
-    const init = plugin.init as unknown as () => {
-      options: {
-        databaseHooks: {
-          user: {
-            update: {
-              before: (user: unknown, context: never) => Promise<unknown>;
-            };
-          };
-        };
-      };
-    };
-    const updateBefore = init().options.databaseHooks.user.update.before;
+    const plugin = createEmailQualificationPlugin(fromPartial({}));
+    const initialized = await plugin.init?.(fromPartial({}));
+    const updateBefore =
+      initialized?.options?.databaseHooks?.user?.update?.before;
 
-    const result = await updateBefore(
+    const result = await updateBefore?.(
       {
         email: "Person@example.com",
       },
-      {
+      fromPartial({
         context: {
           runInBackground: vi.fn(),
         },
-      } as never
+      })
     );
 
     expect(result).toEqual({

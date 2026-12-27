@@ -1,3 +1,7 @@
+import { createOrganizationResponseSchema } from "@spinupmail/contracts";
+import { stubAuth } from "../fixtures/auth";
+import type { AuthApiStub } from "../fixtures/auth";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Hono } from "hono";
 import type { AppHonoEnv } from "@/app/types";
@@ -17,9 +21,8 @@ vi.mock("@/platform/db/client", () => ({
   getDb: mocks.getDb,
 }));
 
-vi.mock("@/modules/organizations/access", async importOriginal => {
-  const actual =
-    await importOriginal<typeof import("@/modules/organizations/access")>();
+vi.mock(import("@/modules/organizations/access"), async importOriginal => {
+  const actual = await importOriginal();
 
   return {
     ...actual,
@@ -27,9 +30,8 @@ vi.mock("@/modules/organizations/access", async importOriginal => {
   };
 });
 
-vi.mock("@/modules/organizations/repo", async importOriginal => {
-  const actual =
-    await importOriginal<typeof import("@/modules/organizations/repo")>();
+vi.mock(import("@/modules/organizations/repo"), async importOriginal => {
+  const actual = await importOriginal();
 
   return {
     ...actual,
@@ -42,35 +44,38 @@ vi.mock("@/modules/organizations/starter-inbox", () => ({
   seedStarterInbox: mocks.seedStarterInbox,
 }));
 
-const buildApp = (authApiOverrides?: Record<string, unknown>) => {
+const buildApp = (authApiOverrides?: AuthApiStub) => {
   const app = new Hono<AppHonoEnv>();
 
   app.use("*", async (c, next) => {
-    c.set("auth", {
-      api: {
-        getSession: vi.fn().mockResolvedValue({
-          session: {
-            id: "session-1",
-            userId: "user-1",
-          },
-          user: {
-            id: "user-1",
-            emailVerified: true,
-          },
-        }),
-        createOrganization: vi.fn().mockResolvedValue({
-          id: "org-1",
-          name: "Acme Org",
-          slug: "acme-org",
-          logo: null,
-        }),
-        deleteOrganization: vi.fn().mockResolvedValue({
-          id: "org-1",
-          deleted: true,
-        }),
-        ...authApiOverrides,
-      },
-    } as unknown as AppHonoEnv["Variables"]["auth"]);
+    c.set(
+      "auth",
+      stubAuth({
+        api: {
+          getSession: vi.fn().mockResolvedValue({
+            session: {
+              id: "session-1",
+              userId: "user-1",
+            },
+            user: {
+              id: "user-1",
+              emailVerified: true,
+            },
+          }),
+          createOrganization: vi.fn().mockResolvedValue({
+            id: "org-1",
+            name: "Acme Org",
+            slug: "acme-org",
+            logo: null,
+          }),
+          deleteOrganization: vi.fn().mockResolvedValue({
+            id: "org-1",
+            deleted: true,
+          }),
+          ...authApiOverrides,
+        },
+      })
+    );
     await next();
   });
 
@@ -81,7 +86,7 @@ const buildApp = (authApiOverrides?: Record<string, unknown>) => {
 const createFakeFixedWindowRateLimiters = () => {
   const counters = new Map<string, Map<number, number>>();
 
-  return {
+  return fromPartial<CloudflareBindings["FIXED_WINDOW_RATE_LIMITERS"]>({
     idFromName: (name: string) => name,
     get: (id: string) => ({
       consume: (windowSeconds: number, maxAttempts: number) => {
@@ -105,15 +110,15 @@ const createFakeFixedWindowRateLimiters = () => {
         return { allowed: true as const };
       },
     }),
-  } as unknown as CloudflareBindings["FIXED_WINDOW_RATE_LIMITERS"];
+  });
 };
 
 const buildEnv = (overrides: Partial<CloudflareBindings> = {}) =>
-  ({
+  fromPartial<CloudflareBindings>({
     SUM_KV: new FakeKvNamespace(),
     FIXED_WINDOW_RATE_LIMITERS: createFakeFixedWindowRateLimiters(),
     ...overrides,
-  }) as unknown as CloudflareBindings;
+  });
 
 describe("organizations router", () => {
   beforeEach(() => {
@@ -185,7 +190,7 @@ describe("organizations router", () => {
     );
 
     expect(response.status).toBe(201);
-    const body = await response.json<Record<string, unknown>>();
+    const body = createOrganizationResponseSchema.parse(await response.json());
     expect(body.organization).toEqual({
       id: "org-1",
       name: "Acme Org",
@@ -281,7 +286,7 @@ describe("organizations router", () => {
         },
         body: JSON.stringify({ confirmationName: "Acme Org" }),
       },
-      buildEnv({ R2_BUCKET: {} as R2Bucket })
+      buildEnv({ R2_BUCKET: fromPartial<R2Bucket>({}) })
     );
 
     expect(response.status).toBe(200);

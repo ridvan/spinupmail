@@ -57,7 +57,7 @@ export const createIntegrationsRouter = () => {
         payload: c.req.valid("json"),
       });
 
-      return c.json(result.body, result.status as 200 | 400 | 403 | 502, {
+      return c.json(result.body, result.status, {
         "Cache-Control": "private, no-store",
       });
     }
@@ -86,13 +86,9 @@ export const createIntegrationsRouter = () => {
         executionContext: c.executionCtx,
       });
 
-      return c.json(
-        result.body,
-        result.status as 201 | 400 | 403 | 409 | 500 | 502,
-        {
-          "Cache-Control": "private, no-store",
-        }
-      );
+      return c.json(result.body, result.status, {
+        "Cache-Control": "private, no-store",
+      });
     }
   );
 

@@ -1,4 +1,4 @@
-import * as React from "react";
+import type { ComponentProps } from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
@@ -70,7 +70,7 @@ export function DialogContent({
   );
 }
 
-export function DialogHeader(props: React.ComponentProps<"div">) {
+export function DialogHeader(props: ComponentProps<"div">) {
   return (
     <div className={cn("flex flex-col gap-1.5", props.className)} {...props} />
   );

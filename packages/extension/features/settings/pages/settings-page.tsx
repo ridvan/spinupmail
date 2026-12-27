@@ -24,7 +24,7 @@ export function SettingsPage() {
           aria-label="Back to inbox"
           variant="ghost"
           size="icon-sm"
-          onClick={() => navigate("/inbox")}
+          onClick={() => void navigate("/inbox")}
         >
           <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} />
         </Button>

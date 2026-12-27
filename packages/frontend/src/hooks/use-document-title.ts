@@ -1,7 +1,7 @@
-import * as React from "react";
+import { useEffect } from "react";
 
 export const useDocumentTitle = (title: string) => {
-  React.useEffect(() => {
+  useEffect(() => {
     document.title = title;
   }, [title]);
 };

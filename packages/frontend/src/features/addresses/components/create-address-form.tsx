@@ -507,11 +507,7 @@ export const CreateAddressForm = ({
                     <RadioGroup
                       value={field.state.value}
                       className="grid gap-2 sm:grid-cols-2"
-                      onValueChange={value =>
-                        field.handleChange(
-                          (value ?? "") as "cleanAll" | "dropNew" | ""
-                        )
-                      }
+                      onValueChange={field.handleChange}
                       onBlur={() => field.handleBlur()}
                       aria-invalid={isInvalid}
                     >

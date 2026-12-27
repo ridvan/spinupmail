@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -64,9 +64,9 @@ export const OrganizationInvitationsCard = ({
   onCopyInvitationLink,
   onCancelInvite,
 }: OrganizationInvitationsCardProps) => {
-  const [createdInviteLink, setCreatedInviteLink] = React.useState<
-    string | null
-  >(null);
+  const [createdInviteLink, setCreatedInviteLink] = useState<string | null>(
+    null
+  );
   const inviteControlsDisabled = isLoading || isInviteMemberPending;
   const form = useForm({
     defaultValues: {

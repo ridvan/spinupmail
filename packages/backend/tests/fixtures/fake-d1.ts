@@ -51,7 +51,7 @@ export class FakeD1Database {
   prepare(query: string) {
     return {
       bind: (...args: Array<unknown>) => ({
-        first: async <TRow>() => {
+        first: async () => {
           if (query.includes(DELETE_EXTENSION_AUTH_HANDOFF_SQL)) {
             assertDeleteExtensionAuthHandoffArgs(args);
             const [code, now] = args;
@@ -66,7 +66,7 @@ export class FakeD1Database {
             }
 
             this.extensionAuthHandoffs.delete(code);
-            return { envelope: row.envelope } as TRow;
+            return { envelope: row.envelope };
           }
 
           throw new Error(`Unsupported D1 first() query: ${query}`);

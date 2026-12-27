@@ -1,4 +1,13 @@
 import {
+  emailDetailSchema,
+  emailListResponseSchema,
+  emailSummaryResponseSchema,
+} from "@spinupmail/contracts";
+import { fromAny, fromPartial } from "@total-typescript/shoehorn";
+import { getEmailSummaryStats } from "@/modules/organizations/service";
+import { getEmailDetail, listEmails } from "@/modules/emails/service";
+import {
+  ORGANIZATION_ID,
   buildMessage,
   buildRawWithAttachments,
   deliver,
@@ -8,6 +17,7 @@ import {
   queryCount,
   resetDatabase,
   testEnv,
+  overrideDatabase,
 } from "../fixtures/workers-db";
 
 const RAW = "Subject: Hello\r\n\r\nBody text\r\n";
@@ -25,21 +35,17 @@ const eventTypes = async () =>
     row => row.type
   );
 
+const fail = () => {
+  throw new Error("D1_ERROR: transient");
+};
+
 /** SUM_DB whose nth batch, or every prepare, fails like a D1 outage. */
-const failingDb = ({ prepare = false, batch = false }) =>
-  new Proxy(testEnv.SUM_DB, {
-    get: (target, key) => {
-      if ((key === "prepare" && prepare) || (key === "batch" && batch)) {
-        return () => {
-          throw new Error("D1_ERROR: transient");
-        };
-      }
-      const value: unknown = Reflect.get(target, key);
-      return typeof value === "function"
-        ? (value.bind(target) as unknown)
-        : value;
-    },
+const failingDb = ({ prepare = false, batch = false }) => {
+  return overrideDatabase({
+    ...(prepare ? { prepare: fail } : null),
+    ...(batch ? { batch: fail } : null),
   });
+};
 
 const fill = async (count: number, addressId = "inbox") => {
   for (let index = 0; index < count; index += 1) {
@@ -119,11 +125,11 @@ describe("inbound email (D1 and R2)", () => {
       await insertAddress({ id: "inbox" });
       const valid = {
         ...buildMessage({ to: "inbox@example.com", raw: RAW }),
-        rawSize: 100n as never,
+        rawSize: fromAny<number, bigint>(100n),
       };
       const invalid = {
         ...buildMessage({ to: "inbox@example.com", raw: RAW }),
-        rawSize: (BigInt(Number.MAX_SAFE_INTEGER) + 1n) as never,
+        rawSize: fromAny<number, bigint>(BigInt(Number.MAX_SAFE_INTEGER) + 1n),
       };
 
       await deliver(valid);
@@ -400,11 +406,11 @@ describe("inbound email (D1 and R2)", () => {
       });
 
       await deliver(message, {
-        R2_BUCKET: {
+        R2_BUCKET: fromPartial<R2Bucket>({
           put: async () => {
             throw new Error("R2 is down");
           },
-        } as unknown as R2Bucket,
+        }),
       });
 
       expect(message.setReject).not.toHaveBeenCalled();
@@ -430,5 +436,38 @@ describe("inbound email (D1 and R2)", () => {
 
       expect(await queryCount(`emails_search`)).toBe(0);
     });
+  });
+});
+
+describe("reading stored mail", () => {
+  beforeEach(resetDatabase);
+
+  it("returns bounces, which have no sender, in the shape clients expect", async () => {
+    await insertAddress({ id: "inbox" });
+    await deliver(
+      buildMessage({ to: "inbox@example.com", raw: RAW, from: "" })
+    );
+
+    const list = await listEmails({
+      env: testEnv,
+      organizationId: ORGANIZATION_ID,
+      queryPayload: { addressId: "inbox" },
+    });
+    const { items } = emailListResponseSchema.parse(list.body);
+    expect(items).toHaveLength(1);
+
+    const detail = await getEmailDetail({
+      env: testEnv,
+      organizationId: ORGANIZATION_ID,
+      emailId: String(items[0]?.id),
+      queryPayload: {},
+    });
+    expect(emailDetailSchema.parse(detail.body).from).toBe("");
+
+    const summary = await getEmailSummaryStats({
+      env: testEnv,
+      organizationId: ORGANIZATION_ID,
+    });
+    expect(emailSummaryResponseSchema.parse(summary).totalEmailCount).toBe(1);
   });
 });

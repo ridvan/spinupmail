@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,12 +23,12 @@ import { formatDate } from "@/features/admin/lib/format";
 import { OperationalEventSheet } from "@/features/admin/components/admin-detail-sheets";
 
 export const AdminAuditPanel = () => {
-  const [page, setPage] = React.useState(1);
-  const [type, setType] = React.useState<
+  const [page, setPage] = useState(1);
+  const [type, setType] = useState<
     "admin_user_action" | "admin_session_action" | "admin_impersonation_started"
   >("admin_user_action");
   const severity = "info" as const;
-  const [selectedEvent, setSelectedEvent] = React.useState<
+  const [selectedEvent, setSelectedEvent] = useState<
     AdminOperationalEventsResponse["items"][number] | null
   >(null);
   const auditQuery = useQuery<AdminOperationalEventsResponse>({
@@ -58,8 +58,10 @@ export const AdminAuditPanel = () => {
       <Select
         value={type}
         onValueChange={value => {
-          setPage(1);
-          setType(value as typeof type);
+          if (value) {
+            setPage(1);
+            setType(value);
+          }
         }}
       >
         <SelectTrigger size="sm" className="w-64" aria-label="Audit type">

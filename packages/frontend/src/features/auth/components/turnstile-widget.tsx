@@ -1,4 +1,12 @@
-import * as React from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { cn } from "@/lib/utils";
 
 const TURNSTILE_SCRIPT_ID = "cf-turnstile-api-script";
@@ -26,9 +34,12 @@ type TurnstileApi = {
   reset: (widgetId: string) => void;
 };
 
-type TurnstileWindow = Window & {
-  turnstile?: TurnstileApi;
-};
+declare global {
+  interface Window {
+    /** Set once the Turnstile script has loaded. */
+    turnstile?: TurnstileApi;
+  }
+}
 
 export type TurnstileWidgetHandle = {
   reset: () => void;
@@ -43,7 +54,7 @@ type TurnstileWidgetProps = {
 
 let turnstileScriptPromise: Promise<void> | null = null;
 
-const getTurnstileApi = () => (window as TurnstileWindow).turnstile;
+const getTurnstileApi = () => window.turnstile;
 
 function createValueStore<T>(initialValue: T) {
   let value = initialValue;
@@ -87,9 +98,7 @@ const ensureTurnstileScript = (): Promise<void> => {
       reject(new Error("Failed to load Turnstile script."));
     };
 
-    const existing = document.getElementById(
-      TURNSTILE_SCRIPT_ID
-    ) as HTMLScriptElement | null;
+    const existing = document.getElementById(TURNSTILE_SCRIPT_ID);
     if (existing) {
       if (existing.dataset.loaded === "true") {
         onLoad();
@@ -131,17 +140,15 @@ const ensureTurnstileScript = (): Promise<void> => {
   return turnstileScriptPromise;
 };
 
-export const TurnstileWidget = React.forwardRef<
+export const TurnstileWidget = forwardRef<
   TurnstileWidgetHandle,
   TurnstileWidgetProps
 >(function TurnstileWidget({ action, className, onTokenChange, siteKey }, ref) {
-  const containerRef = React.useRef<HTMLDivElement | null>(null);
-  const widgetIdRef = React.useRef<string | null>(null);
-  const onTokenChangeRef = React.useRef(onTokenChange);
-  const [errorStore] = React.useState(() =>
-    createValueStore<string | null>(null)
-  );
-  const error = React.useSyncExternalStore(
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const widgetIdRef = useRef<string | null>(null);
+  const onTokenChangeRef = useRef(onTokenChange);
+  const [errorStore] = useState(() => createValueStore<string | null>(null));
+  const error = useSyncExternalStore(
     errorStore.subscribe,
     errorStore.getSnapshot,
     () => null
@@ -152,11 +159,11 @@ export const TurnstileWidget = React.forwardRef<
 
   const setError = errorStore.setValue;
 
-  React.useEffect(() => {
+  useEffect(() => {
     onTokenChangeRef.current = onTokenChange;
   }, [onTokenChange]);
 
-  const reset = React.useCallback(() => {
+  const reset = useCallback(() => {
     const api = getTurnstileApi();
     const widgetId = widgetIdRef.current;
     if (api && widgetId) {
@@ -166,7 +173,7 @@ export const TurnstileWidget = React.forwardRef<
     setError(null);
   }, [setError]);
 
-  React.useImperativeHandle(
+  useImperativeHandle(
     ref,
     () => ({
       reset,
@@ -174,7 +181,7 @@ export const TurnstileWidget = React.forwardRef<
     [reset]
   );
 
-  React.useEffect(() => {
+  useEffect(() => {
     let isCancelled = false;
     onTokenChangeRef.current(null);
     setError(null);

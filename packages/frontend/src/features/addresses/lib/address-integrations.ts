@@ -42,10 +42,9 @@ export const useAvailableIntegrations = (
     [integrations]
   );
   const availableIntegrationsByProvider = useMemo(() => {
-    const grouped = {} as Record<
-      IntegrationProvider,
-      Array<OrganizationIntegrationSummary>
-    >;
+    const grouped: Partial<
+      Record<IntegrationProvider, Array<OrganizationIntegrationSummary>>
+    > = {};
 
     for (const integration of availableIntegrations) {
       const currentIntegrations = grouped[integration.provider] ?? [];
@@ -55,11 +54,12 @@ export const useAvailableIntegrations = (
     return grouped;
   }, [availableIntegrations]);
   const availableIntegrationProviders = useMemo(
-    () =>
-      Object.keys(
-        availableIntegrationsByProvider
-      ) as Array<IntegrationProvider>,
-    [availableIntegrationsByProvider]
+    () => [
+      ...new Set(
+        availableIntegrations.map(integration => integration.provider)
+      ),
+    ],
+    [availableIntegrations]
   );
   const availableIntegrationIds = useMemo(
     () => new Set(availableIntegrations.map(integration => integration.id)),

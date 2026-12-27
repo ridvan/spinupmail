@@ -17,9 +17,6 @@ const toDate = (value: DateInput) => {
   if (value === null || value === undefined) {
     return null;
   }
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value;
-  }
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 };

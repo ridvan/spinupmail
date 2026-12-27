@@ -7,12 +7,12 @@ import {
 import { cn } from "@/lib/utils";
 import { getApiEndpointSpecById } from "./content/api-reference";
 import { formatCodeLanguageLabel } from "./docs-code-meta";
-import type { ReactNode } from "react";
 import type {
   ApiEndpointSpec,
   ApiErrorSpec,
   ApiFieldSpec,
 } from "./content/api-reference";
+import type { ReactNode } from "react";
 
 const requirementTone: Record<string, string> = {
   required: "docs-api-chip docs-api-chip-required",

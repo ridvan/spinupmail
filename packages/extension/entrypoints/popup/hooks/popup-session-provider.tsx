@@ -1,4 +1,5 @@
-import * as React from "react";
+import { useCallback, useEffect } from "react";
+import type { ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { persistAuthState } from "@/lib/auth";
@@ -19,11 +20,7 @@ import { useStorageItem } from "@/entrypoints/popup/hooks/use-storage-item";
 import { PopupSessionContext } from "@/entrypoints/popup/hooks/use-popup-session";
 import type { PopupSessionValue } from "@/entrypoints/popup/hooks/use-popup-session";
 
-export function PopupSessionProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function PopupSessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [authState] = useStorageItem(authStateItem);
   const [activeOrganizationId, setActiveOrganizationId] = useStorageItem(
@@ -38,7 +35,7 @@ export function PopupSessionProvider({
   const [pollState, setPollState] = useStorageItem(pollStateItem);
   const [focusIntent, setFocusIntent] = useStorageItem(focusIntentItem);
 
-  React.useEffect(() => {
+  useEffect(() => {
     void sendRuntimeMessage({
       type: "popup:opened",
     });
@@ -83,7 +80,7 @@ export function PopupSessionProvider({
           })
         : null;
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!focusIntent || !resolvedAuthState) {
       return;
     }
@@ -102,21 +99,15 @@ export function PopupSessionProvider({
     setSelectedAddressIds,
   ]);
 
-  const persistConnectedState = React.useCallback(
-    async (nextState: AuthState) => {
-      await persistAuthState(nextState);
-    },
-    []
-  );
+  const persistConnectedState = useCallback(async (nextState: AuthState) => {
+    await persistAuthState(nextState);
+  }, []);
 
-  const persistBootstrappedState = React.useCallback(
-    async (nextState: AuthState) => {
-      await persistAuthState(nextState);
-    },
-    []
-  );
+  const persistBootstrappedState = useCallback(async (nextState: AuthState) => {
+    await persistAuthState(nextState);
+  }, []);
 
-  const setSelectedAddressForOrganization = React.useCallback(
+  const setSelectedAddressForOrganization = useCallback(
     async (organizationId: string, addressId: string) => {
       await setSelectedAddressIds(previousSelectedAddressIds => ({
         ...(previousSelectedAddressIds ?? {}),
@@ -126,7 +117,7 @@ export function PopupSessionProvider({
     [setSelectedAddressIds]
   );
 
-  const markEmailSeen = React.useCallback(
+  const markEmailSeen = useCallback(
     async (emailId: string) => {
       if (!pollState || pollState.seenEmailIds.includes(emailId)) {
         return;
@@ -148,7 +139,7 @@ export function PopupSessionProvider({
     [pollState, setPollState]
   );
 
-  const signOut = React.useCallback(async () => {
+  const signOut = useCallback(async () => {
     const result = await sendRuntimeMessage({
       type: "auth:sign-out",
     });
@@ -162,7 +153,7 @@ export function PopupSessionProvider({
     void setFocusIntent(null);
   }, [queryClient, setFocusIntent]);
 
-  const toggleNotifications = React.useCallback(async () => {
+  const toggleNotifications = useCallback(async () => {
     if (!notificationSettings) {
       return;
     }
@@ -172,7 +163,7 @@ export function PopupSessionProvider({
     });
   }, [notificationSettings, setNotificationSettings]);
 
-  const clearFocusedEmailId = React.useCallback(() => {
+  const clearFocusedEmailId = useCallback(() => {
     void setFocusIntent(null);
   }, [setFocusIntent]);
 

@@ -3,6 +3,9 @@ import { ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS } from "./address-rules";
 
 export * from "./address-rules";
 
+/** Any JSON object, for metadata whose keys are not fixed. */
+export const jsonObjectSchema = z.record(z.string(), z.json());
+
 export const apiErrorSchema = z.object({
   error: z.string().min(1),
   details: z.string().min(1).optional(),
@@ -175,7 +178,7 @@ export const adminOperationalEventSchema = z.object({
   dispatchId: z.string().nullable(),
   organizationName: z.string().nullable(),
   message: z.string().min(1),
-  metadata: z.record(z.string(), z.unknown()).nullable(),
+  metadata: jsonObjectSchema.nullable(),
   createdAt: isoDateTimeSchema.nullable(),
 });
 
@@ -232,7 +235,7 @@ export const adminUserDetailSchema = z.object({
       lastRequest: isoDateTimeSchema.nullable(),
       expiresAt: isoDateTimeSchema.nullable(),
       createdAt: isoDateTimeSchema.nullable(),
-      metadata: z.record(z.string(), z.unknown()).nullable(),
+      metadata: jsonObjectSchema.nullable(),
     })
   ),
   recentEvents: z.array(adminOperationalEventSchema),
@@ -242,7 +245,7 @@ export const adminUserDetailResponseSchema = adminUserDetailSchema;
 
 export const adminOrganizationDetailSchema = z.object({
   organization: adminOrganizationItemSchema.extend({
-    metadata: z.record(z.string(), z.unknown()).nullable(),
+    metadata: jsonObjectSchema.nullable(),
   }),
   members: z.array(
     z.object({
@@ -287,7 +290,7 @@ export const adminOrganizationDetailSchema = z.object({
       lastRequest: isoDateTimeSchema.nullable(),
       expiresAt: isoDateTimeSchema.nullable(),
       createdAt: isoDateTimeSchema.nullable(),
-      metadata: z.record(z.string(), z.unknown()).nullable(),
+      metadata: jsonObjectSchema.nullable(),
     })
   ),
   recentEvents: z.array(adminOperationalEventSchema),
@@ -313,7 +316,7 @@ export const adminApiKeyItemSchema = z.object({
   lastRequest: isoDateTimeSchema.nullable(),
   expiresAt: isoDateTimeSchema.nullable(),
   createdAt: isoDateTimeSchema.nullable(),
-  metadata: z.record(z.string(), z.unknown()).nullable(),
+  metadata: jsonObjectSchema.nullable(),
 });
 
 export const adminApiKeysResponseSchema = z.object({
@@ -331,7 +334,7 @@ export const adminRecordAuditEventRequestSchema = z.object({
   organizationId: z.string().min(1).optional(),
   message: z.string().min(1).max(512),
   reason: z.string().trim().min(1).max(512).optional(),
-  metadata: z.record(z.string(), z.unknown()).optional(),
+  metadata: jsonObjectSchema.optional(),
 });
 
 const adminUserActionBaseSchema = z.object({
@@ -816,6 +819,8 @@ export const extensionAcceptInvitationRequestSchema = z.object({
   invitationId: z.string().min(1),
 });
 
+export type JsonValue = z.core.util.JSONType;
+export type JsonObject = z.infer<typeof jsonObjectSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
 export type SortDirection = z.infer<typeof sortDirectionSchema>;
 export type EmailAddressSortBy = z.infer<typeof emailAddressSortBySchema>;

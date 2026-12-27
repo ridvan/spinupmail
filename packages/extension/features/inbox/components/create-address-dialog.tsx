@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -34,10 +34,8 @@ export function CreateAddressDialog({
   onCreated: (addressId: string) => Promise<void>;
   organizationId: string;
 }) {
-  const [selectedDomain, setSelectedDomain] = React.useState<string | null>(
-    null
-  );
-  const [localPart, setLocalPart] = React.useState("");
+  const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
+  const [localPart, setLocalPart] = useState("");
 
   const domainsQuery = useQuery({
     enabled: Boolean(organizationId),

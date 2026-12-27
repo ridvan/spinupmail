@@ -1,16 +1,19 @@
+import { stubAuth } from "../fixtures/auth";
+import type { AuthApiStub } from "../fixtures/auth";
 import { Hono } from "hono";
 import type { AppHonoEnv } from "@/app/types";
 import { createExtensionRouter } from "@/modules/extension/router";
 
-type TestAuthApi = AppHonoEnv["Variables"]["auth"]["api"];
-
-const buildApp = (api: Partial<Record<keyof TestAuthApi, unknown>>) => {
+const buildApp = (api: AuthApiStub) => {
   const app = new Hono<AppHonoEnv>();
 
   app.use("*", async (c, next) => {
-    c.set("auth", {
-      api: api as unknown as TestAuthApi,
-    } as AppHonoEnv["Variables"]["auth"]);
+    c.set(
+      "auth",
+      stubAuth({
+        api,
+      })
+    );
     await next();
   });
 

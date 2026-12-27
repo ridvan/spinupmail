@@ -530,7 +530,7 @@ const normalizeTimestamp = (value: EmailTimestampFilter | undefined) => {
     return String(value);
   }
 
-  if (value instanceof Date) {
+  if (typeof value === "object") {
     if (!Number.isFinite(value.getTime())) {
       throw new SpinupMailValidationError({
         message: "Invalid timestamp: Date values must be valid.",

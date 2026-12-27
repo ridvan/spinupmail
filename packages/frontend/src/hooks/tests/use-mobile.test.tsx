@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -5,8 +6,14 @@ import { useIsMobile } from "@/hooks/use-mobile";
 describe("useIsMobile", () => {
   let listeners: Set<() => void>;
   let matches = false;
-  let mediaQueryList: MediaQueryList;
   let matchMediaMock: ReturnType<typeof vi.fn>;
+
+  const addEventListener = vi.fn((_type: string, listener: () => void) => {
+    listeners.add(listener);
+  });
+  const removeEventListener = vi.fn((_type: string, listener: () => void) => {
+    listeners.delete(listener);
+  });
 
   const emitChange = () => {
     for (const listener of listeners) {
@@ -15,26 +22,18 @@ describe("useIsMobile", () => {
   };
 
   beforeEach(() => {
+    vi.clearAllMocks();
     listeners = new Set();
     matches = false;
-    mediaQueryList = {
-      get matches() {
-        return matches;
-      },
-      media: "(max-width: 767px)",
-      onchange: null,
-      addEventListener: vi.fn((_type: string, listener: EventListener) => {
-        listeners.add(listener as () => void);
-      }),
-      removeEventListener: vi.fn((_type: string, listener: EventListener) => {
-        listeners.delete(listener as () => void);
-      }),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    };
-
-    matchMediaMock = vi.fn(() => mediaQueryList);
+    matchMediaMock = vi.fn(() =>
+      fromPartial<MediaQueryList>({
+        get matches() {
+          return matches;
+        },
+        addEventListener,
+        removeEventListener,
+      })
+    );
     vi.stubGlobal("matchMedia", matchMediaMock);
   });
 
@@ -60,15 +59,10 @@ describe("useIsMobile", () => {
 
   it("removes the media query listener on unmount", () => {
     const { unmount } = renderHook(() => useIsMobile());
-    const listener = (
-      mediaQueryList.addEventListener as ReturnType<typeof vi.fn>
-    ).mock.calls[0]?.[1];
+    const listener = addEventListener.mock.calls[0]?.[1];
 
     unmount();
 
-    expect(mediaQueryList.removeEventListener).toHaveBeenCalledWith(
-      "change",
-      listener
-    );
+    expect(removeEventListener).toHaveBeenCalledWith("change", listener);
   });
 });

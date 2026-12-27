@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { InformationCircleIcon } from "@/lib/hugeicons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -54,26 +54,24 @@ export const SignInForm = ({
   const mutation = useSignInMutation();
   const googleMutation = useGoogleSignInMutation();
   const forgotPasswordMutation = useRequestPasswordResetMutation();
-  const backToSignInIconRef = React.useRef<ArrowLeftIconHandle | null>(null);
-  const turnstileRef = React.useRef<TurnstileWidgetHandle | null>(null);
+  const backToSignInIconRef = useRef<ArrowLeftIconHandle | null>(null);
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
   const resendMutation = useResendVerificationEmailMutation();
   const siteKey = (import.meta.env.VITE_TURNSTILE_SITE_KEY ?? "").trim();
-  const [captchaToken, setCaptchaToken] = React.useState<string | null>(null);
-  const [captchaError, setCaptchaError] = React.useState<string | null>(
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaError, setCaptchaError] = useState<string | null>(
     siteKey ? null : "Captcha is not configured."
   );
-  const [resendFeedback, setResendFeedback] = React.useState<string | null>(
+  const [resendFeedback, setResendFeedback] = useState<string | null>(null);
+  const [resendError, setResendError] = useState<string | null>(null);
+  const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
+  const [tick, setTick] = useState(() => Date.now());
+  const [forgotPasswordFeedback, setForgotPasswordFeedback] = useState<
+    string | null
+  >(null);
+  const [forgotPasswordError, setForgotPasswordError] = useState<string | null>(
     null
   );
-  const [resendError, setResendError] = React.useState<string | null>(null);
-  const [cooldownUntil, setCooldownUntil] = React.useState<number | null>(null);
-  const [tick, setTick] = React.useState(() => Date.now());
-  const [forgotPasswordFeedback, setForgotPasswordFeedback] = React.useState<
-    string | null
-  >(null);
-  const [forgotPasswordError, setForgotPasswordError] = React.useState<
-    string | null
-  >(null);
 
   const form = useForm({
     defaultValues: {
@@ -112,7 +110,7 @@ export const SignInForm = ({
     },
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!cooldownUntil) {
       return;
     }

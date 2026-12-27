@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { parseJsonAs } from "@/shared/json";
+
 export const APP_NAME = "Spinupmail";
 
 const EMAIL_BG_COLOR = "#000000";
@@ -70,7 +73,7 @@ const parseCounter = (value: string | null) => {
   return parsed;
 };
 
-const parseJwtPayload = (token?: string) => {
+const decodeJwtPayload = (token?: string) => {
   if (!token) {
     return null;
   }
@@ -84,22 +87,20 @@ const parseJwtPayload = (token?: string) => {
   const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
 
   try {
-    const decoded = atob(padded);
-    const parsed: unknown = JSON.parse(decoded);
-    if (!parsed || typeof parsed !== "object") {
-      return null;
-    }
-    return parsed as Record<string, unknown>;
+    return atob(padded);
   } catch {
     return null;
   }
 };
 
-const getVerificationRequestType = (token?: string) => {
-  const payload = parseJwtPayload(token);
-  const requestType = payload?.requestType;
-  return typeof requestType === "string" ? requestType : null;
-};
+/** Better Auth passes the full request; only its headers matter here. */
+type RequestWithHeaders = Pick<Request, "headers">;
+
+const verificationTokenSchema = z.object({ requestType: z.string() });
+
+const getVerificationRequestType = (token?: string) =>
+  parseJsonAs(decodeJwtPayload(token), verificationTokenSchema)?.requestType ??
+  null;
 
 const hashForRateLimitKey = async (value: string) => {
   const encoded = new TextEncoder().encode(value);
@@ -109,33 +110,11 @@ const hashForRateLimitKey = async (value: string) => {
     .join("");
 };
 
-const getRequestHeaders = (request: unknown) => {
-  if (typeof request !== "object" || !request) {
+const getClientIpFromRequest = (request: RequestWithHeaders | undefined) => {
+  if (!request) {
     return null;
   }
-  const candidate = (request as { headers?: unknown }).headers;
-  if (!candidate) {
-    return null;
-  }
-  if (candidate instanceof Headers) {
-    return candidate;
-  }
-  if (
-    typeof candidate === "object" &&
-    candidate !== null &&
-    "get" in candidate &&
-    typeof (candidate as { get?: unknown }).get === "function"
-  ) {
-    return candidate as Headers;
-  }
-  return null;
-};
-
-const getClientIpFromRequest = (request: unknown) => {
-  const headers = getRequestHeaders(request);
-  if (!headers) {
-    return null;
-  }
+  const { headers } = request;
 
   const cfConnectingIp = headers.get("cf-connecting-ip");
   if (cfConnectingIp && cfConnectingIp.trim().length > 0) {
@@ -181,7 +160,7 @@ const canSendAuthEmail = async ({
 }: {
   env: EmailSenderEnv;
   recipientEmail: string;
-  request: unknown;
+  request: RequestWithHeaders | undefined;
   scope: AuthEmailRateLimitScope;
   limitPerHour: number;
 }) => {
@@ -565,7 +544,7 @@ const createResendClient = async (apiKey: string) => {
 export const createResendVerificationEmailSender = (env?: EmailSenderEnv) => {
   return async (
     { user, url, token }: VerificationEmailData,
-    request?: unknown
+    request?: RequestWithHeaders
   ) => {
     const isChangeEmailVerification =
       getVerificationRequestType(token) === "change-email-verification";
@@ -638,7 +617,10 @@ export const createResendVerificationEmailSender = (env?: EmailSenderEnv) => {
 };
 
 export const createResendResetPasswordEmailSender = (env?: EmailSenderEnv) => {
-  return async ({ user, url }: ResetPasswordEmailData, request?: unknown) => {
+  return async (
+    { user, url }: ResetPasswordEmailData,
+    request?: RequestWithHeaders
+  ) => {
     if (!env?.RESEND_API_KEY) {
       console.error(
         "[auth] RESEND_API_KEY is not configured. Cannot send reset password email."

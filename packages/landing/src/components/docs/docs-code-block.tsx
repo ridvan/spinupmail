@@ -50,7 +50,7 @@ export function DocsCodeBlock({
             "docs-code-copy-button",
             copied && "docs-code-copy-button-copied"
           )}
-          onClick={handleCopy}
+          onClick={() => void handleCopy()}
           aria-label={`Copy ${title} snippet`}
         >
           {copied ? "Copied" : "Copy"}

@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -86,9 +86,8 @@ type EditAddressSheetProps = {
 
 const getInitialIntegrationProvider = (
   integrationIds: Array<string>,
-  integrationsByProvider: Record<
-    IntegrationProvider,
-    Array<OrganizationIntegrationSummary>
+  integrationsByProvider: Partial<
+    Record<IntegrationProvider, Array<OrganizationIntegrationSummary>>
   >,
   providers: Array<IntegrationProvider>
 ) => {
@@ -133,10 +132,7 @@ const EditAddressSheetForm = ({
   onOpenChange: (open: boolean) => void;
 }) => {
   const updateMutation = useUpdateAddressMutation();
-  const availableDomains = React.useMemo(
-    () => uniqueDomains(domains),
-    [domains]
-  );
+  const availableDomains = useMemo(() => uniqueDomains(domains), [domains]);
   const available = useAvailableIntegrations(integrations);
   const {
     availableIntegrationsByProvider,
@@ -151,7 +147,7 @@ const EditAddressSheetForm = ({
     ? formatForcedLocalPartPrefix(forcedLocalPartPrefix)
     : null;
   const isLocalPartInputDisabled = localPartMaxLength === 0;
-  const initialValues = React.useMemo<EditAddressFormValues>(
+  const initialValues = useMemo<EditAddressFormValues>(
     () => ({
       localPart: stripForcedLocalPartPrefix(
         address.localPart,
@@ -181,9 +177,9 @@ const EditAddressSheetForm = ({
     ]
   );
   const [selectedIntegrationProvider, setSelectedIntegrationProvider] =
-    React.useState<IntegrationProvider | "">("");
+    useState<IntegrationProvider | "">("");
   const [hasCustomizedIntegrations, setHasCustomizedIntegrations] =
-    React.useState(false);
+    useState(false);
 
   const form = useForm({
     defaultValues: initialValues,
@@ -244,7 +240,7 @@ const EditAddressSheetForm = ({
   const effectiveIntegrationIds = hasCustomizedIntegrations
     ? form.state.values.integrationIds
     : initialValues.integrationIds;
-  const resolvedSelectedIntegrationProvider = React.useMemo(() => {
+  const resolvedSelectedIntegrationProvider = useMemo(() => {
     if (
       selectedIntegrationProvider &&
       availableIntegrationsByProvider[selectedIntegrationProvider]?.length
@@ -633,11 +629,7 @@ const EditAddressSheetForm = ({
                       <RadioGroup
                         value={field.state.value}
                         className="grid gap-2 sm:grid-cols-2"
-                        onValueChange={value =>
-                          field.handleChange(
-                            (value ?? "") as "cleanAll" | "dropNew" | ""
-                          )
-                        }
+                        onValueChange={field.handleChange}
                         onBlur={() => field.handleBlur()}
                         aria-invalid={isInvalid}
                       >

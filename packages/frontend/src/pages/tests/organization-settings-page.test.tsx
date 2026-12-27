@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -95,7 +96,11 @@ const deleteIntegrationMutateAsync = vi.fn();
 const replayIntegrationDispatchMutateAsync = vi.fn();
 const clipboardWriteText = vi.fn();
 
-const baseActiveOrganization = {
+type ActiveOrganization = NonNullable<
+  ReturnType<typeof useActiveOrganizationQuery>["data"]
+>;
+
+const baseActiveOrganization = fromPartial<ActiveOrganization>({
   id: "org-1",
   name: "Acme Org",
   slug: "acme-org",
@@ -127,7 +132,7 @@ const baseActiveOrganization = {
       status: "pending",
     },
   ],
-};
+});
 
 const renderPage = (
   initialEntry = "/organization/settings#organization-profile"
@@ -222,97 +227,129 @@ describe("OrganizationSettingsPage", () => {
       replayed: true,
     });
 
-    mockedUseAuth.mockReturnValue({
-      user: {
-        id: "user-1",
-        name: "Owner",
-        email: "owner@example.com",
-      },
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        user: {
+          id: "user-1",
+          name: "Owner",
+          email: "owner@example.com",
+        },
+      })
+    );
 
-    mockedUseActiveOrganizationQuery.mockReturnValue({
-      data: baseActiveOrganization,
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
+    mockedUseActiveOrganizationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useActiveOrganizationQuery>>({
+        data: baseActiveOrganization,
+        isLoading: false,
+        error: null,
+      })
+    );
 
-    mockedUseOrganizationMembersQuery.mockReturnValue({
-      data: baseActiveOrganization.members,
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useOrganizationMembersQuery>);
+    mockedUseOrganizationMembersQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationMembersQuery>>({
+        data: baseActiveOrganization.members,
+        isLoading: false,
+        error: null,
+      })
+    );
 
-    mockedUseOrganizationInvitationsQuery.mockReturnValue({
-      data: baseActiveOrganization.invitations,
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useOrganizationInvitationsQuery>);
+    mockedUseOrganizationInvitationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationInvitationsQuery>>({
+        data: baseActiveOrganization.invitations,
+        isLoading: false,
+        error: null,
+      })
+    );
 
-    mockedUseUpdateOrganizationMutation.mockReturnValue({
-      mutateAsync: updateOrganizationMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useUpdateOrganizationMutation>);
+    mockedUseUpdateOrganizationMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useUpdateOrganizationMutation>>({
+        mutateAsync: updateOrganizationMutateAsync,
+        isPending: false,
+      })
+    );
 
-    mockedUseInviteMemberMutation.mockReturnValue({
-      mutateAsync: inviteMemberMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useInviteMemberMutation>);
+    mockedUseInviteMemberMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useInviteMemberMutation>>({
+        mutateAsync: inviteMemberMutateAsync,
+        isPending: false,
+      })
+    );
 
-    mockedUseCancelInvitationMutation.mockReturnValue({
-      mutateAsync: cancelInvitationMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useCancelInvitationMutation>);
+    mockedUseCancelInvitationMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useCancelInvitationMutation>>({
+        mutateAsync: cancelInvitationMutateAsync,
+        isPending: false,
+      })
+    );
 
-    mockedUseDeleteOrganizationMutation.mockReturnValue({
-      mutateAsync: deleteOrganizationMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useDeleteOrganizationMutation>);
+    mockedUseDeleteOrganizationMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useDeleteOrganizationMutation>>({
+        mutateAsync: deleteOrganizationMutateAsync,
+        isPending: false,
+      })
+    );
 
-    mockedUseUpdateMemberRoleMutation.mockReturnValue({
-      mutateAsync: updateMemberRoleMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useUpdateMemberRoleMutation>);
+    mockedUseUpdateMemberRoleMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useUpdateMemberRoleMutation>>({
+        mutateAsync: updateMemberRoleMutateAsync,
+        isPending: false,
+      })
+    );
 
-    mockedUseRemoveMemberMutation.mockReturnValue({
-      mutateAsync: removeMemberMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useRemoveMemberMutation>);
+    mockedUseRemoveMemberMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useRemoveMemberMutation>>({
+        mutateAsync: removeMemberMutateAsync,
+        isPending: false,
+      })
+    );
 
-    mockedUseIntegrationsQuery.mockReturnValue({
-      data: [],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useIntegrationsQuery>);
+    mockedUseIntegrationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useIntegrationsQuery>>({
+        data: [],
+        isLoading: false,
+        error: null,
+      })
+    );
 
-    mockedUseValidateIntegrationMutation.mockReturnValue({
-      mutateAsync: validateIntegrationMutateAsync,
-      isPending: false,
-      error: null,
-    } as unknown as ReturnType<typeof useValidateIntegrationMutation>);
+    mockedUseValidateIntegrationMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useValidateIntegrationMutation>>({
+        mutateAsync: validateIntegrationMutateAsync,
+        isPending: false,
+        error: null,
+      })
+    );
 
-    mockedUseCreateIntegrationMutation.mockReturnValue({
-      mutateAsync: createIntegrationMutateAsync,
-      isPending: false,
-      error: null,
-    } as unknown as ReturnType<typeof useCreateIntegrationMutation>);
+    mockedUseCreateIntegrationMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useCreateIntegrationMutation>>({
+        mutateAsync: createIntegrationMutateAsync,
+        isPending: false,
+        error: null,
+      })
+    );
 
-    mockedUseDeleteIntegrationMutation.mockReturnValue({
-      mutateAsync: deleteIntegrationMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useDeleteIntegrationMutation>);
+    mockedUseDeleteIntegrationMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useDeleteIntegrationMutation>>({
+        mutateAsync: deleteIntegrationMutateAsync,
+        isPending: false,
+      })
+    );
 
-    mockedUseReplayIntegrationDispatchMutation.mockReturnValue({
-      mutateAsync: replayIntegrationDispatchMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useReplayIntegrationDispatchMutation>);
+    mockedUseReplayIntegrationDispatchMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useReplayIntegrationDispatchMutation>>({
+        mutateAsync: replayIntegrationDispatchMutateAsync,
+        isPending: false,
+      })
+    );
   });
 
   it("shows loading state", () => {
-    mockedUseActiveOrganizationQuery.mockReturnValue({
-      data: null,
-      isLoading: true,
-      error: null,
-    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
+    mockedUseActiveOrganizationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useActiveOrganizationQuery>>({
+        data: undefined,
+        isLoading: true,
+        error: null,
+      })
+    );
 
     renderPage();
 
@@ -320,11 +357,13 @@ describe("OrganizationSettingsPage", () => {
   });
 
   it("shows empty state when no active organization exists", () => {
-    mockedUseActiveOrganizationQuery.mockReturnValue({
-      data: null,
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
+    mockedUseActiveOrganizationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useActiveOrganizationQuery>>({
+        data: undefined,
+        isLoading: false,
+        error: null,
+      })
+    );
 
     renderPage();
 
@@ -332,18 +371,40 @@ describe("OrganizationSettingsPage", () => {
   });
 
   it("gates management actions for non-admin members", () => {
-    mockedUseAuth.mockReturnValue({
-      user: {
-        id: "user-member",
-        name: "Member",
-        email: "member@example.com",
-      },
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        user: {
+          id: "user-member",
+          name: "Member",
+          email: "member@example.com",
+        },
+      })
+    );
 
-    mockedUseActiveOrganizationQuery.mockReturnValue({
-      data: {
-        ...baseActiveOrganization,
-        members: [
+    mockedUseActiveOrganizationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useActiveOrganizationQuery>>({
+        data: {
+          ...baseActiveOrganization,
+          members: [
+            {
+              id: "member-current",
+              role: "member",
+              user: {
+                id: "user-member",
+                name: "Member",
+                email: "member@example.com",
+              },
+            },
+          ],
+        },
+        isLoading: false,
+        error: null,
+      })
+    );
+
+    mockedUseOrganizationMembersQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationMembersQuery>>({
+        data: [
           {
             id: "member-current",
             role: "member",
@@ -354,26 +415,10 @@ describe("OrganizationSettingsPage", () => {
             },
           },
         ],
-      },
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
-
-    mockedUseOrganizationMembersQuery.mockReturnValue({
-      data: [
-        {
-          id: "member-current",
-          role: "member",
-          user: {
-            id: "user-member",
-            name: "Member",
-            email: "member@example.com",
-          },
-        },
-      ],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useOrganizationMembersQuery>);
+        isLoading: false,
+        error: null,
+      })
+    );
 
     renderPage("/organization/settings#organization-members");
 
@@ -385,18 +430,40 @@ describe("OrganizationSettingsPage", () => {
   });
 
   it("shows invitation restrictions for non-admin members", () => {
-    mockedUseAuth.mockReturnValue({
-      user: {
-        id: "user-member",
-        name: "Member",
-        email: "member@example.com",
-      },
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        user: {
+          id: "user-member",
+          name: "Member",
+          email: "member@example.com",
+        },
+      })
+    );
 
-    mockedUseActiveOrganizationQuery.mockReturnValue({
-      data: {
-        ...baseActiveOrganization,
-        members: [
+    mockedUseActiveOrganizationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useActiveOrganizationQuery>>({
+        data: {
+          ...baseActiveOrganization,
+          members: [
+            {
+              id: "member-current",
+              role: "member",
+              user: {
+                id: "user-member",
+                name: "Member",
+                email: "member@example.com",
+              },
+            },
+          ],
+        },
+        isLoading: false,
+        error: null,
+      })
+    );
+
+    mockedUseOrganizationMembersQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationMembersQuery>>({
+        data: [
           {
             id: "member-current",
             role: "member",
@@ -407,26 +474,10 @@ describe("OrganizationSettingsPage", () => {
             },
           },
         ],
-      },
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
-
-    mockedUseOrganizationMembersQuery.mockReturnValue({
-      data: [
-        {
-          id: "member-current",
-          role: "member",
-          user: {
-            id: "user-member",
-            name: "Member",
-            email: "member@example.com",
-          },
-        },
-      ],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useOrganizationMembersQuery>);
+        isLoading: false,
+        error: null,
+      })
+    );
 
     renderPage("/organization/settings#organization-invitations");
 
@@ -439,18 +490,40 @@ describe("OrganizationSettingsPage", () => {
   });
 
   it("shows integrations loading state for read-only users", () => {
-    mockedUseAuth.mockReturnValue({
-      user: {
-        id: "user-member",
-        name: "Member",
-        email: "member@example.com",
-      },
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        user: {
+          id: "user-member",
+          name: "Member",
+          email: "member@example.com",
+        },
+      })
+    );
 
-    mockedUseActiveOrganizationQuery.mockReturnValue({
-      data: {
-        ...baseActiveOrganization,
-        members: [
+    mockedUseActiveOrganizationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useActiveOrganizationQuery>>({
+        data: {
+          ...baseActiveOrganization,
+          members: [
+            {
+              id: "member-current",
+              role: "member",
+              user: {
+                id: "user-member",
+                name: "Member",
+                email: "member@example.com",
+              },
+            },
+          ],
+        },
+        isLoading: false,
+        error: null,
+      })
+    );
+
+    mockedUseOrganizationMembersQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationMembersQuery>>({
+        data: [
           {
             id: "member-current",
             role: "member",
@@ -461,32 +534,18 @@ describe("OrganizationSettingsPage", () => {
             },
           },
         ],
-      },
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
+        isLoading: false,
+        error: null,
+      })
+    );
 
-    mockedUseOrganizationMembersQuery.mockReturnValue({
-      data: [
-        {
-          id: "member-current",
-          role: "member",
-          user: {
-            id: "user-member",
-            name: "Member",
-            email: "member@example.com",
-          },
-        },
-      ],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useOrganizationMembersQuery>);
-
-    mockedUseIntegrationsQuery.mockReturnValue({
-      data: undefined,
-      isLoading: true,
-      error: null,
-    } as unknown as ReturnType<typeof useIntegrationsQuery>);
+    mockedUseIntegrationsQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useIntegrationsQuery>>({
+        data: undefined,
+        isLoading: true,
+        error: null,
+      })
+    );
 
     renderPage("/organization/settings#organization-integrations");
 
@@ -497,7 +556,7 @@ describe("OrganizationSettingsPage", () => {
   it("creates invite link from origin and resets invite email", async () => {
     renderPage("/organization/settings#organization-invitations");
 
-    const inviteEmailInput = screen.getByPlaceholderText(
+    const inviteEmailInput = screen.getByPlaceholderText<HTMLInputElement>(
       "new.member@company.com"
     );
     fireEvent.change(inviteEmailInput, {
@@ -515,7 +574,7 @@ describe("OrganizationSettingsPage", () => {
 
     const createdLink = `${window.location.origin}/onboarding/organization?invitationId=inv-created`;
     expect(await screen.findByText(createdLink)).toBeTruthy();
-    expect((inviteEmailInput as HTMLInputElement).value).toBe("");
+    expect(inviteEmailInput.value).toBe("");
   });
 
   it("selects the section from the hash and updates the hash when tabs change", async () => {
@@ -556,7 +615,7 @@ describe("OrganizationSettingsPage", () => {
   });
 
   it("shows organization deletion only to owners", () => {
-    const organizationWithAdminViewer = {
+    const organizationWithAdminViewer = fromPartial<ActiveOrganization>({
       ...baseActiveOrganization,
       members: [
         {
@@ -578,18 +637,22 @@ describe("OrganizationSettingsPage", () => {
           },
         },
       ],
-    };
+    });
 
-    mockedUseActiveOrganizationQuery.mockReturnValue({
-      data: organizationWithAdminViewer,
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
-    mockedUseOrganizationMembersQuery.mockReturnValue({
-      data: organizationWithAdminViewer.members,
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useOrganizationMembersQuery>);
+    mockedUseActiveOrganizationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useActiveOrganizationQuery>>({
+        data: organizationWithAdminViewer,
+        isLoading: false,
+        error: null,
+      })
+    );
+    mockedUseOrganizationMembersQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationMembersQuery>>({
+        data: organizationWithAdminViewer.members,
+        isLoading: false,
+        error: null,
+      })
+    );
 
     renderPage();
 
@@ -688,15 +751,17 @@ describe("OrganizationSettingsPage", () => {
   });
 
   it("does not show remove action for owners when current user is admin", () => {
-    mockedUseAuth.mockReturnValue({
-      user: {
-        id: "user-admin",
-        name: "Admin",
-        email: "admin@example.com",
-      },
-    } as unknown as ReturnType<typeof useAuth>);
+    mockedUseAuth.mockReturnValue(
+      fromPartial<ReturnType<typeof useAuth>>({
+        user: {
+          id: "user-admin",
+          name: "Admin",
+          email: "admin@example.com",
+        },
+      })
+    );
 
-    const organizationWithAdminViewer = {
+    const organizationWithAdminViewer = fromPartial<ActiveOrganization>({
       ...baseActiveOrganization,
       members: [
         {
@@ -727,19 +792,23 @@ describe("OrganizationSettingsPage", () => {
           },
         },
       ],
-    };
+    });
 
-    mockedUseActiveOrganizationQuery.mockReturnValue({
-      data: organizationWithAdminViewer,
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useActiveOrganizationQuery>);
+    mockedUseActiveOrganizationQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useActiveOrganizationQuery>>({
+        data: organizationWithAdminViewer,
+        isLoading: false,
+        error: null,
+      })
+    );
 
-    mockedUseOrganizationMembersQuery.mockReturnValue({
-      data: organizationWithAdminViewer.members,
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useOrganizationMembersQuery>);
+    mockedUseOrganizationMembersQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useOrganizationMembersQuery>>({
+        data: organizationWithAdminViewer.members,
+        isLoading: false,
+        error: null,
+      })
+    );
 
     renderPage("/organization/settings#organization-members");
 

@@ -1,3 +1,4 @@
+import { stubAuth } from "../fixtures/auth";
 import {
   env,
   createExecutionContext,
@@ -7,13 +8,13 @@ import { createWorkerHandler } from "@/index";
 
 const worker = createWorkerHandler({
   createAuthFactory: () =>
-    ({
+    stubAuth({
       api: {
         getSession: async () => null,
         getFullOrganization: async () => null,
       },
       handler: async () => new Response("ok"),
-    }) as never,
+    }),
 });
 
 describe("worker fetch (workers pool)", () => {

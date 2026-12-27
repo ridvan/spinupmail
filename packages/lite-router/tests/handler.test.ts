@@ -1,9 +1,10 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import type {
   ExecutionContext,
   ForwardableEmailMessage,
 } from "@cloudflare/workers-types";
 import { handleLiteEmail, verifyLiteWebhookRequest } from "../src";
-import type { LiteEmailWebhookPayload, LiteRouterEnv } from "../src";
+import type { LiteRouterEnv } from "../src";
 
 const rawEmail = ({
   body = "Hello from lite router",
@@ -88,7 +89,11 @@ const buildMessage = ({
   ]);
   let rawStream: ReadableStream<Uint8Array> | null = null;
 
-  return {
+  return fromPartial<
+    ForwardableEmailMessage & {
+      setReject: ReturnType<typeof vi.fn>;
+    }
+  >({
     from: "sender@example.com",
     to,
     headers,
@@ -100,9 +105,7 @@ const buildMessage = ({
     },
     setReject: vi.fn(),
     forward: vi.fn(),
-  } as unknown as ForwardableEmailMessage & {
-    setReject: ReturnType<typeof vi.fn>;
-  };
+  });
 };
 
 const buildEnv = (overrides: Partial<LiteRouterEnv> = {}): LiteRouterEnv => ({
@@ -111,7 +114,7 @@ const buildEnv = (overrides: Partial<LiteRouterEnv> = {}): LiteRouterEnv => ({
   ...overrides,
 });
 
-const ctx = {} as ExecutionContext;
+const ctx = fromPartial<ExecutionContext>({});
 
 describe("lite email handler", () => {
   beforeEach(() => {
@@ -125,12 +128,10 @@ describe("lite email handler", () => {
   it("delivers a signed JSON webhook", async () => {
     const message = buildMessage();
     let request: Request | null = null;
-    const fetchMock = vi.fn(
-      async (url: string | URL | Request, init?: RequestInit) => {
-        request = new Request(url, init);
-        return new Response("ok");
-      }
-    );
+    const fetchMock = vi.fn<typeof fetch>(async (url, init) => {
+      request = new Request(url, init);
+      return new Response("ok");
+    });
 
     await handleLiteEmail(message, buildEnv(), ctx, {
       fetch: fetchMock,
@@ -154,7 +155,7 @@ describe("lite email handler", () => {
       return;
     }
 
-    const payload = JSON.parse(verification.body) as LiteEmailWebhookPayload;
+    const payload = JSON.parse(verification.body);
     expect(payload).toMatchObject({
       eventId: "evt_1",
       eventType: "email.received",
@@ -173,13 +174,11 @@ describe("lite email handler", () => {
 
   it("adds optional bearer auth", async () => {
     const message = buildMessage();
-    let request: Request | null = null;
-    const fetchMock = vi.fn(
-      async (url: string | URL | Request, init?: RequestInit) => {
-        request = new Request(url, init);
-        return new Response("ok");
-      }
-    );
+    const requests: Array<Request> = [];
+    const fetchMock = vi.fn<typeof fetch>(async (url, init) => {
+      requests.push(new Request(url, init));
+      return new Response("ok");
+    });
 
     await handleLiteEmail(
       message,
@@ -193,17 +192,17 @@ describe("lite email handler", () => {
       }
     );
 
-    expect((request as Request | null)?.headers.get("authorization")).toBe(
+    expect(requests[0]?.headers.get("authorization")).toBe(
       "Bearer receiver-token"
     );
   });
 
   it("rejects missing required configuration", async () => {
     const message = buildMessage();
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn<typeof fetch>();
 
     await handleLiteEmail(message, {}, ctx, {
-      fetch: fetchMock as typeof fetch,
+      fetch: fetchMock,
     });
 
     expect(message.setReject).toHaveBeenCalledWith(
@@ -214,14 +213,14 @@ describe("lite email handler", () => {
 
   it("rejects non-https webhook URLs except localhost", async () => {
     const message = buildMessage();
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn<typeof fetch>();
 
     await handleLiteEmail(
       message,
       buildEnv({ LITE_WEBHOOK_URL: "http://example.com/webhook" }),
       ctx,
       {
-        fetch: fetchMock as typeof fetch,
+        fetch: fetchMock,
       }
     );
 
@@ -239,13 +238,13 @@ describe("lite email handler", () => {
         streamStarted = true;
       },
     });
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn<typeof fetch>();
 
     await handleLiteEmail(
       message,
       buildEnv({ LITE_ALLOWED_RECIPIENTS: "inbox@example.com" }),
       ctx,
-      { fetch: fetchMock as typeof fetch }
+      { fetch: fetchMock }
     );
 
     expect(message.setReject).toHaveBeenCalledWith("Recipient is not allowed");
@@ -261,10 +260,10 @@ describe("lite email handler", () => {
         streamStarted = true;
       },
     });
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn<typeof fetch>();
 
     await handleLiteEmail(message, buildEnv({ LITE_MAX_BYTES: "10" }), ctx, {
-      fetch: fetchMock as typeof fetch,
+      fetch: fetchMock,
     });
 
     expect(message.setReject).toHaveBeenCalledWith(
@@ -278,9 +277,9 @@ describe("lite email handler", () => {
     const message = buildMessage();
 
     await handleLiteEmail(message, buildEnv(), ctx, {
-      fetch: vi.fn(
+      fetch: vi.fn<typeof fetch>(
         async () => new Response("nope", { status: 500 })
-      ) as typeof fetch,
+      ),
       now: () => new Date("2026-06-06T12:00:00.000Z"),
       createEventId: () => "evt_1",
       createNonce: () => "nonce_1",
@@ -297,9 +296,9 @@ describe("lite email handler", () => {
       buildEnv({ LITE_REJECT_ON_FAILURE: "false" }),
       ctx,
       {
-        fetch: vi.fn(
+        fetch: vi.fn<typeof fetch>(
           async () => new Response("nope", { status: 500 })
-        ) as typeof fetch,
+        ),
       }
     );
 
@@ -317,12 +316,10 @@ describe("lite email handler", () => {
       buildEnv({ LITE_BODY_MAX_BYTES: "5" }),
       ctx,
       {
-        fetch: vi.fn(
-          async (url: string | URL | Request, init?: RequestInit) => {
-            request = new Request(url, init);
-            return new Response("ok");
-          }
-        ) as typeof fetch,
+        fetch: vi.fn<typeof fetch>(async (url, init) => {
+          request = new Request(url, init);
+          return new Response("ok");
+        }),
         now: () => new Date("2026-06-06T12:00:00.000Z"),
         createEventId: () => "evt_1",
         createNonce: () => "nonce_1",
@@ -337,7 +334,7 @@ describe("lite email handler", () => {
       return;
     }
 
-    const payload = JSON.parse(verification.body) as LiteEmailWebhookPayload;
+    const payload = JSON.parse(verification.body);
     expect(payload.bodies.text).toBe("abcde");
     expect(payload.raw.included).toBe(false);
     expect(payload.raw.content).toBeNull();
@@ -353,12 +350,10 @@ describe("lite email handler", () => {
       buildEnv({ LITE_INCLUDE_RAW: "true" }),
       ctx,
       {
-        fetch: vi.fn(
-          async (url: string | URL | Request, init?: RequestInit) => {
-            request = new Request(url, init);
-            return new Response("ok");
-          }
-        ) as typeof fetch,
+        fetch: vi.fn<typeof fetch>(async (url, init) => {
+          request = new Request(url, init);
+          return new Response("ok");
+        }),
         now: () => new Date("2026-06-06T12:00:00.000Z"),
         createEventId: () => "evt_1",
         createNonce: () => "nonce_1",
@@ -373,7 +368,7 @@ describe("lite email handler", () => {
       return;
     }
 
-    const payload = JSON.parse(verification.body) as LiteEmailWebhookPayload;
+    const payload = JSON.parse(verification.body);
     expect(payload.raw.included).toBe(true);
     expect(payload.raw.content).toBe(raw);
   });
@@ -388,10 +383,10 @@ describe("lite email handler", () => {
     let request: Request | null = null;
 
     await handleLiteEmail(message, buildEnv(), ctx, {
-      fetch: vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      fetch: vi.fn<typeof fetch>(async (url, init) => {
         request = new Request(url, init);
         return new Response("ok");
-      }) as typeof fetch,
+      }),
       now: () => new Date("2026-06-06T12:00:00.000Z"),
       createEventId: () => "evt_1",
       createNonce: () => "nonce_1",
@@ -405,7 +400,7 @@ describe("lite email handler", () => {
       return;
     }
 
-    const payload = JSON.parse(verification.body) as LiteEmailWebhookPayload;
+    const payload = JSON.parse(verification.body);
     expect(hasUnsafeControlCharacter(payload.subject ?? "")).toBe(false);
     expect(payload.attachments[0]).toMatchObject({
       filename: ".._.._secret.txt",

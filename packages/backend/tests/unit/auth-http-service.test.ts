@@ -1,3 +1,5 @@
+import { stubAuth } from "../fixtures/auth";
+import { fromPartial } from "@total-typescript/shoehorn";
 import type { Mock } from "vite-plus/test";
 import { Hono } from "hono";
 import { resendVerificationEmail } from "@/modules/auth-http/service";
@@ -5,24 +7,18 @@ import type { AppHonoEnv } from "@/app/types";
 import { FakeKvNamespace } from "../fixtures/fake-kv";
 import { withFixedNow } from "../fixtures/time";
 
-type SendVerificationEmail =
-  AppHonoEnv["Variables"]["auth"]["api"]["sendVerificationEmail"];
-
-const buildApp = (
-  sendVerificationEmailMock: Mock<(args: unknown) => unknown>
-) => {
+const buildApp = (sendVerificationEmail: Mock<() => Promise<void>>) => {
   const app = new Hono<AppHonoEnv>();
 
   app.use("*", async (c, next) => {
-    const sendVerificationEmail: SendVerificationEmail = (args => {
-      return sendVerificationEmailMock(args);
-    }) as SendVerificationEmail;
-
-    c.set("auth", {
-      api: {
-        sendVerificationEmail,
-      },
-    } as AppHonoEnv["Variables"]["auth"]);
+    c.set(
+      "auth",
+      stubAuth({
+        api: {
+          sendVerificationEmail,
+        },
+      })
+    );
     await next();
   });
 
@@ -63,7 +59,7 @@ describe("resend verification service", () => {
       const sendMock = vi.fn().mockResolvedValue(undefined);
       const app = buildApp(sendMock);
       const kv = new FakeKvNamespace();
-      const env = { SUM_KV: kv } as unknown as CloudflareBindings;
+      const env = fromPartial<CloudflareBindings>({ SUM_KV: kv });
 
       const first = await app.request(
         "/api/auth/resend-verification",
@@ -106,7 +102,7 @@ describe("resend verification service", () => {
       const sendMock = vi.fn().mockResolvedValue(undefined);
       const app = buildApp(sendMock);
       const kv = new FakeKvNamespace();
-      const env = { SUM_KV: kv } as unknown as CloudflareBindings;
+      const env = fromPartial<CloudflareBindings>({ SUM_KV: kv });
 
       for (let i = 0; i < 5; i += 1) {
         const response = await app.request(

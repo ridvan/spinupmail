@@ -1,3 +1,9 @@
+import type {
+  IntegrationDispatchStatus,
+  IntegrationEventType,
+  IntegrationProvider,
+  IntegrationStatus,
+} from "@spinupmail/contracts";
 import { relations, sql } from "drizzle-orm";
 import {
   foreignKey,
@@ -18,9 +24,9 @@ export const organizationIntegrations = sqliteTable(
     organizationId: text("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    provider: text("provider").notNull(),
+    provider: text("provider").$type<IntegrationProvider>().notNull(),
     name: text("name").notNull(),
-    status: text("status").notNull(),
+    status: text("status").$type<IntegrationStatus>().notNull(),
     createdByUserId: text("created_by_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -92,7 +98,7 @@ export const addressIntegrationSubscriptions = sqliteTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     addressId: text("address_id").notNull(),
     integrationId: text("integration_id").notNull(),
-    eventType: text("event_type").notNull(),
+    eventType: text("event_type").$type<IntegrationEventType>().notNull(),
     enabled: integer("enabled", { mode: "boolean" }).default(true).notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
@@ -143,14 +149,14 @@ export const integrationDispatches = sqliteTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     integrationId: text("integration_id").notNull(),
     subscriptionId: text("subscription_id").notNull(),
-    provider: text("provider").notNull(),
-    eventType: text("event_type").notNull(),
+    provider: text("provider").$type<IntegrationProvider>().notNull(),
+    eventType: text("event_type").$type<IntegrationEventType>().notNull(),
     sourceEmailId: text("source_email_id")
       .notNull()
       .references(() => emails.id, { onDelete: "cascade" }),
     payloadJson: text("payload_json").notNull(),
     idempotencyKey: text("idempotency_key").notNull(),
-    status: text("status").notNull(),
+    status: text("status").$type<IntegrationDispatchStatus>().notNull(),
     attemptCount: integer("attempt_count").default(0).notNull(),
     maxAttemptWindowMs: integer("max_attempt_window_ms").notNull(),
     // When the retry window began; null means at creation. Replays restart it and

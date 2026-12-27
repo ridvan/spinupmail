@@ -1,4 +1,3 @@
-import * as React from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import {
   ArrowDown01Icon,
@@ -6,7 +5,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   InputGroup,
@@ -15,6 +14,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { cn } from "@/lib/utils";
+import type { ComponentPropsWithRef } from "react";
 
 const Combobox = ComboboxPrimitive.Root;
 
@@ -233,7 +233,7 @@ function ComboboxSeparator({
 function ComboboxChips({
   className,
   ...props
-}: React.ComponentPropsWithRef<typeof ComboboxPrimitive.Chips> &
+}: ComponentPropsWithRef<typeof ComboboxPrimitive.Chips> &
   ComboboxPrimitive.Chips.Props) {
   return (
     <ComboboxPrimitive.Chips
@@ -296,7 +296,7 @@ function ComboboxChipsInput({
 }
 
 function useComboboxAnchor() {
-  return React.useRef<HTMLDivElement | null>(null);
+  return useRef<HTMLDivElement | null>(null);
 }
 
 export {

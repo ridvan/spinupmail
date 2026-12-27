@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type StorageItem<TValue> = {
   getValue: () => Promise<TValue>;
@@ -6,17 +6,23 @@ type StorageItem<TValue> = {
   watch: (callback: (value: TValue) => void) => () => void;
 };
 
-type StorageValueUpdater<TValue> = TValue | ((value: TValue | null) => TValue);
+type Updater<TValue> = (value: TValue | null) => TValue;
+
+type StorageValueUpdater<TValue> = TValue | Updater<TValue>;
+
+const isUpdater = <TValue>(
+  value: StorageValueUpdater<TValue>
+): value is Updater<TValue> => typeof value === "function";
 
 export function useStorageItem<TValue>(item: StorageItem<TValue>) {
-  const [value, setValue] = React.useState<TValue | null>(null);
-  const valueRef = React.useRef<TValue | null>(null);
+  const [value, setValue] = useState<TValue | null>(null);
+  const valueRef = useRef<TValue | null>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     valueRef.current = value;
   }, [value]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     let mounted = true;
     let receivedWatchValue = false;
 
@@ -59,14 +65,11 @@ export function useStorageItem<TValue>(item: StorageItem<TValue>) {
     };
   }, [item]);
 
-  const setStoredValue = React.useCallback(
+  const setStoredValue = useCallback(
     async (nextValueOrUpdater: StorageValueUpdater<TValue>) => {
-      const nextValue =
-        typeof nextValueOrUpdater === "function"
-          ? (nextValueOrUpdater as (value: TValue | null) => TValue)(
-              valueRef.current
-            )
-          : nextValueOrUpdater;
+      const nextValue = isUpdater(nextValueOrUpdater)
+        ? nextValueOrUpdater(valueRef.current)
+        : nextValueOrUpdater;
 
       valueRef.current = nextValue;
       setValue(nextValue);

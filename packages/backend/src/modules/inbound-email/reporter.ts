@@ -1,4 +1,5 @@
 import type { ExecutionContext } from "@cloudflare/workers-types";
+import type { OperationalEventMetadata } from "@/modules/admin/operational-events";
 import { recordOperationalEventSafely } from "@/modules/admin/operational-events";
 import { logInboundError, logInboundInfo } from "./diagnostics";
 
@@ -46,7 +47,7 @@ export const createInboundReporter = (
     addContext: (fields: InboundContext) => {
       Object.assign(context, fields);
     },
-    info: (message: string, fields: Record<string, unknown> = {}) => {
+    info: (message: string, fields: object = {}) => {
       logInboundInfo(`[email] ${message}`, { ...context, ...fields });
     },
     event,
@@ -55,7 +56,7 @@ export const createInboundReporter = (
       type: OperationalEvent["type"],
       message: string,
       error: unknown,
-      metadata: Record<string, unknown> = {}
+      metadata: OperationalEventMetadata = {}
     ) => {
       logInboundError(`[email] ${message}`, { ...context, ...metadata, error });
       event({

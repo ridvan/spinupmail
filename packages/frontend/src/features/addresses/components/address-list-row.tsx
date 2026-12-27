@@ -1,4 +1,4 @@
-import * as React from "react";
+import { memo, useRef } from "react";
 import { Calendar03Icon, Clock03Icon } from "@/lib/hugeicons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,8 +38,8 @@ const AddressRowActions = ({
   onEdit,
   onDelete,
 }: AddressRowActionsProps) => {
-  const editIconRef = React.useRef<SquarePenIconHandle>(null);
-  const deleteIconRef = React.useRef<DeleteIconHandle>(null);
+  const editIconRef = useRef<SquarePenIconHandle>(null);
+  const deleteIconRef = useRef<DeleteIconHandle>(null);
 
   return (
     <TableCell className="text-right">
@@ -106,7 +106,7 @@ type AddressTableRowProps = {
   onDelete: (address: EmailAddress) => void;
 };
 
-export const AddressTableRow = React.memo(
+export const AddressTableRow = memo(
   ({
     address,
     timeZone,

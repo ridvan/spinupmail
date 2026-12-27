@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import {
   buildTimeZonedDailyCounts,
   getEmailActivityStats,
@@ -8,7 +9,7 @@ import {
 describe("organizations timezone helpers", () => {
   it("returns a 400 response when timezone is invalid", async () => {
     const result = await getEmailActivityStats({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       daysRaw: "14",
       timezoneRaw: "Mars/Phobos",

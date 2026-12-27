@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { DocsContentRenderer } from "@/components/docs/docs-content-renderer";
 import { getDocPageBySlug } from "@/components/docs/content/docs-content";
+import { DocsContentRenderer } from "@/components/docs/docs-content-renderer";
 
 export const Route = createFileRoute("/docs/$slug")({
   head: ({ params }) => {

@@ -28,6 +28,14 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 const THEME_MEDIA_QUERY = "(prefers-color-scheme: dark)";
 const THEME_CHANGE_EVENT = "theme-change";
 
+type ThemeChangeEvent = CustomEvent<{ storageKey: string }>;
+
+declare global {
+  interface WindowEventMap {
+    [THEME_CHANGE_EVENT]: ThemeChangeEvent;
+  }
+}
+
 const isTheme = (value: string | null): value is Theme =>
   value === "dark" || value === "light" || value === "system";
 
@@ -78,9 +86,8 @@ export function ThemeProvider({
         handleThemeStoreChange();
       };
 
-      const handleThemeChangeEvent = (event: Event) => {
-        const customEvent = event as CustomEvent<{ storageKey?: string }>;
-        if (customEvent.detail?.storageKey !== storageKey) {
+      const handleThemeChangeEvent = (event: ThemeChangeEvent) => {
+        if (event.detail.storageKey !== storageKey) {
           return;
         }
         handleThemeStoreChange();

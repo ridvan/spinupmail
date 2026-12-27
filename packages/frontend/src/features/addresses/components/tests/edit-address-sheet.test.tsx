@@ -1,3 +1,5 @@
+import { mockToastPromise } from "@/test/toast";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toast } from "sonner";
@@ -121,19 +123,12 @@ describe("EditAddressSheet", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     updateMutation.mutateAsync.mockReset();
-    mockedToastPromise.mockImplementation(
-      (promise: PromiseLike<unknown> | (() => PromiseLike<unknown>)) => ({
-        unwrap: () =>
-          typeof promise === "function"
-            ? Promise.resolve(promise())
-            : Promise.resolve(promise),
-      })
-    );
+    mockedToastPromise.mockImplementation(mockToastPromise);
   });
 
   it("only shows the username change warning when the username is edited", async () => {
     mockedUseUpdateAddressMutation.mockReturnValue(
-      updateMutation as unknown as ReturnType<typeof useUpdateAddressMutation>
+      fromPartial<ReturnType<typeof useUpdateAddressMutation>>(updateMutation)
     );
 
     await renderEditAddressSheet();
@@ -171,7 +166,7 @@ describe("EditAddressSheet", () => {
 
   it("prefills the default inbox limit for addresses that do not have one yet", async () => {
     mockedUseUpdateAddressMutation.mockReturnValue(
-      updateMutation as unknown as ReturnType<typeof useUpdateAddressMutation>
+      fromPartial<ReturnType<typeof useUpdateAddressMutation>>(updateMutation)
     );
 
     await renderEditAddressSheet();
@@ -190,7 +185,7 @@ describe("EditAddressSheet", () => {
 
   it("refreshes the inherited inbox limit when the parent default changes", async () => {
     mockedUseUpdateAddressMutation.mockReturnValue(
-      updateMutation as unknown as ReturnType<typeof useUpdateAddressMutation>
+      fromPartial<ReturnType<typeof useUpdateAddressMutation>>(updateMutation)
     );
 
     const view = await renderWithAct(
@@ -226,7 +221,7 @@ describe("EditAddressSheet", () => {
   it("blocks submit until the username change is acknowledged", async () => {
     updateMutation.mutateAsync.mockResolvedValue(undefined);
     mockedUseUpdateAddressMutation.mockReturnValue(
-      updateMutation as unknown as ReturnType<typeof useUpdateAddressMutation>
+      fromPartial<ReturnType<typeof useUpdateAddressMutation>>(updateMutation)
     );
 
     await renderEditAddressSheet();
@@ -251,7 +246,7 @@ describe("EditAddressSheet", () => {
 
     updateMutation.mutateAsync.mockResolvedValue(undefined);
     mockedUseUpdateAddressMutation.mockReturnValue(
-      updateMutation as unknown as ReturnType<typeof useUpdateAddressMutation>
+      fromPartial<ReturnType<typeof useUpdateAddressMutation>>(updateMutation)
     );
     await renderEditAddressSheet(onOpenChange);
 
@@ -278,7 +273,7 @@ describe("EditAddressSheet", () => {
 
     updateMutation.mutateAsync.mockResolvedValue(undefined);
     mockedUseUpdateAddressMutation.mockReturnValue(
-      updateMutation as unknown as ReturnType<typeof useUpdateAddressMutation>
+      fromPartial<ReturnType<typeof useUpdateAddressMutation>>(updateMutation)
     );
     await renderEditAddressSheet(onOpenChange);
 
@@ -306,7 +301,7 @@ describe("EditAddressSheet", () => {
 
     updateMutation.mutateAsync.mockResolvedValue(undefined);
     mockedUseUpdateAddressMutation.mockReturnValue(
-      updateMutation as unknown as ReturnType<typeof useUpdateAddressMutation>
+      fromPartial<ReturnType<typeof useUpdateAddressMutation>>(updateMutation)
     );
     await renderEditAddressSheet(onOpenChange);
 
@@ -339,7 +334,7 @@ describe("EditAddressSheet", () => {
 
   it("shows provider radios only after integrations are enabled", async () => {
     mockedUseUpdateAddressMutation.mockReturnValue(
-      updateMutation as unknown as ReturnType<typeof useUpdateAddressMutation>
+      fromPartial<ReturnType<typeof useUpdateAddressMutation>>(updateMutation)
     );
 
     await renderEditAddressSheet(vi.fn(), {
@@ -370,7 +365,7 @@ describe("EditAddressSheet", () => {
 
     updateMutation.mutateAsync.mockResolvedValue(undefined);
     mockedUseUpdateAddressMutation.mockReturnValue(
-      updateMutation as unknown as ReturnType<typeof useUpdateAddressMutation>
+      fromPartial<ReturnType<typeof useUpdateAddressMutation>>(updateMutation)
     );
 
     await renderEditAddressSheet(onOpenChange, {
@@ -415,7 +410,7 @@ describe("EditAddressSheet", () => {
 
     updateMutation.mutateAsync.mockResolvedValue(undefined);
     mockedUseUpdateAddressMutation.mockReturnValue(
-      updateMutation as unknown as ReturnType<typeof useUpdateAddressMutation>
+      fromPartial<ReturnType<typeof useUpdateAddressMutation>>(updateMutation)
     );
 
     const view = await renderWithAct(
@@ -489,7 +484,7 @@ describe("EditAddressSheet", () => {
 
     updateMutation.mutateAsync.mockResolvedValue(undefined);
     mockedUseUpdateAddressMutation.mockReturnValue(
-      updateMutation as unknown as ReturnType<typeof useUpdateAddressMutation>
+      fromPartial<ReturnType<typeof useUpdateAddressMutation>>(updateMutation)
     );
 
     await renderEditAddressSheet(onOpenChange, {
@@ -529,7 +524,7 @@ describe("EditAddressSheet", () => {
 
     updateMutation.mutateAsync.mockResolvedValue(undefined);
     mockedUseUpdateAddressMutation.mockReturnValue(
-      updateMutation as unknown as ReturnType<typeof useUpdateAddressMutation>
+      fromPartial<ReturnType<typeof useUpdateAddressMutation>>(updateMutation)
     );
 
     await renderEditAddressSheet(onOpenChange, {

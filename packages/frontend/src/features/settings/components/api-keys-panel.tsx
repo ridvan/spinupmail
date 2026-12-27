@@ -1,4 +1,5 @@
-import * as React from "react";
+import { useCallback, useState } from "react";
+import type { ReactNode } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
@@ -85,7 +86,7 @@ const formatDate = (value: string | null, timeZone: string) => {
   });
 };
 
-const ApiKeysTableShell = ({ children }: { children: React.ReactNode }) => (
+const ApiKeysTableShell = ({ children }: { children: ReactNode }) => (
   <div className="overflow-hidden rounded-lg border border-border/70 bg-background/30">
     <Table className="[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
       <TableHeader>
@@ -107,15 +108,14 @@ export const ApiKeysPanel = () => {
   const createMutation = useCreateApiKeyMutation();
   const deleteMutation = useDeleteApiKeyMutation();
 
-  const [createdSecret, setCreatedSecret] = React.useState<string | null>(null);
-  const [isCreatedSecretVisible, setIsCreatedSecretVisible] =
-    React.useState(false);
-  const [pendingRevokeKey, setPendingRevokeKey] = React.useState<{
+  const [createdSecret, setCreatedSecret] = useState<string | null>(null);
+  const [isCreatedSecretVisible, setIsCreatedSecretVisible] = useState(false);
+  const [pendingRevokeKey, setPendingRevokeKey] = useState<{
     id: string;
     label: string;
   } | null>(null);
 
-  const copyCreatedApiKey = React.useCallback(async (secret: string) => {
+  const copyCreatedApiKey = useCallback(async (secret: string) => {
     try {
       await navigator.clipboard.writeText(secret);
       toast.success("API key copied.");

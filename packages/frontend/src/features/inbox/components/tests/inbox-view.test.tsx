@@ -317,10 +317,10 @@ describe("InboxView", () => {
       </MemoryRouter>
     );
 
-    const searchInput = screen.getByRole("searchbox", {
+    const searchInput = screen.getByRole<HTMLInputElement>("searchbox", {
       name: "Search emails",
     });
-    expect((searchInput as HTMLInputElement).value).toBe("reset");
+    expect(searchInput.value).toBe("reset");
     expect(searchInput.getAttribute("maxlength")).toBe(
       String(INBOX_EMAIL_SEARCH_MAX_LENGTH)
     );

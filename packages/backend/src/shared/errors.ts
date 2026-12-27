@@ -1,37 +1,39 @@
-const getUnknownProperty = (value: unknown, key: string): unknown => {
-  if (typeof value !== "object" || !value) {
-    return undefined;
-  }
-  const record = value as Record<string, unknown>;
-  return record[key];
+/** Fields an error thrown by a library may carry; none can be relied on. */
+type ErrorLike = {
+  body?: unknown;
+  cause?: unknown;
+  code?: unknown;
+  message?: unknown;
+  status?: unknown;
+  statusCode?: unknown;
 };
+
+const isErrorLike = (value: unknown): value is ErrorLike =>
+  typeof value === "object" && value !== null;
+
+const toErrorLike = (value: unknown): ErrorLike =>
+  isErrorLike(value) ? value : {};
 
 const collectErrorMessages = (
   error: unknown,
   messages: Array<string>,
   depth = 0
 ) => {
-  if (depth > 5 || typeof error !== "object" || !error) {
+  if (depth > 5 || !isErrorLike(error)) {
     return;
   }
 
-  const messageRaw = getUnknownProperty(error, "message");
-  if (typeof messageRaw === "string" && messageRaw.length > 0) {
-    messages.push(messageRaw);
+  if (typeof error.message === "string" && error.message.length > 0) {
+    messages.push(error.message);
   }
-
-  const cause = getUnknownProperty(error, "cause");
-  if (cause) {
-    collectErrorMessages(cause, messages, depth + 1);
-  }
+  collectErrorMessages(error.cause, messages, depth + 1);
 };
 
-const hasNestedErrorMessage = (error: unknown, pattern: RegExp) =>
-  (() => {
-    const messages: Array<string> = [];
-    collectErrorMessages(error, messages);
-    return messages.some(message => pattern.test(message));
-  })();
+const hasNestedErrorMessage = (error: unknown, pattern: RegExp) => {
+  const messages: Array<string> = [];
+  collectErrorMessages(error, messages);
+  return messages.some(message => pattern.test(message));
+};
 
 export const isUniqueConstraintError = (error: unknown) =>
   hasNestedErrorMessage(error, /unique constraint failed/i);
@@ -68,22 +70,18 @@ export const getAuthUserEmailConflictResponse = (
 };
 
 export const getAuthFailureResponse = (
-  error: unknown
+  thrown: unknown
 ): { status: 401 | 403; error: string } | null => {
-  const body = getUnknownProperty(error, "body");
+  const error = toErrorLike(thrown);
+  const body = toErrorLike(error.body);
   const statusRaw =
-    getUnknownProperty(error, "status") ??
-    getUnknownProperty(error, "statusCode") ??
-    getUnknownProperty(body, "status") ??
-    getUnknownProperty(body, "statusCode");
+    error.status ?? error.statusCode ?? body.status ?? body.statusCode;
   const status =
     typeof statusRaw === "number" && Number.isInteger(statusRaw)
       ? statusRaw
       : undefined;
-  const messageRaw =
-    getUnknownProperty(error, "message") ?? getUnknownProperty(body, "message");
-  const codeRaw =
-    getUnknownProperty(error, "code") ?? getUnknownProperty(body, "code");
+  const messageRaw = error.message ?? body.message;
+  const codeRaw = error.code ?? body.code;
   const message = typeof messageRaw === "string" ? messageRaw : undefined;
   const code = typeof codeRaw === "string" ? codeRaw : undefined;
   const normalized = `${code ?? ""} ${message ?? ""}`.trim();

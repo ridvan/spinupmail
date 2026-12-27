@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import {
   deleteEmail,
   getEmailDetail,
@@ -66,7 +67,7 @@ describe("emails service", () => {
 
   it("requires address or addressId when listing emails", async () => {
     const result = await listEmails({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       queryPayload: {},
     });
@@ -79,7 +80,7 @@ describe("emails service", () => {
     mocks.findEmailRawSourceByIdAndOrganization.mockResolvedValue(null);
 
     const response = await getEmailRaw({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       emailId: "email-1",
     });
@@ -115,7 +116,7 @@ describe("emails service", () => {
     ]);
 
     const result = await listEmails({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       queryPayload: { addressId: "address-1" },
     });
@@ -154,9 +155,9 @@ describe("emails service", () => {
     ]);
 
     const result = await listEmails({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_ATTACHMENTS_ENABLED: "false",
-      } as CloudflareBindings,
+      }),
       organizationId: "org-1",
       queryPayload: { addressId: "address-1" },
     });
@@ -190,7 +191,7 @@ describe("emails service", () => {
     ]);
 
     const result = await listEmails({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       queryPayload: { addressId: "address-1" },
     });
@@ -211,7 +212,7 @@ describe("emails service", () => {
     mocks.listEmailsForAddress.mockResolvedValue([]);
 
     const result = await listEmails({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       queryPayload: {
         addressId: "address-1",
@@ -264,7 +265,7 @@ describe("emails service", () => {
     ]);
 
     const result = await listEmails({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       queryPayload: {
         addressId: "address-1",
@@ -301,7 +302,7 @@ describe("emails service", () => {
       "123456789012345678901234567890-overflow text that should not survive";
 
     const result = await listEmails({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       queryPayload: {
         addressId: "address-1",
@@ -326,7 +327,7 @@ describe("emails service", () => {
     });
 
     const result = await listEmails({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       queryPayload: {
         addressId: "address-1",
@@ -370,7 +371,7 @@ describe("emails service", () => {
     );
 
     const result = await deleteEmail({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       emailId: "email-1",
     });
@@ -407,7 +408,7 @@ describe("emails service", () => {
     });
 
     const response = await getEmailRaw({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       emailId: "email-1",
     });
@@ -428,11 +429,11 @@ describe("emails service", () => {
     });
 
     const response = await getEmailRaw({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         R2_BUCKET: {
           get: vi.fn().mockResolvedValue(null),
         },
-      } as unknown as CloudflareBindings,
+      }),
       organizationId: "org-1",
       emailId: "email-1",
     });
@@ -445,7 +446,7 @@ describe("emails service", () => {
 
   it("returns 503 when attachment storage is not configured", async () => {
     const response = await getEmailAttachment({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       emailId: "email-1",
       attachmentId: "att-1",
@@ -460,9 +461,9 @@ describe("emails service", () => {
 
   it("returns 404 when attachments are disabled", async () => {
     const response = await getEmailAttachment({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_ATTACHMENTS_ENABLED: "false",
-      } as CloudflareBindings,
+      }),
       organizationId: "org-1",
       emailId: "email-1",
       attachmentId: "att-1",
@@ -479,11 +480,11 @@ describe("emails service", () => {
     mocks.findAttachmentByIdsAndOrganization.mockResolvedValue(null);
 
     const response = await getEmailAttachment({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         R2_BUCKET: {
           get: vi.fn(),
         },
-      } as unknown as CloudflareBindings,
+      }),
       organizationId: "org-1",
       emailId: "email-1",
       attachmentId: "att-1",
@@ -510,11 +511,11 @@ describe("emails service", () => {
     });
 
     const response = await getEmailAttachment({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         R2_BUCKET: {
           get: vi.fn().mockResolvedValue({ body }),
         },
-      } as unknown as CloudflareBindings,
+      }),
       organizationId: "org-1",
       emailId: "email-1",
       attachmentId: "att-1",
@@ -571,7 +572,7 @@ describe("emails service", () => {
     ]);
 
     const result = await getEmailDetail({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       organizationId: "org-1",
       emailId: "email-1",
       queryPayload: {},
@@ -617,9 +618,9 @@ describe("emails service", () => {
     });
 
     const result = await getEmailDetail({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         EMAIL_ATTACHMENTS_ENABLED: "false",
-      } as CloudflareBindings,
+      }),
       organizationId: "org-1",
       emailId: "email-1",
       queryPayload: {},
@@ -642,11 +643,11 @@ describe("emails service", () => {
     });
 
     const response = await getEmailAttachment({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         R2_BUCKET: {
           get: vi.fn(),
         },
-      } as unknown as CloudflareBindings,
+      }),
       organizationId: "org-1",
       emailId: "email-1",
       attachmentId: "att-1",
@@ -675,11 +676,11 @@ describe("emails service", () => {
     });
 
     const response = await getEmailAttachment({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         R2_BUCKET: {
           get: vi.fn().mockResolvedValue({ body }),
         },
-      } as unknown as CloudflareBindings,
+      }),
       organizationId: "org-1",
       emailId: "email-1",
       attachmentId: "att-1",

@@ -1,8 +1,8 @@
-import { isValidElement, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { isValidElement, useState } from "react";
 import { cn } from "@/lib/utils";
-import { DocsCallout } from "./docs-callout";
 import { ApiEndpointReference } from "./docs-api-reference";
+import { DocsCallout } from "./docs-callout";
 import { formatCodeLanguageLabel, inferMdxCodeTitle } from "./docs-code-meta";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -42,7 +42,10 @@ function DocsEndpoint({ method, path, children }: EndpointProps) {
   );
 }
 
-function flattenNodeText(node: unknown): string {
+/** Set by rehype-pretty-code on each line of a code block. */
+type CodeLineProps = { children?: ReactNode; "data-line"?: string };
+
+function flattenNodeText(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") {
     return String(node);
   }
@@ -51,10 +54,9 @@ function flattenNodeText(node: unknown): string {
     return node.map(flattenNodeText).join("");
   }
 
-  if (isValidElement(node)) {
-    const props = node.props as { children?: unknown; "data-line"?: string };
-    const content = flattenNodeText(props.children);
-    if (props["data-line"] !== undefined) {
+  if (isValidElement<CodeLineProps>(node)) {
+    const content = flattenNodeText(node.props.children);
+    if (node.props["data-line"] !== undefined) {
       return `${content}\n`;
     }
     return content;
@@ -63,10 +65,13 @@ function flattenNodeText(node: unknown): string {
   return "";
 }
 
-function DocsMdxPre({ className, children, ...props }: ComponentProps<"pre">) {
+function DocsMdxPre({
+  className,
+  children,
+  ...props
+}: ComponentProps<"pre"> & { "data-language"?: string }) {
   const [copied, setCopied] = useState(false);
-  const attrs = props as Record<string, unknown>;
-  const language = String(attrs["data-language"] ?? "text");
+  const language = props["data-language"] ?? "text";
   const rawCode = flattenNodeText(children).replace(/\n$/, "");
   const snippetTitle = inferMdxCodeTitle(language, rawCode);
   const languageLabel = formatCodeLanguageLabel(language);

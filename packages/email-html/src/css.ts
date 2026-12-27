@@ -1,4 +1,12 @@
-import * as csstree from "css-tree";
+import { List, generate, ident, parse, walk } from "css-tree";
+import type {
+  Block as CssBlock,
+  CssNode,
+  Declaration,
+  Raw,
+  Value,
+  WalkContext,
+} from "css-tree";
 import type { UrlPolicy } from "./urls";
 
 const ALLOWED_ATRULES = new Set(["media", "supports"]);
@@ -12,15 +20,12 @@ const STRING_URL_FUNCTIONS = new Set([
 ]);
 
 const toList = <TData>(items: Array<TData>) =>
-  new csstree.List<TData>().fromArray(items);
+  new List<TData>().fromArray(items);
 
 /** `u\72l` is another spelling of `url`, and browsers treat it as such. */
-const decodeName = (name: string) => csstree.ident.decode(name).toLowerCase();
+const decodeName = (name: string) => ident.decode(name).toLowerCase();
 
-const isSafeValue = (
-  value: csstree.Value | csstree.Raw,
-  applyUrlPolicy: UrlPolicy
-) => {
+const isSafeValue = (value: Value | Raw, applyUrlPolicy: UrlPolicy) => {
   // css-tree could not parse it, so its URLs cannot be checked.
   if (value.type === "Raw") {
     return false;
@@ -29,11 +34,11 @@ const isSafeValue = (
   let isSafe = true;
   const reject = () => {
     isSafe = false;
-    return csstree.walk.break;
+    return walk.break;
   };
 
-  csstree.walk(value, {
-    enter(this: csstree.WalkContext, node: csstree.CssNode) {
+  walk(value, {
+    enter(this: WalkContext, node: CssNode) {
       if (node.type === "Url") {
         const url = applyUrlPolicy(node.value);
         if (!url) {
@@ -77,18 +82,18 @@ const isSafeValue = (
 };
 
 const isSafeDeclaration = (
-  node: csstree.CssNode,
+  node: CssNode,
   applyUrlPolicy: UrlPolicy
-): node is csstree.Declaration =>
+): node is Declaration =>
   node.type === "Declaration" &&
   !BLOCKED_PROPERTIES.has(decodeName(node.property)) &&
   isSafeValue(node.value, applyUrlPolicy);
 
 /** Keeps the safe declarations and rules, and drops blocks left empty. */
 const sanitizeChildren = (
-  children: Array<csstree.CssNode>,
+  children: Array<CssNode>,
   applyUrlPolicy: UrlPolicy
-): Array<csstree.CssNode> =>
+): Array<CssNode> =>
   children.filter(node => {
     if (node.type === "Declaration") {
       return isSafeDeclaration(node, applyUrlPolicy);
@@ -106,7 +111,7 @@ const sanitizeChildren = (
     return false;
   });
 
-const sanitizeBlock = (block: csstree.Block, applyUrlPolicy: UrlPolicy) => {
+const sanitizeBlock = (block: CssBlock, applyUrlPolicy: UrlPolicy) => {
   const children = sanitizeChildren(block.children.toArray(), applyUrlPolicy);
   block.children = toList(children);
   return children.length > 0;
@@ -118,7 +123,7 @@ const sanitizeCss = (
   applyUrlPolicy: UrlPolicy
 ) => {
   try {
-    const parsed = csstree.parse(css, { context, parseValue: true });
+    const parsed = parse(css, { context, parseValue: true });
     if (parsed.type !== "DeclarationList" && parsed.type !== "StyleSheet") {
       return "";
     }
@@ -134,7 +139,7 @@ const sanitizeCss = (
     }
 
     parsed.children = toList(children);
-    return csstree.generate(parsed);
+    return generate(parsed);
   } catch {
     return "";
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AddSquareIcon,
   AddressBookIcon,
@@ -65,19 +65,17 @@ const shortcutModifierLabel =
     ? "⌘"
     : "Ctrl";
 
-const isEditableTarget = (target: EventTarget | null) => {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
+const EDITABLE_SELECTOR = [
+  "input",
+  "textarea",
+  "select",
+  "[role='textbox']",
+  "[contenteditable]:not([contenteditable='false'])",
+].join(", ");
 
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT" ||
-    target.getAttribute("role") === "textbox"
-  );
-};
+/** Keyboard events go to the focused element, so that is what is being edited. */
+const isEditing = () =>
+  Boolean(document.activeElement?.closest(EDITABLE_SELECTOR));
 
 const formatAddressActivity = (address: EmailAddress) => {
   if (address.emailCount === 0) {
@@ -112,11 +110,11 @@ export function AppCommandMenu({ onSignOut }: AppCommandMenuProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { setTheme } = useTheme();
-  const [open, setOpen] = React.useState(false);
-  const [query, setQuery] = React.useState("");
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const addressesQuery = useAllAddressesQuery({ enabled: open });
 
-  const navigateTo = React.useCallback(
+  const navigateTo = useCallback(
     (pathname: string, hash?: string) => {
       const nextHash = hash ? `#${hash}` : "";
 
@@ -136,7 +134,7 @@ export function AppCommandMenu({ onSignOut }: AppCommandMenuProps) {
     [location.hash, location.pathname, navigate]
   );
 
-  const commands = React.useMemo<Array<CommandItemDefinition>>(
+  const commands = useMemo<Array<CommandItemDefinition>>(
     () => [
       {
         id: "overview",
@@ -326,7 +324,7 @@ export function AppCommandMenu({ onSignOut }: AppCommandMenuProps) {
     [navigateTo, onSignOut, setTheme]
   );
 
-  const groupedCommands = React.useMemo(
+  const groupedCommands = useMemo(
     () => ({
       Navigation: commands.filter(command => command.group === "Navigation"),
       "Jump To": commands.filter(command => command.group === "Jump To"),
@@ -336,7 +334,7 @@ export function AppCommandMenu({ onSignOut }: AppCommandMenuProps) {
   );
 
   const normalizedQuery = query.trim();
-  const sortedAddresses = React.useMemo(() => {
+  const sortedAddresses = useMemo(() => {
     const items = [...(addressesQuery.data ?? [])];
     items.sort((left, right) => {
       if (right.emailCount !== left.emailCount) {
@@ -351,7 +349,7 @@ export function AppCommandMenu({ onSignOut }: AppCommandMenuProps) {
     });
     return items;
   }, [addressesQuery.data]);
-  const visibleAddresses = React.useMemo(
+  const visibleAddresses = useMemo(
     () =>
       normalizedQuery.length > 0
         ? sortedAddresses
@@ -363,20 +361,20 @@ export function AppCommandMenu({ onSignOut }: AppCommandMenuProps) {
     Boolean(addressesQuery.error) ||
     visibleAddresses.length > 0;
 
-  const handleOpenChange = React.useCallback((nextOpen: boolean) => {
+  const handleOpenChange = useCallback((nextOpen: boolean) => {
     setOpen(nextOpen);
     if (!nextOpen) {
       setQuery("");
     }
   }, []);
 
-  const handleSelect = React.useCallback((command: CommandItemDefinition) => {
+  const handleSelect = useCallback((command: CommandItemDefinition) => {
     setOpen(false);
     setQuery("");
     command.run();
   }, []);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
         event.key.toLowerCase() !== "k" ||
@@ -387,7 +385,7 @@ export function AppCommandMenu({ onSignOut }: AppCommandMenuProps) {
         return;
       }
 
-      if (isEditableTarget(event.target)) {
+      if (isEditing()) {
         return;
       }
 

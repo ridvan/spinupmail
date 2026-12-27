@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -47,16 +48,20 @@ describe("AppCommandMenu", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    mockedUseTheme.mockReturnValue({
-      theme: "system",
-      setTheme,
-    } as unknown as ReturnType<typeof useTheme>);
-    mockedUseAllAddressesQuery.mockReturnValue({
-      data: [],
-      isLoading: false,
-      isFetching: false,
-      error: null,
-    } as unknown as ReturnType<typeof useAllAddressesQuery>);
+    mockedUseTheme.mockReturnValue(
+      fromPartial<ReturnType<typeof useTheme>>({
+        theme: "system",
+        setTheme,
+      })
+    );
+    mockedUseAllAddressesQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useAllAddressesQuery>>({
+        data: [],
+        isLoading: false,
+        isFetching: false,
+        error: null,
+      })
+    );
   });
 
   it("opens from the trigger button", async () => {
@@ -182,58 +187,60 @@ describe("AppCommandMenu", () => {
   });
 
   it("searches organization addresses and opens the matching inbox", async () => {
-    mockedUseAllAddressesQuery.mockReturnValue({
-      data: [
-        {
-          id: "address-1",
-          address: "alpha@acme.test",
-          localPart: "alpha",
-          domain: "acme.test",
-          emailCount: 200,
-          maxReceivedEmailCount: null,
-          maxReceivedEmailAction: null,
-          createdAt: null,
-          createdAtMs: null,
-          expiresAt: null,
-          expiresAtMs: null,
-          lastReceivedAt: "2026-03-18T12:00:00.000Z",
-          lastReceivedAtMs: Date.parse("2026-03-18T12:00:00.000Z"),
-        },
-        {
-          id: "address-hidden-9",
-          address: "support@acme.test",
-          localPart: "support",
-          domain: "acme.test",
-          emailCount: 42,
-          maxReceivedEmailCount: null,
-          maxReceivedEmailAction: null,
-          createdAt: null,
-          createdAtMs: null,
-          expiresAt: null,
-          expiresAtMs: null,
-          lastReceivedAt: "2026-03-19T08:00:00.000Z",
-          lastReceivedAtMs: Date.parse("2026-03-19T08:00:00.000Z"),
-        },
-        ...Array.from({ length: 7 }, (_, index) => ({
-          id: `address-${index + 2}`,
-          address: `queue-${index + 2}@acme.test`,
-          localPart: `queue-${index + 2}`,
-          domain: "acme.test",
-          emailCount: 100 - index,
-          maxReceivedEmailCount: null,
-          maxReceivedEmailAction: null,
-          createdAt: null,
-          createdAtMs: null,
-          expiresAt: null,
-          expiresAtMs: null,
-          lastReceivedAt: null,
-          lastReceivedAtMs: null,
-        })),
-      ],
-      isLoading: false,
-      isFetching: false,
-      error: null,
-    } as unknown as ReturnType<typeof useAllAddressesQuery>);
+    mockedUseAllAddressesQuery.mockReturnValue(
+      fromPartial<ReturnType<typeof useAllAddressesQuery>>({
+        data: [
+          {
+            id: "address-1",
+            address: "alpha@acme.test",
+            localPart: "alpha",
+            domain: "acme.test",
+            emailCount: 200,
+            maxReceivedEmailCount: null,
+            maxReceivedEmailAction: null,
+            createdAt: null,
+            createdAtMs: null,
+            expiresAt: null,
+            expiresAtMs: null,
+            lastReceivedAt: "2026-03-18T12:00:00.000Z",
+            lastReceivedAtMs: Date.parse("2026-03-18T12:00:00.000Z"),
+          },
+          {
+            id: "address-hidden-9",
+            address: "support@acme.test",
+            localPart: "support",
+            domain: "acme.test",
+            emailCount: 42,
+            maxReceivedEmailCount: null,
+            maxReceivedEmailAction: null,
+            createdAt: null,
+            createdAtMs: null,
+            expiresAt: null,
+            expiresAtMs: null,
+            lastReceivedAt: "2026-03-19T08:00:00.000Z",
+            lastReceivedAtMs: Date.parse("2026-03-19T08:00:00.000Z"),
+          },
+          ...Array.from({ length: 7 }, (_, index) => ({
+            id: `address-${index + 2}`,
+            address: `queue-${index + 2}@acme.test`,
+            localPart: `queue-${index + 2}`,
+            domain: "acme.test",
+            emailCount: 100 - index,
+            maxReceivedEmailCount: null,
+            maxReceivedEmailAction: null,
+            createdAt: null,
+            createdAtMs: null,
+            expiresAt: null,
+            expiresAtMs: null,
+            lastReceivedAt: null,
+            lastReceivedAtMs: null,
+          })),
+        ],
+        isLoading: false,
+        isFetching: false,
+        error: null,
+      })
+    );
 
     renderCommandMenu();
 

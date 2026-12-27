@@ -1,7 +1,7 @@
-import * as React from "react";
+import { useEffect } from "react";
 
 export const useSystemTheme = () => {
-  React.useEffect(() => {
+  useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const sync = () => {
       document.documentElement.classList.toggle("dark", mediaQuery.matches);

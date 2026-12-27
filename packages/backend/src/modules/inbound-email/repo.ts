@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { emailAddresses, emailAttachments, emails } from "@/db";
 import type { AppDb } from "@/platform/db/client";
@@ -214,16 +215,26 @@ const buildClearInboxStatements = (
       )
   );
 
+// D1 types every statement in a batch alike, so each result is read by schema.
+const clearedInboxSchema = z.tuple([z.object({ organizationId: z.string() })]);
+const clearedAttachmentsSchema = z.array(z.object({ r2Key: z.string() }));
+const clearedEmailsSchema = z.array(z.object({ id: z.string() }));
+const insertOutcomeSchema = z.object({
+  inserted: z.number(),
+  hasMessageId: z.number(),
+  isAddressFull: z.number(),
+});
+
 const readClearedObjectKeys = (addressId: string, results: Array<D1Result>) => {
-  const organizationId = (
-    results[0]?.results[0] as { organizationId: string } | undefined
-  )?.organizationId;
-  if (!organizationId) {
+  const [inboxes, attachmentRows, emailRows] = results;
+  const inbox = clearedInboxSchema.safeParse(inboxes?.results).data?.[0];
+  if (!inbox) {
     return [];
   }
 
-  const attachments = (results[1]?.results ?? []) as Array<{ r2Key: string }>;
-  const emails = (results[2]?.results ?? []) as Array<{ id: string }>;
+  const { organizationId } = inbox;
+  const attachments = clearedAttachmentsSchema.parse(attachmentRows?.results);
+  const emails = clearedEmailsSchema.parse(emailRows?.results);
 
   return [
     ...attachments.map(row => row.r2Key),
@@ -365,9 +376,9 @@ export const insertInboundEmail = async (
     updateAddressStatement,
     explainStatement,
   ]);
-  const outcome = results.at(-1)?.results[0] as
-    | { inserted: number; hasMessageId: number; isAddressFull: number }
-    | undefined;
+  const outcome = insertOutcomeSchema
+    .optional()
+    .parse(results.at(-1)?.results[0]);
 
   if (!outcome) {
     return { inserted: false, reason: "address_not_found" };

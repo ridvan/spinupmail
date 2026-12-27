@@ -1,3 +1,5 @@
+import type { EmailAddress } from "@spinupmail/contracts";
+import { fromPartial } from "@total-typescript/shoehorn";
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -136,7 +138,7 @@ const deleteMutation = {
   mutateAsync: vi.fn(),
 };
 
-const baseAddress = {
+const baseAddress: EmailAddress = {
   id: "address-1",
   address: "support@example.com",
   localPart: "support",
@@ -150,6 +152,8 @@ const baseAddress = {
   expiresAtMs: null,
   lastReceivedAt: null,
   lastReceivedAtMs: null,
+  integrations: [],
+  emailCount: 0,
 };
 
 const buildAddressesQueryResult = ({
@@ -158,52 +162,68 @@ const buildAddressesQueryResult = ({
   totalItems = items.length,
   totalPages = 1,
   isError = false,
-  error = null,
+  error = new Error("Request failed"),
 }: {
-  items?: Array<typeof baseAddress>;
+  items?: Array<EmailAddress>;
   page?: number;
   totalItems?: number;
   totalPages?: number;
   isError?: boolean;
-  error?: Error | null;
-}) =>
-  ({
-    data: isError
-      ? undefined
-      : {
-          items,
-          page,
-          pageSize: 10,
-          totalItems,
-          addressLimit: 100,
-          totalPages,
-          sortBy: "createdAt",
-          sortDirection: "desc",
-        },
+  error?: Error;
+}) => {
+  type AddressesQuery = ReturnType<typeof useAddressesQuery>;
+  if (isError) {
+    return fromPartial<AddressesQuery>({
+      isLoading: false,
+      isFetching: false,
+      isSuccess: false,
+      isError: true,
+      error,
+    });
+  }
+  return fromPartial<AddressesQuery>({
+    data: {
+      items,
+      page,
+      pageSize: 10,
+      totalItems,
+      addressLimit: 100,
+      totalPages,
+      sortBy: "createdAt",
+      sortDirection: "desc",
+    },
     isLoading: false,
     isFetching: false,
-    isSuccess: !isError,
-    isError,
-    error,
-  }) as unknown as ReturnType<typeof useAddressesQuery>;
+    isSuccess: true,
+    isError: false,
+    error: null,
+  });
+};
 
 const buildAddressQueryResult = ({
-  data = null,
-  isError = false,
+  data,
   isPending = false,
   error = null,
 }: {
-  data?: typeof baseAddress | null;
-  isError?: boolean;
+  data?: EmailAddress;
   isPending?: boolean;
   error?: Error | null;
-}) =>
-  ({
-    data,
-    isError,
-    isPending,
-    error,
-  }) as unknown as ReturnType<typeof useAddressQuery>;
+}) => {
+  type AddressQuery = ReturnType<typeof useAddressQuery>;
+  if (data) {
+    return fromPartial<AddressQuery>({
+      data,
+      isError: false,
+      isPending: false,
+    });
+  }
+  if (isPending) {
+    return fromPartial<AddressQuery>({ isError: false, isPending: true });
+  }
+  return error
+    ? fromPartial<AddressQuery>({ isError: true, isPending: false, error })
+    : fromPartial<AddressQuery>({ fetchStatus: "idle", isError: false });
+};
 
 describe("AddressList", () => {
   beforeEach(() => {
@@ -232,12 +252,14 @@ describe("AddressList", () => {
       })),
     });
 
-    mockedUseTimezone.mockReturnValue({
-      effectiveTimeZone: "UTC",
-    } as ReturnType<typeof useTimezone>);
+    mockedUseTimezone.mockReturnValue(
+      fromPartial<ReturnType<typeof useTimezone>>({
+        effectiveTimeZone: "UTC",
+      })
+    );
 
     mockedUseDeleteAddressMutation.mockReturnValue(
-      deleteMutation as unknown as ReturnType<typeof useDeleteAddressMutation>
+      fromPartial<ReturnType<typeof useDeleteAddressMutation>>(deleteMutation)
     );
 
     mockedUseAddressesQuery.mockReturnValue(buildAddressesQueryResult({}));
@@ -341,7 +363,6 @@ describe("AddressList", () => {
 
     mockedUseAddressQuery.mockReturnValue(
       buildAddressQueryResult({
-        isError: true,
         error: new Error("Not Found"),
       })
     );

@@ -54,6 +54,45 @@ test.describe("platform admin", () => {
     expect(errors).toEqual([]);
   });
 
+  test("impersonates a user and changes roles", async ({ authSeed, page }) => {
+    const email = uniqueEmail("impersonated");
+    await signInWithOrganization(authSeed, {
+      email,
+      organizationName: "Their Org",
+    });
+    await authSeed.signInWithSeededSession({
+      email: uniqueEmail("impersonator"),
+      name: "Platform Admin",
+      platformRole: "admin",
+      organization: { name: "Admin Org", role: "owner" },
+    });
+
+    await page.goto("/admin");
+    await page.getByRole("tab", { name: "Users", exact: true }).click();
+    await page.getByLabel("Search users").fill(email);
+    const row = page.getByRole("row", { name: new RegExp(email) });
+
+    await row.getByLabel(`Role for ${email}`).click();
+    await page.getByRole("option", { name: "admin", exact: true }).click();
+    const dialog = page.getByRole("alertdialog");
+    await dialog.getByRole("button", { name: "Confirm" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(row.getByLabel(`Role for ${email}`)).toContainText("admin");
+
+    await row.getByLabel(`Role for ${email}`).click();
+    await page.getByRole("option", { name: "user", exact: true }).click();
+    await dialog.getByRole("button", { name: "Confirm" }).click();
+    await expect(dialog).toBeHidden();
+
+    await row.getByRole("button", { name: "Impersonate" }).click();
+    await dialog.getByRole("textbox").fill("Support request");
+    await dialog.getByRole("button", { name: "Confirm" }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.goto("/settings");
+    await expect(page.getByLabel("Email", { exact: true })).toHaveValue(email);
+  });
+
   test("is closed to other users", async ({ authSeed, page }) => {
     await signInWithOrganization(authSeed, {
       email: uniqueEmail("not-admin"),

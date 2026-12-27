@@ -6,7 +6,7 @@ import {
   uniqueEmail,
   signInWithOrganization,
 } from "./helpers/auth-fixture";
-import { e2eFrontendBaseUrl } from "./helpers/e2e-urls";
+import { e2eBackendBaseUrl, e2eFrontendBaseUrl } from "./helpers/e2e-urls";
 import { settingsTab } from "./helpers/page-helpers";
 
 const cardTitle = (page: Page, text: string) =>
@@ -89,6 +89,69 @@ test.describe("spinupmail protected pages", () => {
     await expect(settingsTab(page, "Password")).toBeVisible();
     await expect(settingsTab(page, "Two-Factor")).toBeVisible();
     await expect(settingsTab(page, "API Keys")).toBeVisible();
+  });
+
+  test("shows a scannable code when setting up two-factor", async ({
+    authSeed,
+    page,
+  }) => {
+    const user = await authSeed.createCredentialUser({
+      email: uniqueEmail("two-factor"),
+      password: "Password123!",
+      name: "Two Factor User",
+      organization: { name: "Two Factor Org" },
+    });
+    await page.goto("/sign-in?next=%2Fsettings");
+    await page.getByLabel("Email").fill(user.email);
+    await page.getByLabel("Password").fill(user.password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+
+    await settingsTab(page, "Two-Factor").click();
+    const panel = page.getByRole("tabpanel", { name: "Two-Factor" });
+    await panel.getByLabel("Current password").fill(user.password);
+    await panel.getByRole("button", { name: "Enable 2FA" }).click();
+
+    await expect(panel.getByText("Scan QR Code")).toBeVisible();
+    // One path draws every dark module, so an empty code would be far shorter.
+    const modules = panel.locator('svg > path[fill="#111111"]');
+    await expect(modules).toBeVisible();
+    const drawing = await modules.getAttribute("d");
+    expect(drawing?.length).toBeGreaterThan(1000);
+  });
+
+  test("creates an API key that can read the organization", async ({
+    authSeed,
+    page,
+    playwright,
+  }) => {
+    const { organizationId } = await signInWithOrganization(authSeed, {
+      email: uniqueEmail("api-key"),
+      organizationName: "API Key Org",
+    });
+    await page.goto("/settings");
+    await settingsTab(page, "API Keys").click();
+    await page
+      .getByPlaceholder("A descriptive name, e.g. 'Jenkins'")
+      .fill("E2E key");
+    await page.getByRole("button", { name: "Create key" }).click();
+    const key = await page
+      .getByLabel("New API key", { exact: true })
+      .inputValue();
+
+    // A separate context, so that only the key can authenticate the request.
+    const api = await playwright.request.newContext({
+      baseURL: e2eBackendBaseUrl,
+      extraHTTPHeaders: { "x-api-key": key, "x-org-id": `${organizationId}` },
+    });
+    const response = await api.get("/api/email-addresses");
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({ totalItems: 0 });
+
+    const withoutKey = await api.get("/api/email-addresses", {
+      headers: { "x-api-key": "wrong" },
+    });
+    expect(withoutKey.status()).toBe(401);
+    await api.dispose();
   });
 
   test("renders the organization settings page", async ({ authSeed, page }) => {

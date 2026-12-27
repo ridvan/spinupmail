@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { docsNavGroups } from "@/components/docs/content/docs-nav";
 import { getDocPageBySlug } from "@/components/docs/content/docs-content";
+import { docsNavGroups } from "@/components/docs/content/docs-nav";
 import { DocsPageIcon } from "@/components/docs/docs-icons";
 import type { CSSProperties } from "react";
 

@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +12,7 @@ import { usePopupSession } from "@/entrypoints/popup/hooks/use-popup-session";
 
 export function OnboardingPage() {
   const { persistBootstrappedState, resolvedAuthState } = usePopupSession();
-  const [organizationName, setOrganizationName] = React.useState("");
+  const [organizationName, setOrganizationName] = useState("");
 
   const createOrganizationMutation = useMutation({
     mutationFn: async () => {

@@ -34,60 +34,27 @@ export default defineConfig({
       "vite-plus/prefer-vite-plus-imports": "error",
       "vite-plus/vitest-matcher-types": "error",
 
-      // React and these libraries are written to be used as a namespace.
-      "import/no-namespace": [
-        "error",
-        {
-          ignore: ["react", "recharts", "css-tree", "fast-check", "./*.schema"],
-        },
-      ],
-
-      // Off on purpose:
-      // Date, Response, Headers and DOM nodes have no better runtime check.
-      "@nkzw/no-instanceof": "off",
-      // Unvalidated JSON and log metadata are typed as unknown until checked.
-      "quality/no-unknown-returns": "off",
-      "quality/no-unsafe-dictionary-type": "off",
-      // Would need runtime validation at every JSON, database and DOM boundary.
-      "typescript/no-unsafe-type-assertion": "off",
+      // Drizzle's documented way to hand every table to the client.
+      "import/no-namespace": ["error", { ignore: ["./*.schema"] }],
     },
     overrides: [
       {
-        files: ["**/*.tsx"],
+        // From @tanstack/eslint-config, which the landing site used before.
+        files: ["packages/landing/**/*.{ts,tsx,js,mjs}"],
         rules: {
-          // React ignores what an event handler returns.
-          "typescript/no-misused-promises": [
+          "import/first": "error",
+          "import/newline-after-import": "error",
+          "import/no-commonjs": "error",
+          "no-shadow": ["error", { hoist: "functions" }],
+          "sort-imports": ["error", { ignoreDeclarationSort: true }],
+          "typescript/method-signature-style": ["error", "property"],
+          "typescript/no-inferrable-types": [
             "error",
-            { checksVoidReturn: { attributes: false } },
+            { ignoreParameters: true },
           ],
-        },
-      },
-      {
-        // React Router redirects by throwing a Response.
-        files: ["packages/frontend/src/features/auth/hooks/route-loaders.ts"],
-        rules: {
-          "typescript/only-throw-error": [
-            "error",
-            { allow: [{ from: "lib", name: "Response" }] },
-          ],
-        },
-      },
-      {
-        // Playwright fixtures receive a callback named `use`; it is not a hook.
-        files: ["packages/e2e/**/*.ts"],
-        rules: { "react/rules-of-hooks": "off" },
-      },
-      {
-        files: ["packages/*/tests/**", "**/*.test.{ts,tsx}"],
-        rules: {
-          // Mocks implement only the part of a type that a test needs.
-          "quality/no-chained-type-assertions": "off",
-          "quality/no-reflect-get": "off",
-          // importOriginal<typeof import("...")>() is how Vitest types mocks.
-          "typescript/consistent-type-imports": [
-            "error",
-            { disallowTypeAnnotations: false },
-          ],
+          "typescript/no-unnecessary-condition": "error",
+          "typescript/prefer-for-of": "error",
+          "typescript/require-await": "error",
         },
       },
       {
@@ -123,6 +90,27 @@ export default defineConfig({
     endOfLine: "lf",
     printWidth: 80,
     sortPackageJson: false,
+    overrides: [
+      {
+        // The import order the landing site's ESLint config enforced.
+        files: ["packages/landing/**"],
+        options: {
+          sortImports: {
+            groups: [
+              "builtin",
+              "external",
+              ["internal", "subpath"],
+              "parent",
+              "sibling",
+              "index",
+              "type",
+            ],
+            internalPattern: ["@/"],
+            newlinesBetween: false,
+          },
+        },
+      },
+    ],
     ignorePatterns: [
       "pnpm-lock.yaml",
       "**/dist/**",

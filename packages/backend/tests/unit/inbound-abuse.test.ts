@@ -1,12 +1,14 @@
+import { z } from "zod";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { __private__, checkInboundAbuse } from "@/modules/inbound-email/abuse";
 import { hashForRateLimitKey } from "@/shared/utils/crypto";
 import { FakeAbuseCounterNamespace } from "../fixtures/fake-abuse-counter-namespace";
 import { withFixedNow } from "../fixtures/time";
 
 const buildEnv = (abuseCounters = new FakeAbuseCounterNamespace()) =>
-  ({
+  fromPartial<CloudflareBindings>({
     ABUSE_COUNTERS: abuseCounters,
-  }) as unknown as CloudflareBindings;
+  });
 
 const buildArgs = (overrides?: {
   env?: CloudflareBindings;
@@ -76,9 +78,9 @@ describe("inbound abuse policy", () => {
     const result = await withFixedNow("2026-03-22T10:00:00.000Z", () =>
       checkInboundAbuse(
         buildArgs({
-          env: {
+          env: fromPartial<CloudflareBindings>({
             BETTER_AUTH_BASE_URL: "https://api.spinupmail.com",
-          } as unknown as CloudflareBindings,
+          }),
         })
       )
     );
@@ -103,9 +105,9 @@ describe("inbound abuse policy", () => {
     const result = await withFixedNow("2026-03-22T10:00:00.000Z", () =>
       checkInboundAbuse(
         buildArgs({
-          env: {
+          env: fromPartial<CloudflareBindings>({
             BETTER_AUTH_BASE_URL: "http://localhost:8787/api/auth",
-          } as unknown as CloudflareBindings,
+          }),
         })
       )
     );
@@ -374,44 +376,46 @@ describe("inbound abuse policy", () => {
       kind: "domain",
       subjectHash: senderDomainHash,
     });
-    let firstBlock: { expiresAt: string } | null = null;
-    let secondBlock: { expiresAt: string } | null = null;
+    const readBlock = () =>
+      z
+        .object({ expiresAt: z.string() })
+        .parse(abuseCounters.debugGetValue(objectId, blockKey));
 
-    await withFixedNow("2026-03-22T10:00:00.000Z", async () => {
-      for (let index = 0; index < 30; index += 1) {
-        await checkInboundAbuse({
-          ...buildArgs({
-            env,
-            messageId: `msg-a-${index}`,
-          }),
-        });
+    const firstBlock = await withFixedNow(
+      "2026-03-22T10:00:00.000Z",
+      async () => {
+        for (let index = 0; index < 30; index += 1) {
+          await checkInboundAbuse({
+            ...buildArgs({
+              env,
+              messageId: `msg-a-${index}`,
+            }),
+          });
+        }
+        return readBlock();
       }
-      firstBlock = abuseCounters.debugGetValue(objectId, blockKey) as {
-        expiresAt: string;
-      };
-    });
+    );
 
-    await withFixedNow("2026-03-22T11:00:01.000Z", async () => {
-      for (let index = 0; index < 30; index += 1) {
-        await checkInboundAbuse({
-          ...buildArgs({
-            env,
-            messageId: `msg-b-${index}`,
-          }),
-        });
+    const secondBlock = await withFixedNow(
+      "2026-03-22T11:00:01.000Z",
+      async () => {
+        for (let index = 0; index < 30; index += 1) {
+          await checkInboundAbuse({
+            ...buildArgs({
+              env,
+              messageId: `msg-b-${index}`,
+            }),
+          });
+        }
+        return readBlock();
       }
-      secondBlock = abuseCounters.debugGetValue(objectId, blockKey) as {
-        expiresAt: string;
-      };
-    });
+    );
 
     expect(
-      Date.parse((secondBlock as unknown as { expiresAt: string }).expiresAt) -
-        Date.parse("2026-03-22T11:00:01.000Z")
+      Date.parse(secondBlock.expiresAt) - Date.parse("2026-03-22T11:00:01.000Z")
     ).toBe(2 * 60 * 60 * 1000);
     expect(
-      Date.parse((firstBlock as unknown as { expiresAt: string }).expiresAt) -
-        Date.parse("2026-03-22T10:00:00.000Z")
+      Date.parse(firstBlock.expiresAt) - Date.parse("2026-03-22T10:00:00.000Z")
     ).toBe(60 * 60 * 1000);
   });
 });

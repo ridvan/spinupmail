@@ -1,3 +1,5 @@
+import { resolveToastPromise } from "@/test/toast";
+import { fromPartial } from "@total-typescript/shoehorn";
 import type { ComponentProps } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -43,15 +45,6 @@ const mockedUseTimezone = vi.mocked(useTimezone);
 const mockedUpdateUser = vi.mocked(authClient.updateUser);
 const mockedChangeEmail = vi.mocked(authClient.changeEmail);
 const mockedToastPromise = vi.mocked(toast.promise);
-
-const resolveToastPromise = <T,>(
-  promise: Parameters<typeof toast.promise>[0]
-): Promise<T> => {
-  if (typeof promise === "function") {
-    return promise() as Promise<T>;
-  }
-  return promise as Promise<T>;
-};
 
 const buildMockUser = (name: string) => ({
   id: "user-1",
@@ -165,8 +158,10 @@ describe("UserProfilePanel", () => {
       target: { value: "A" },
     });
 
-    const saveButton = screen.getByRole("button", { name: "Save changes" });
-    expect((saveButton as HTMLButtonElement).disabled).toBe(true);
+    const saveButton = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Save changes",
+    });
+    expect(saveButton.disabled).toBe(true);
   });
 
   it("switches email field into editable mode with save action", () => {
@@ -193,7 +188,7 @@ describe("UserProfilePanel", () => {
     mockedToastPromise.mockImplementation(
       (promise: Parameters<typeof toast.promise>[0]) => {
         void resolveToastPromise(promise).catch(() => undefined);
-        return "toast-id" as ReturnType<typeof toast.promise>;
+        return fromPartial<ReturnType<typeof toast.promise>>("toast-id");
       }
     );
     mockedChangeEmail.mockResolvedValue({
@@ -214,12 +209,13 @@ describe("UserProfilePanel", () => {
     await waitFor(() => expect(mockedToastPromise).toHaveBeenCalled());
     const savePromise = mockedToastPromise.mock.calls[0]?.[0];
     expect(savePromise).toBeTruthy();
-    const saveError = await resolveToastPromise<unknown>(savePromise).catch(
+    const saveError = await resolveToastPromise(savePromise).catch(
       (error: unknown) => error
     );
-    expect(saveError).toBeInstanceOf(Error);
-    expect((saveError as Error).message).toBe(
-      "Unable to send verification email right now. Please try again later."
+    expect(saveError).toEqual(
+      new Error(
+        "Unable to send verification email right now. Please try again later."
+      )
     );
   });
 

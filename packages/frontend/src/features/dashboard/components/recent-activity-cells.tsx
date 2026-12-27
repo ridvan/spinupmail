@@ -1,4 +1,5 @@
-import * as React from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import type { Clock03Icon } from "@/lib/hugeicons";
 import { Tick02Icon } from "@/lib/hugeicons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -29,7 +30,7 @@ const highlightAddressMatch = (address: string, query: string) => {
     return address;
   }
 
-  const segments: Array<React.ReactNode> = [];
+  const segments: Array<ReactNode> = [];
   let cursor = 0;
   let matchCount = 0;
 
@@ -39,9 +40,7 @@ const highlightAddressMatch = (address: string, query: string) => {
     if (matchIndex === -1) {
       if (cursor < address.length) {
         segments.push(
-          <React.Fragment key={`text-${cursor}`}>
-            {address.slice(cursor)}
-          </React.Fragment>
+          <Fragment key={`text-${cursor}`}>{address.slice(cursor)}</Fragment>
         );
       }
       break;
@@ -49,9 +48,9 @@ const highlightAddressMatch = (address: string, query: string) => {
 
     if (matchIndex > cursor) {
       segments.push(
-        <React.Fragment key={`text-${cursor}`}>
+        <Fragment key={`text-${cursor}`}>
           {address.slice(cursor, matchIndex)}
-        </React.Fragment>
+        </Fragment>
       );
     }
 
@@ -137,12 +136,12 @@ export const RecentAddressLinkCell = ({
   addressId: string;
   filterQuery: string;
 }) => {
-  const [didCopyAddress, setDidCopyAddress] = React.useState(false);
-  const copyResetTimeoutRef = React.useRef<number | null>(null);
-  const copyIconRef = React.useRef<CopyIconHandle | null>(null);
-  const openInboxIconRef = React.useRef<ChevronRightIconHandle | null>(null);
+  const [didCopyAddress, setDidCopyAddress] = useState(false);
+  const copyResetTimeoutRef = useRef<number | null>(null);
+  const copyIconRef = useRef<CopyIconHandle | null>(null);
+  const openInboxIconRef = useRef<ChevronRightIconHandle | null>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     return () => {
       if (copyResetTimeoutRef.current !== null) {
         window.clearTimeout(copyResetTimeoutRef.current);
@@ -150,7 +149,7 @@ export const RecentAddressLinkCell = ({
     };
   }, []);
 
-  const handleCopyAddress = React.useCallback(async () => {
+  const handleCopyAddress = useCallback(async () => {
     if (!navigator.clipboard?.writeText) {
       return;
     }

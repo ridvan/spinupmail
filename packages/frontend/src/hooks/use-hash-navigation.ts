@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useEffect } from "react";
 import { useLocation } from "react-router";
 
 const HASH_SCROLL_RETRY_DELAY_MS = 80;
@@ -24,7 +24,7 @@ export const scrollToHashTarget = (hash: string) => {
   }
 
   const target = document.getElementById(targetId);
-  if (!(target instanceof HTMLElement)) {
+  if (!target) {
     return false;
   }
 
@@ -39,7 +39,7 @@ export const scrollToHashTarget = (hash: string) => {
 export const useHashNavigation = () => {
   const location = useLocation();
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!location.hash) {
       return;
     }

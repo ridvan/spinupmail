@@ -1,3 +1,5 @@
+import { stubAuth } from "../fixtures/auth";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { Hono } from "hono";
 import type { AppHonoEnv } from "@/app/types";
 import { requireOrganizationScope } from "@/app/middleware/require-organization-scope";
@@ -13,23 +15,29 @@ const buildScopedApp = (options?: {
       : { id: "org-1" };
 
   app.use("*", async (c, next) => {
-    c.set("auth", {
-      api: {
-        getFullOrganization: vi
-          .fn()
-          .mockResolvedValue(fullOrganizationResponse),
-      },
-    } as never);
+    c.set(
+      "auth",
+      stubAuth({
+        api: {
+          getFullOrganization: vi
+            .fn()
+            .mockResolvedValue(fullOrganizationResponse),
+        },
+      })
+    );
 
-    c.set("session", {
-      session: {
-        activeOrganizationId:
-          options?.activeOrganizationId ?? "org-from-session",
-      },
-      user: {
-        id: "user-1",
-      },
-    } as never);
+    c.set(
+      "session",
+      fromPartial({
+        session: {
+          activeOrganizationId:
+            options?.activeOrganizationId ?? "org-from-session",
+        },
+        user: {
+          id: "user-1",
+        },
+      })
+    );
 
     await next();
   });

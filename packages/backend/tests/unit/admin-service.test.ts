@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
   findAdminActivityRows: vi.fn(),
@@ -85,7 +86,7 @@ describe("admin service", () => {
       anomalies: { last24h: 2, errorsLast24h: 0, warningsLast24h: 1 },
     });
 
-    const result = await getAdminOverview({} as CloudflareBindings);
+    const result = await getAdminOverview(fromPartial<CloudflareBindings>({}));
 
     expect(mocks.findAdminOverviewStats).toHaveBeenCalledWith({
       db: {},
@@ -127,7 +128,7 @@ describe("admin service", () => {
     });
 
     const result = await getAdminActivity({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       daysRaw: 2,
       timezoneRaw: "Europe/Istanbul",
     });
@@ -190,7 +191,7 @@ describe("admin service", () => {
     });
 
     const result = await getAdminOrganizations({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       pageRaw: 1,
       pageSizeRaw: 10,
     });
@@ -240,7 +241,7 @@ describe("admin service", () => {
     });
 
     const result = await getAdminOperationalEvents({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       pageRaw: 1,
       pageSizeRaw: 20,
       severity: "error",
@@ -288,7 +289,7 @@ describe("admin service", () => {
 
     await expect(
       performAdminUserAction({
-        env: {} as CloudflareBindings,
+        env: fromPartial<CloudflareBindings>({}),
         actorUserId: "actor-user",
         actorEmail: "actor@example.com",
         actorRole: "admin",
@@ -298,7 +299,7 @@ describe("admin service", () => {
           role: "admin",
         },
       })
-    ).resolves.toEqual({ ok: true });
+    ).resolves.toBeNull();
 
     expect(db.set).toHaveBeenCalledWith({
       role: "admin",
@@ -313,7 +314,7 @@ describe("admin service", () => {
 
     await expect(
       performAdminUserAction({
-        env: {} as CloudflareBindings,
+        env: fromPartial<CloudflareBindings>({}),
         actorUserId: "actor-user",
         actorEmail: "actor@example.com",
         actorRole: "user",

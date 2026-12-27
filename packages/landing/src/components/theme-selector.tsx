@@ -1,10 +1,11 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ComputerIcon,
   Moon02Icon,
   Sun03Icon,
 } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "src/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,8 +13,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { useLandingTheme } from "@/lib/theme-store";
+import { isLandingTheme, useLandingTheme } from "@/lib/theme-store";
 import type { LandingTheme } from "@/lib/theme-store";
 
 type ThemeSelectorProps = {
@@ -69,7 +69,11 @@ export function ThemeSelector({
       <DropdownMenuContent align="end" className="min-w-28">
         <DropdownMenuRadioGroup
           value={theme}
-          onValueChange={value => setTheme(value as LandingTheme)}
+          onValueChange={value => {
+            if (isLandingTheme(value)) {
+              setTheme(value);
+            }
+          }}
         >
           {options.map(option => (
             <DropdownMenuRadioItem

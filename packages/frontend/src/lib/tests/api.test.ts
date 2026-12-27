@@ -1,3 +1,4 @@
+import type { EmailAddress } from "@spinupmail/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   createOrganization,
@@ -9,11 +10,7 @@ import {
 
 const toUrl = (input: RequestInfo | URL) =>
   new URL(
-    typeof input === "string"
-      ? input
-      : input instanceof URL
-        ? input.toString()
-        : input.url,
+    typeof input === "object" && "url" in input ? input.url : input,
     "https://example.test"
   );
 
@@ -22,7 +19,34 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const buildAddress = (id: string): EmailAddress => ({
+  id,
+  address: `${id}@example.com`,
+  localPart: id,
+  domain: "example.com",
+  integrations: [],
+  emailCount: 0,
+  maxReceivedEmailCount: null,
+  maxReceivedEmailAction: null,
+  createdAt: null,
+  createdAtMs: null,
+  expiresAt: null,
+  expiresAtMs: null,
+  lastReceivedAt: null,
+  lastReceivedAtMs: null,
+});
+
 describe("api client helpers", () => {
+  it("rejects a successful response that does not match its contract", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({ items: "spinupmail.com" })
+    );
+
+    await expect(listDomains()).rejects.toThrow(
+      "The server sent an unexpected response"
+    );
+  });
+
   it("adds org cache key and scope header to requests", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
@@ -48,10 +72,10 @@ describe("api client helpers", () => {
     expect(result.maxReceivedEmailsPerAddress).toBe(100);
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toContain("/api/domains");
-    expect(url).toContain("_org=org-1");
-    expect((init.headers as Record<string, string>)["X-Org-Id"]).toBe("org-1");
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toContain("/api/domains");
+    expect(String(url)).toContain("_org=org-1");
+    expect(new Headers(init?.headers).get("X-Org-Id")).toBe("org-1");
   });
 
   it("surfaces API error message from json payload", async () => {
@@ -97,7 +121,7 @@ describe("api client helpers", () => {
         const itemId = page === 1 ? "addr-1" : "addr-2";
         return new Response(
           JSON.stringify({
-            items: [{ id: itemId }],
+            items: [buildAddress(itemId)],
             page,
             pageSize: 50,
             totalItems: 2,
@@ -152,10 +176,10 @@ describe("api client helpers", () => {
     const result = await createOrganization("Acme");
 
     expect(result.organization.id).toBe("org-1");
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toContain("/api/organizations");
-    expect(init.method).toBe("POST");
-    expect(init.body).toBe(JSON.stringify({ name: "Acme" }));
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toContain("/api/organizations");
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBe(JSON.stringify({ name: "Acme" }));
   });
 
   it("builds admin anomaly filter query parameters", async () => {
@@ -185,7 +209,7 @@ describe("api client helpers", () => {
       to: "2026-04-27T23:59:59.999Z",
     });
 
-    const [input] = fetchMock.mock.calls[0] as [RequestInfo, RequestInit];
+    const [input] = fetchMock.mock.calls[0];
     const url = toUrl(input);
     expect(url.pathname).toBe("/api/admin/anomalies");
     expect(url.searchParams.get("severity")).toBe("error");
@@ -258,11 +282,11 @@ describe("api client helpers", () => {
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [input, init] = fetchMock.mock.calls[0] as [RequestInfo, RequestInit];
+    const [input, init] = fetchMock.mock.calls[0];
     const url = toUrl(input);
     expect(url.pathname).toBe("/api/emails/email-1/attachments/attachment-1");
     expect(url.searchParams.get("_org")).toBe("org-1");
-    expect((init.headers as Record<string, string>)["X-Org-Id"]).toBe("org-1");
+    expect(new Headers(init?.headers).get("X-Org-Id")).toBe("org-1");
     expect(anchor.download).toBe("café.txt");
     expect(click).toHaveBeenCalledTimes(1);
     expect(append).toHaveBeenCalledWith(anchor);

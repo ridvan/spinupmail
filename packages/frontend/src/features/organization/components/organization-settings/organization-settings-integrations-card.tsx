@@ -1,4 +1,5 @@
-import * as React from "react";
+import { useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { TelegramIcon } from "@/lib/hugeicons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -86,7 +87,7 @@ type DispatchesPanelProps = {
     status: IntegrationDispatch["status"];
     replayed: true;
   }>;
-  setReplayingDispatchKey: React.Dispatch<React.SetStateAction<string | null>>;
+  setReplayingDispatchKey: Dispatch<SetStateAction<string | null>>;
 };
 
 type IntegrationDraft = {
@@ -184,9 +185,9 @@ const DispatchesPanel = ({
   onReplayDispatch,
   setReplayingDispatchKey,
 }: DispatchesPanelProps) => {
-  const [page, setPage] = React.useState(1);
-  const previousPageIconRef = React.useRef<ChevronLeftIconHandle>(null);
-  const nextPageIconRef = React.useRef<ChevronRightIconHandle>(null);
+  const [page, setPage] = useState(1);
+  const previousPageIconRef = useRef<ChevronLeftIconHandle>(null);
+  const nextPageIconRef = useRef<ChevronRightIconHandle>(null);
   const dispatchesQuery = useIntegrationDispatchesQuery(
     integrationId,
     page,
@@ -372,28 +373,28 @@ export const OrganizationIntegrationsCard = ({
   onDelete,
   onReplayDispatch,
 }: OrganizationIntegrationsCardProps) => {
-  const [draft, setDraft] = React.useState({
+  const [draft, setDraft] = useState({
     name: "",
     botToken: "",
     chatId: "",
   });
-  const [touchedFields, setTouchedFields] = React.useState<
+  const [touchedFields, setTouchedFields] = useState<
     Record<DraftField, boolean>
   >({
     name: false,
     botToken: false,
     chatId: false,
   });
-  const [submitAttempted, setSubmitAttempted] = React.useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [validated, setValidated] =
-    React.useState<ValidatedIntegrationConnection | null>(null);
-  const [isBotTokenVisible, setIsBotTokenVisible] = React.useState(false);
+    useState<ValidatedIntegrationConnection | null>(null);
+  const [isBotTokenVisible, setIsBotTokenVisible] = useState(false);
   const [integrationToArchive, setIntegrationToArchive] =
-    React.useState<OrganizationIntegrationSummary | null>(null);
-  const [expandedIntegrationIds, setExpandedIntegrationIds] = React.useState<
+    useState<OrganizationIntegrationSummary | null>(null);
+  const [expandedIntegrationIds, setExpandedIntegrationIds] = useState<
     Record<string, boolean>
   >({});
-  const [replayingDispatchKey, setReplayingDispatchKey] = React.useState<
+  const [replayingDispatchKey, setReplayingDispatchKey] = useState<
     string | null
   >(null);
 
@@ -499,6 +500,25 @@ export const OrganizationIntegrationsCard = ({
     validated?.provider === "telegram"
       ? `@${validated.publicConfig.botUsername}`
       : "Bot identity will appear after validation";
+
+  const handleDelete = async () => {
+    if (!integrationToArchive) {
+      return;
+    }
+    try {
+      const result = await onDelete(integrationToArchive.id);
+      toast.success(
+        result.deletedDispatchCount > 0 || result.clearedMailboxCount > 0
+          ? `Integration deleted. Removed ${result.clearedMailboxCount} mailbox assignments and ${result.deletedDispatchCount} dispatches.`
+          : "Integration deleted."
+      );
+      setIntegrationToArchive(null);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to delete integration"
+      );
+    }
+  };
 
   return (
     <>
@@ -774,27 +794,7 @@ export const OrganizationIntegrationsCard = ({
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={async () => {
-                if (!integrationToArchive) {
-                  return;
-                }
-                try {
-                  const result = await onDelete(integrationToArchive.id);
-                  toast.success(
-                    result.deletedDispatchCount > 0 ||
-                      result.clearedMailboxCount > 0
-                      ? `Integration deleted. Removed ${result.clearedMailboxCount} mailbox assignments and ${result.deletedDispatchCount} dispatches.`
-                      : "Integration deleted."
-                  );
-                  setIntegrationToArchive(null);
-                } catch (error) {
-                  toast.error(
-                    error instanceof Error
-                      ? error.message
-                      : "Unable to delete integration"
-                  );
-                }
-              }}
+              onClick={() => void handleDelete()}
             >
               Delete
             </AlertDialogAction>

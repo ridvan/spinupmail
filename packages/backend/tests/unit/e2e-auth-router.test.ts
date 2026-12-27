@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
   findAddressByIdAndOrganization: vi.fn(),
@@ -38,22 +39,25 @@ const createApp = (
   } satisfies Partial<TestHelpers>;
 
   app.use("*", async (c, next) => {
-    c.set("auth", {
-      api: {},
-      $context: Promise.resolve({
-        test: testHelpers,
-      }),
-    } as AppHonoEnv["Variables"]["auth"]);
+    c.set(
+      "auth",
+      fromPartial<AppHonoEnv["Variables"]["auth"]>({
+        api: {},
+        $context: Promise.resolve({
+          test: testHelpers,
+        }),
+      })
+    );
     await next();
   });
 
   app.route("/api", createE2EAuthTestRouter());
 
-  const env = {
+  const env = fromPartial<CloudflareBindings>({
     ENABLE_E2E_TEST_UTILS: "1",
     E2E_TEST_SECRET: "top-secret",
     ...envOverrides,
-  } as CloudflareBindings;
+  });
 
   return { app, env, testHelpers };
 };

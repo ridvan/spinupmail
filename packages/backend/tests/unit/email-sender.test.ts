@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import {
   createResendResetPasswordEmailSender,
   createResendVerificationEmailSender,
@@ -26,11 +27,11 @@ const createVerificationToken = (requestType: string) => {
 };
 
 const buildEnv = () =>
-  ({
+  fromPartial<CloudflareBindings>({
     RESEND_API_KEY: "test-api-key",
     RESEND_FROM_EMAIL: "Spinupmail <verify@example.com>",
     SUM_KV: new FakeKvNamespace(),
-  }) as unknown as CloudflareBindings;
+  });
 
 const buildRequest = (ip: string) => ({
   headers: new Headers({

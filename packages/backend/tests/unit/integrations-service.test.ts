@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ExecutionContext } from "@cloudflare/workers-types";
 
@@ -133,9 +134,9 @@ describe("integrations service", () => {
 
   it("creates the integration row and secret row in one D1 batch", async () => {
     const result = await createIntegration({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         INTEGRATION_SECRET_ENCRYPTION_KEY: btoa("\u0007".repeat(32)),
-      } as CloudflareBindings,
+      }),
       organizationId: "org-1",
       session,
       payload: {
@@ -189,9 +190,9 @@ describe("integrations service", () => {
     );
 
     const result = await createIntegration({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         INTEGRATION_SECRET_ENCRYPTION_KEY: btoa("\u0007".repeat(32)),
-      } as CloudflareBindings,
+      }),
       organizationId: "org-1",
       session,
       payload: {
@@ -227,9 +228,9 @@ describe("integrations service", () => {
     const waitUntil = vi.fn();
     const result = await Promise.race([
       createIntegration({
-        env: {
+        env: fromPartial<CloudflareBindings>({
           INTEGRATION_SECRET_ENCRYPTION_KEY: btoa("\u0007".repeat(32)),
-        } as CloudflareBindings,
+        }),
         organizationId: "org-1",
         session,
         payload: {
@@ -240,10 +241,10 @@ describe("integrations service", () => {
             chatId: "-100123",
           },
         },
-        executionContext: {
+        executionContext: fromPartial<ExecutionContext>({
           waitUntil,
           passThroughOnException: vi.fn(),
-        } as unknown as ExecutionContext,
+        }),
       }),
       new Promise<never>((_, reject) => {
         setTimeout(() => reject(new Error("createIntegration timed out")), 50);
@@ -259,10 +260,10 @@ describe("integrations service", () => {
     mocks.countIntegrationsByOrganization.mockResolvedValueOnce({ count: 1 });
 
     const result = await createIntegration({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         INTEGRATION_SECRET_ENCRYPTION_KEY: btoa("\u0007".repeat(32)),
         MAX_INTEGRATIONS_PER_ORGANIZATION: "1",
-      } as CloudflareBindings,
+      }),
       organizationId: "org-1",
       session,
       payload: {

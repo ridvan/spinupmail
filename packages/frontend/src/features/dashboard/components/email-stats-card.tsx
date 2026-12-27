@@ -1,4 +1,4 @@
-import * as React from "react";
+import type { ComponentType, ReactNode } from "react";
 import NumberFlow from "@number-flow/react";
 import { ChartAnalysisIcon } from "@/lib/hugeicons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -131,9 +131,9 @@ const StatBlock = ({
   value,
   valueClassName,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string }>;
   label: string;
-  value: React.ReactNode;
+  value: ReactNode;
   valueClassName?: string;
 }) => (
   <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5">
@@ -154,9 +154,9 @@ const SummaryRow = ({
   label,
   children,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string }>;
   label: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) => (
   <div className="flex min-h-5 flex-wrap items-center gap-1.5">
     <Icon className="size-3.5 shrink-0 text-muted-foreground" />

@@ -1,5 +1,10 @@
+import { z } from "zod";
+
 const LAST_ACTIVE_ORGANIZATION_STORAGE_KEY =
   "spinupmail:last-active-organization-id-by-user";
+
+/** Organization id by user id. */
+const storageMapSchema = z.record(z.string(), z.string());
 
 const canUseStorage = () => typeof window !== "undefined";
 
@@ -15,11 +20,7 @@ const readStorageMap = () => {
   }
 
   try {
-    const parsed = JSON.parse(rawValue) as unknown;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return {};
-    }
-    return parsed as Record<string, string>;
+    return storageMapSchema.parse(JSON.parse(rawValue));
   } catch {
     return {};
   }

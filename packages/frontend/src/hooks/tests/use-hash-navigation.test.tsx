@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useEffect } from "react";
 import { act, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import {
@@ -14,7 +14,7 @@ import { useHashNavigation } from "@/hooks/use-hash-navigation";
 const HashNavigationHarness = ({ mountDelay = 0 }: { mountDelay?: number }) => {
   useHashNavigation();
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (mountDelay === 0) {
       const target = document.createElement("div");
       target.id = "api-keys";

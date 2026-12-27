@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -16,10 +16,10 @@ const TimezonePanelEditor = ({
   setTimeZone,
   clearTimeZone,
 }: ReturnType<typeof useTimezone>) => {
-  const [searchValue, setSearchValue] = React.useState("");
-  const [localError, setLocalError] = React.useState<string | null>(null);
-  const [manualMode, setManualMode] = React.useState(Boolean(savedTimeZone));
-  const [selectedTimeZone, setSelectedTimeZone] = React.useState<string>(
+  const [searchValue, setSearchValue] = useState("");
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [manualMode, setManualMode] = useState(Boolean(savedTimeZone));
+  const [selectedTimeZone, setSelectedTimeZone] = useState<string>(
     savedTimeZone ?? effectiveTimeZone
   );
   const { filteredTimeZones } = useFilteredTimeZones(searchValue);

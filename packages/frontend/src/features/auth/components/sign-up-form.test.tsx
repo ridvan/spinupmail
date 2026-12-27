@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toast } from "sonner";
@@ -46,22 +47,26 @@ describe("SignUpForm", () => {
     vi.clearAllMocks();
     vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "test-site-key");
 
-    mockedUseGoogleSignUpMutation.mockReturnValue({
-      mutateAsync: vi.fn(),
-      isPending: false,
-      error: null,
-    } as unknown as ReturnType<typeof useGoogleSignUpMutation>);
+    mockedUseGoogleSignUpMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useGoogleSignUpMutation>>({
+        mutateAsync: vi.fn(),
+        isPending: false,
+        error: null,
+      })
+    );
   });
 
   it("shows a success toast after email signup completes", async () => {
     const mutateAsync = vi.fn().mockResolvedValue({});
     const onSuccess = vi.fn();
 
-    mockedUseSignUpMutation.mockReturnValue({
-      mutateAsync,
-      isPending: false,
-      error: null,
-    } as unknown as ReturnType<typeof useSignUpMutation>);
+    mockedUseSignUpMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useSignUpMutation>>({
+        mutateAsync,
+        isPending: false,
+        error: null,
+      })
+    );
 
     render(<SignUpForm onSuccess={onSuccess} />);
 

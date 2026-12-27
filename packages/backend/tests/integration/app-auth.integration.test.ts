@@ -1,3 +1,5 @@
+import { stubAuth } from "../fixtures/auth";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { createApp } from "@/index";
 
 type SessionShape = {
@@ -20,13 +22,13 @@ const createAuthFactory = (options: {
     "organization" in options ? options.organization : { id: "org-1" };
 
   return () => {
-    return {
+    return stubAuth({
       api: {
         getSession: vi.fn().mockResolvedValue(options.session),
         getFullOrganization: vi.fn().mockResolvedValue(organization),
       },
       handler: vi.fn().mockResolvedValue(new Response("ok")),
-    } as never;
+    });
   };
 };
 
@@ -35,9 +37,9 @@ const executionCtx = {
   passThroughOnException: vi.fn(),
 };
 
-const testBindings = {
+const testBindings = fromPartial<CloudflareBindings>({
   EMAIL_DOMAINS: "spinupmail.com",
-} as unknown as CloudflareBindings;
+});
 
 describe("app auth middleware integration", () => {
   it("returns 401 when session is missing", async () => {
@@ -49,7 +51,7 @@ describe("app auth middleware integration", () => {
       "/api/domains",
       undefined,
       testBindings,
-      executionCtx as never
+      fromPartial(executionCtx)
     );
 
     expect(response.status).toBe(401);
@@ -74,7 +76,7 @@ describe("app auth middleware integration", () => {
       "/api/domains",
       undefined,
       testBindings,
-      executionCtx as never
+      fromPartial(executionCtx)
     );
 
     expect(response.status).toBe(403);
@@ -92,7 +94,7 @@ describe("app auth middleware integration", () => {
       "/api/extension/bootstrap",
       undefined,
       testBindings,
-      executionCtx as never
+      fromPartial(executionCtx)
     );
 
     expect(response.status).toBe(401);
@@ -108,7 +110,7 @@ describe("app auth middleware integration", () => {
       "/api/extension/invitations/inv-1",
       undefined,
       testBindings,
-      executionCtx as never
+      fromPartial(executionCtx)
     );
 
     expect(response.status).toBe(401);
@@ -137,7 +139,7 @@ describe("app auth middleware integration", () => {
         },
       },
       testBindings,
-      executionCtx as never
+      fromPartial(executionCtx)
     );
 
     expect(response.status).toBe(400);
@@ -170,7 +172,7 @@ describe("app auth middleware integration", () => {
         },
       },
       testBindings,
-      executionCtx as never
+      fromPartial(executionCtx)
     );
 
     expect(response.status).toBe(403);
@@ -193,7 +195,7 @@ describe("app auth middleware integration", () => {
         body: JSON.stringify({}),
       },
       testBindings,
-      executionCtx as never
+      fromPartial(executionCtx)
     );
 
     expect(response.status).toBe(404);

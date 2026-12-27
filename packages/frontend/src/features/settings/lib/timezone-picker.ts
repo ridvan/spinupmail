@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useMemo } from "react";
 import { getSupportedTimeZones } from "@/features/timezone/lib/timezone-options";
 
 export const TIMEZONE_SEARCH_PLACEHOLDER =
@@ -44,17 +44,17 @@ const getTimeZoneSearchIndex = () => {
 };
 
 export const useFilteredTimeZones = (searchValue: string) => {
-  const { supportedTimeZones, searchableTimeZones } = React.useMemo(
+  const { supportedTimeZones, searchableTimeZones } = useMemo(
     () => getTimeZoneSearchIndex(),
     []
   );
 
-  const normalizedSearchValue = React.useMemo(
+  const normalizedSearchValue = useMemo(
     () => normalizeTimezoneSearchValue(searchValue),
     [searchValue]
   );
 
-  const filteredTimeZones = React.useMemo(() => {
+  const filteredTimeZones = useMemo(() => {
     if (normalizedSearchValue.length === 0) {
       return supportedTimeZones;
     }

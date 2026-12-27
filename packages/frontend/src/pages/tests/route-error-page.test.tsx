@@ -7,14 +7,7 @@ import {
   MemoryRouter,
 } from "react-router";
 
-vi.mock("react-router", async importOriginal => {
-  const actual = await importOriginal<typeof import("react-router")>();
-  return {
-    ...actual,
-    useRouteError: vi.fn(),
-    isRouteErrorResponse: vi.fn(),
-  };
-});
+vi.mock(import("react-router"), { spy: true });
 
 const mockedUseRouteError = vi.mocked(useRouteError);
 const mockedIsRouteErrorResponse = vi.mocked(isRouteErrorResponse);

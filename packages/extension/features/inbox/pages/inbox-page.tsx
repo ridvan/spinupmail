@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -57,10 +57,8 @@ export function InboxPage() {
       : null) ??
     addresses[0]?.id ??
     null;
-  const previousSelectedAddressIdRef = React.useRef<string | null>(
-    selectedAddressId
-  );
-  const [selectedEmailState, setSelectedEmailState] = React.useState<{
+  const previousSelectedAddressIdRef = useRef<string | null>(selectedAddressId);
+  const [selectedEmailState, setSelectedEmailState] = useState<{
     addressId: string | null;
     emailId: string | null;
   }>(() => ({
@@ -74,7 +72,7 @@ export function InboxPage() {
       ? selectedEmailState.emailId
       : null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     setSelectedEmailState(currentState => {
       const previousSelectedAddressId = previousSelectedAddressIdRef.current;
       const shouldSyncAddressId =
@@ -97,7 +95,7 @@ export function InboxPage() {
     previousSelectedAddressIdRef.current = selectedAddressId;
   }, [selectedAddressId]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!resolvedOrganizationId || !selectedAddressId) {
       return;
     }
@@ -117,7 +115,7 @@ export function InboxPage() {
     setSelectedAddressForOrganization,
   ]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!focusedEmailId) {
       return;
     }
@@ -173,7 +171,7 @@ export function InboxPage() {
           variant="ghost"
           size="icon-sm"
           aria-label="Settings"
-          onClick={() => navigate("/settings")}
+          onClick={() => void navigate("/settings")}
         >
           <HugeiconsIcon icon={Settings02Icon} strokeWidth={2} />
         </Button>

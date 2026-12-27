@@ -1,3 +1,5 @@
+import { resolveToastPromise } from "@/test/toast";
+import { fromPartial } from "@total-typescript/shoehorn";
 import type { ComponentProps } from "react";
 import {
   fireEvent,
@@ -82,15 +84,6 @@ const buildAuthState = ({
   signOut: vi.fn(),
 });
 
-const resolveToastPromise = <T,>(
-  promise: Parameters<typeof toast.promise>[0]
-): Promise<T> => {
-  if (typeof promise === "function") {
-    return promise() as Promise<T>;
-  }
-  return promise as Promise<T>;
-};
-
 const renderTwoFactorPanel = (props?: ComponentProps<typeof TwoFactorPanel>) =>
   render(
     <TestQueryProvider>
@@ -115,9 +108,12 @@ describe("TwoFactorPanel", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockedToastPromise.mockImplementation(((
-      promise: Parameters<typeof toast.promise>[0]
-    ) => resolveToastPromise(promise)) as unknown as typeof toast.promise);
+    mockedToastPromise.mockImplementation(
+      fromPartial<typeof toast.promise>(
+        (promise: Parameters<typeof toast.promise>[0]) =>
+          resolveToastPromise(promise)
+      )
+    );
     mockedEnable.mockResolvedValue({ error: null, data: null });
     mockedDisable.mockResolvedValue({ error: null, data: null });
   });

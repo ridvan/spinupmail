@@ -1,4 +1,6 @@
 import PostalMime from "postal-mime";
+import { isTag, isText } from "domhandler";
+import type { ChildNode } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import type {
   PostalAttachmentContent,
@@ -9,17 +11,6 @@ import type {
 import { sanitizeFilename } from "@/shared/utils/string";
 
 export { sanitizeEmailHtml } from "@/shared/utils/email-html";
-
-type HtmlNode = {
-  children?: Array<HtmlNode>;
-  data?: string;
-  name?: string;
-  type: string;
-};
-
-type HtmlDocument = {
-  children: Array<HtmlNode>;
-};
 
 const HTML_TEXT_BREAK_TAGS = new Set([
   "address",
@@ -70,37 +61,26 @@ const HTML_TEXT_IGNORED_TAGS = new Set([
   "title",
 ]);
 
-const extractTextFromHtmlNode = (node: HtmlNode): string => {
-  if (node.type === "text") {
-    return node.data ?? "";
-  }
+const extractTextFromHtmlNodes = (nodes: Array<ChildNode>): string =>
+  nodes.map(node => extractTextFromHtmlNode(node)).join("");
 
-  if (
-    node.type !== "tag" &&
-    node.type !== "root" &&
-    node.type !== "script" &&
-    node.type !== "style"
-  ) {
+const extractTextFromHtmlNode = (node: ChildNode): string => {
+  if (isText(node)) {
+    return node.data;
+  }
+  if (!isTag(node)) {
     return "";
   }
 
-  const tagName = node.name?.toLowerCase();
-  if (tagName && HTML_TEXT_IGNORED_TAGS.has(tagName)) {
+  const tagName = node.name.toLowerCase();
+  if (HTML_TEXT_IGNORED_TAGS.has(tagName)) {
     return "";
   }
-
-  const childText = (node.children ?? [])
-    .map(child => extractTextFromHtmlNode(child))
-    .join("");
-
-  if (!tagName) {
-    return childText;
-  }
-
   if (tagName === "br" || tagName === "hr") {
     return "\n";
   }
 
+  const childText = extractTextFromHtmlNodes(node.children);
   return HTML_TEXT_BREAK_TAGS.has(tagName) ? `\n${childText}\n` : childText;
 };
 
@@ -115,10 +95,8 @@ const extractTextFromHtml = (html: string | undefined) => {
       lowerCaseAttributeNames: false,
       lowerCaseTags: true,
       recognizeSelfClosing: true,
-    }) as HtmlDocument;
-    const normalized = document.children
-      .map(node => extractTextFromHtmlNode(node))
-      .join("")
+    });
+    const normalized = extractTextFromHtmlNodes(document.children)
       .replaceAll("\r\n", "\n")
       .replaceAll(/[ \t\f\v]+/g, " ")
       .replaceAll(/\n{3,}/g, "\n\n")
@@ -135,7 +113,7 @@ export const readRawWithLimit = async (
   stream: ReadableStream<Uint8Array> | CfReadableStream,
   maxBytes: number
 ) => {
-  const reader = (stream as ReadableStream<Uint8Array>).getReader();
+  const reader = stream.getReader();
   let bytes = 0;
   let truncated = false;
   const chunks: Array<Uint8Array> = [];
@@ -266,11 +244,11 @@ const repairLikelyMisdecodedUtf8 = (value: string | undefined) => {
   }
 
   const encodedBytes = Array.from(value, encodeWindows1252Byte);
-  if (encodedBytes.some(byte => byte === null)) {
+  if (!encodedBytes.every(byte => byte !== null)) {
     return value;
   }
 
-  const latin1Bytes = Uint8Array.from(encodedBytes as Array<number>);
+  const latin1Bytes = Uint8Array.from(encodedBytes);
   const repaired = new TextDecoder("utf-8", {
     fatal: false,
     ignoreBOM: false,

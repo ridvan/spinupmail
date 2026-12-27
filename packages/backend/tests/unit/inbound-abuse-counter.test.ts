@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { InboundAbuseCounterDurableObject } from "@/modules/inbound-email/abuse-counter";
 
@@ -15,17 +16,14 @@ const buildState = () => {
     state: {
       storage: {
         kv: {
-          get: <T>(key: string) => kvRecords.get(key) as T | undefined,
+          get: (key: string) => kvRecords.get(key),
           put: (key: string, value: StoredRecord) => {
             kvRecords.set(key, value);
           },
           delete: (key: string) => {
             kvRecords.delete(key);
           },
-          list: <T>() =>
-            new Map(
-              Array.from(kvRecords.entries()) as Array<[string, T]>
-            ).entries(),
+          list: () => new Map(kvRecords).entries(),
         },
         getAlarm: vi.fn(async () => alarmAtMs),
         setAlarm: vi.fn(async (value: number) => {
@@ -47,8 +45,8 @@ describe("inbound abuse counter durable object", () => {
 
     const storage = buildState();
     const counter = new InboundAbuseCounterDurableObject(
-      storage.state as never,
-      {} as never
+      fromPartial(storage.state),
+      fromPartial({})
     );
 
     await expect(counter.increment("sender:example.com", 60)).resolves.toBe(1);
@@ -67,8 +65,8 @@ describe("inbound abuse counter durable object", () => {
 
     const storage = buildState();
     const counter = new InboundAbuseCounterDurableObject(
-      storage.state as never,
-      {} as never
+      fromPartial(storage.state),
+      fromPartial({})
     );
 
     await expect(
@@ -88,8 +86,8 @@ describe("inbound abuse counter durable object", () => {
 
     const storage = buildState();
     const counter = new InboundAbuseCounterDurableObject(
-      storage.state as never,
-      {} as never
+      fromPartial(storage.state),
+      fromPartial({})
     );
     const activatedAt = new Date().toISOString();
 
@@ -160,8 +158,8 @@ describe("inbound abuse counter durable object", () => {
 
     const storage = buildState();
     const counter = new InboundAbuseCounterDurableObject(
-      storage.state as never,
-      {} as never
+      fromPartial(storage.state),
+      fromPartial({})
     );
 
     const first = await counter.claimAbuseDedupe("address-1", "msg-1", 300);
@@ -186,8 +184,8 @@ describe("inbound abuse counter durable object", () => {
 
     const storage = buildState();
     const counter = new InboundAbuseCounterDurableObject(
-      storage.state as never,
-      {} as never
+      fromPartial(storage.state),
+      fromPartial({})
     );
 
     storage.kvRecords.set("malformed", {

@@ -97,10 +97,10 @@ const rejectOrDrop = (
 const normalizeRecipient = (value: string) => value.trim().toLowerCase();
 
 const validateRawSize = (value: unknown) => {
-  if (!Number.isSafeInteger(value) || (value as number) < 0) {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
     return null;
   }
-  return value as number;
+  return value;
 };
 
 const defaultCreateNonce = () => {

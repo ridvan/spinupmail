@@ -1,5 +1,5 @@
-import * as React from "react";
-import { useMemo } from "react";
+import { useState, useMemo } from "react";
+import type { FormEvent as ReactFormEvent } from "react";
 import { LogoutIcon, Mail01Icon } from "@/lib/hugeicons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -14,6 +14,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { toErrorMessage } from "@/lib/errors";
 import {
   useAcceptInvitationMutation,
   useCreateOrganizationMutation,
@@ -50,8 +51,8 @@ export const OrganizationOnboardingPage = () => {
   const setActiveOrganizationMutation = useSetActiveOrganizationMutation();
   const acceptInvitationMutation = useAcceptInvitationMutation();
 
-  const [organizationName, setOrganizationName] = React.useState("");
-  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [organizationName, setOrganizationName] = useState("");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const nextPath = useMemo(
     () => safeNextPath(searchParams.get("next")),
@@ -63,7 +64,7 @@ export const OrganizationOnboardingPage = () => {
     await navigate(nextPath, { replace: true });
   };
 
-  const handleCreateOrganization = async (event: React.FormEvent) => {
+  const handleCreateOrganization = async (event: ReactFormEvent) => {
     event.preventDefault();
     setErrorMessage(null);
 
@@ -71,7 +72,7 @@ export const OrganizationOnboardingPage = () => {
       await createOrganizationMutation.mutateAsync(organizationName);
       await handleComplete();
     } catch (error) {
-      setErrorMessage((error as Error).message);
+      setErrorMessage(toErrorMessage(error));
     }
   };
 
@@ -82,7 +83,7 @@ export const OrganizationOnboardingPage = () => {
       await acceptInvitationMutation.mutateAsync(id);
       await handleComplete();
     } catch (error) {
-      setErrorMessage((error as Error).message);
+      setErrorMessage(toErrorMessage(error));
     }
   };
 
@@ -93,7 +94,7 @@ export const OrganizationOnboardingPage = () => {
       await signOut();
       await navigate("/", { replace: true });
     } catch (error) {
-      setErrorMessage((error as Error).message);
+      setErrorMessage(toErrorMessage(error));
     }
   };
 
@@ -117,7 +118,7 @@ export const OrganizationOnboardingPage = () => {
       await setActiveOrganizationMutation.mutateAsync(organizationId);
       await handleComplete();
     } catch (error) {
-      setErrorMessage((error as Error).message);
+      setErrorMessage(toErrorMessage(error));
     }
   };
 
@@ -146,7 +147,10 @@ export const OrganizationOnboardingPage = () => {
             </p>
           </CardHeader>
           <CardContent className="space-y-3">
-            <form className="space-y-3" onSubmit={handleCreateOrganization}>
+            <form
+              className="space-y-3"
+              onSubmit={event => void handleCreateOrganization(event)}
+            >
               <Input
                 value={organizationName}
                 onChange={event => setOrganizationName(event.target.value)}

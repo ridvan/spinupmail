@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Copy01Icon,
   Key01Icon,
@@ -30,7 +30,7 @@ import { useAuth } from "@/features/auth/hooks/use-auth";
 import { toFieldErrors } from "@/lib/forms/to-field-errors";
 import { authClient } from "@/lib/auth";
 import type { AuthUser } from "@/lib/auth";
-import { QRCode } from "@/lib/react-qr-code";
+import { QRCode } from "react-qr-code";
 import { cn } from "@/lib/utils";
 import { TextMorph } from "torph/react";
 
@@ -88,10 +88,7 @@ const getSecretFromTotpURI = (totpURI: string) => {
 };
 
 const isTwoFactorEnabled = (user: AuthUser | null) => {
-  return Boolean(
-    (user as (AuthUser & { twoFactorEnabled?: boolean }) | null)
-      ?.twoFactorEnabled
-  );
+  return user?.twoFactorEnabled === true;
 };
 
 export const TwoFactorPanel = ({
@@ -101,17 +98,17 @@ export const TwoFactorPanel = ({
 }) => {
   const { user, refreshSession } = useAuth();
 
-  const [setupState, setSetupState] = React.useState<SetupState | null>(null);
+  const [setupState, setSetupState] = useState<SetupState | null>(null);
   const [generatedBackupCodes, setGeneratedBackupCodes] =
-    React.useState<Array<string> | null>(null);
-  const [didCopySetupKey, setDidCopySetupKey] = React.useState(false);
-  const [didCopyBackupCodes, setDidCopyBackupCodes] = React.useState(false);
-  const setupCopyResetTimeoutRef = React.useRef<number | null>(null);
-  const backupCopyResetTimeoutRef = React.useRef<number | null>(null);
+    useState<Array<string> | null>(null);
+  const [didCopySetupKey, setDidCopySetupKey] = useState(false);
+  const [didCopyBackupCodes, setDidCopyBackupCodes] = useState(false);
+  const setupCopyResetTimeoutRef = useRef<number | null>(null);
+  const backupCopyResetTimeoutRef = useRef<number | null>(null);
 
   const twoFactorEnabled = isTwoFactorEnabled(user);
 
-  React.useEffect(
+  useEffect(
     () => () => {
       if (setupCopyResetTimeoutRef.current !== null) {
         window.clearTimeout(setupCopyResetTimeoutRef.current);

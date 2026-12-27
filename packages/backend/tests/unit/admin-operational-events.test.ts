@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { fromPartial } from "@total-typescript/shoehorn";
 const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
 }));
@@ -27,7 +29,7 @@ describe("admin operational events", () => {
     mocks.getDb.mockReturnValue({ insert });
 
     await recordOperationalEvent({
-      env: {} as CloudflareBindings,
+      env: fromPartial<CloudflareBindings>({}),
       severity: "error",
       type: "inbound_storage_failed",
       organizationId: "org-1",
@@ -85,7 +87,7 @@ describe("admin operational events", () => {
 
     await expect(
       recordOperationalEventSafely({
-        env: {} as CloudflareBindings,
+        env: fromPartial<CloudflareBindings>({}),
         severity: "warning",
         type: "system_error",
         message: "Rejected",
@@ -108,9 +110,9 @@ describe("admin operational events", () => {
     mocks.getDb.mockReturnValue({ insert });
 
     await recordOperationalEvent({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         OPERATIONAL_EVENT_MAX_METADATA_BYTES: "1024",
-      } as CloudflareBindings,
+      }),
       severity: "error",
       type: "system_error",
       message: "x".repeat(2000),
@@ -125,10 +127,9 @@ describe("admin operational events", () => {
       },
     });
 
-    const written = values.mock.calls[0]?.[0] as {
-      message: string;
-      metadataJson: string;
-    };
+    const written = z
+      .object({ message: z.string(), metadataJson: z.string() })
+      .parse(values.mock.calls[0]?.[0]);
     expect(written.message).toHaveLength(500);
     expect(written.message).toContain("[truncated]");
     expect(written.metadataJson.length).toBeLessThanOrEqual(1024);
@@ -144,12 +145,12 @@ describe("admin operational events", () => {
     mocks.getDb.mockReturnValue({ insert });
 
     await recordOperationalEvent({
-      env: {
+      env: fromPartial<CloudflareBindings>({
         FIXED_WINDOW_RATE_LIMITERS: {
           idFromName: vi.fn((value: unknown) => value),
           get: vi.fn(() => ({ consume })),
         },
-      } as unknown as CloudflareBindings,
+      }),
       severity: "info",
       type: "inbound_rejected",
       message: "Inbound email rejected because the address is not registered",
@@ -165,9 +166,11 @@ describe("admin operational events", () => {
     const run = vi.fn().mockResolvedValue({ meta: { changes: 1 } });
     mocks.getDb.mockReturnValue({ run });
 
-    await pruneOperationalEvents({
-      OPERATIONAL_EVENT_RETENTION_DAYS: "7",
-    } as CloudflareBindings);
+    await pruneOperationalEvents(
+      fromPartial<CloudflareBindings>({
+        OPERATIONAL_EVENT_RETENTION_DAYS: "7",
+      })
+    );
 
     expect(run).toHaveBeenCalledOnce();
   });

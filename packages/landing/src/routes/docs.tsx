@@ -3,12 +3,12 @@ import {
   createFileRoute,
   useRouterState,
 } from "@tanstack/react-router";
-import { DocsLayout } from "@/components/docs/docs-layout";
 import {
   buildDocToc,
   getDocPageBySlug,
 } from "@/components/docs/content/docs-content";
 import { docsNavGroups } from "@/components/docs/content/docs-nav";
+import { DocsLayout } from "@/components/docs/docs-layout";
 
 export const Route = createFileRoute("/docs")({
   head: () => ({

@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ResetPasswordPage } from "@/pages/reset-password-page";
@@ -13,11 +14,13 @@ const mockedUseResetPasswordMutation = vi.mocked(useResetPasswordMutation);
 describe("ResetPasswordPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockedUseResetPasswordMutation.mockReturnValue({
-      mutateAsync: vi.fn(),
-      error: null,
-      isPending: false,
-    } as unknown as ReturnType<typeof useResetPasswordMutation>);
+    mockedUseResetPasswordMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useResetPasswordMutation>>({
+        mutateAsync: vi.fn(),
+        error: null,
+        isPending: false,
+      })
+    );
   });
 
   it("shows guidance when reset token is missing", () => {
@@ -49,11 +52,13 @@ describe("ResetPasswordPage", () => {
 
   it("submits with trimmed token and redirects after success", async () => {
     const mutateAsync = vi.fn().mockResolvedValue({ success: true });
-    mockedUseResetPasswordMutation.mockReturnValue({
-      mutateAsync,
-      error: null,
-      isPending: false,
-    } as unknown as ReturnType<typeof useResetPasswordMutation>);
+    mockedUseResetPasswordMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useResetPasswordMutation>>({
+        mutateAsync,
+        error: null,
+        isPending: false,
+      })
+    );
 
     const { router } = renderWithRouter({
       routes: [
@@ -86,11 +91,13 @@ describe("ResetPasswordPage", () => {
   });
 
   it("surfaces mutation error message", () => {
-    mockedUseResetPasswordMutation.mockReturnValue({
-      mutateAsync: vi.fn(),
-      error: new Error("Unable to reset password right now."),
-      isPending: false,
-    } as unknown as ReturnType<typeof useResetPasswordMutation>);
+    mockedUseResetPasswordMutation.mockReturnValue(
+      fromPartial<ReturnType<typeof useResetPasswordMutation>>({
+        mutateAsync: vi.fn(),
+        error: new Error("Unable to reset password right now."),
+        isPending: false,
+      })
+    );
 
     renderWithRouter({
       routes: [{ path: "/reset-password", element: <ResetPasswordPage /> }],

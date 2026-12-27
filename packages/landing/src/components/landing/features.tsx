@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
   CodeIcon,
   ConnectIcon,
@@ -7,9 +6,10 @@ import {
   ShieldIcon,
   UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { motion, useReducedMotion } from "motion/react";
-import { Badge } from "@/components/ui/badge";
 import { CloudflareCloudIcon } from "@/components/icons/cloudflare-cloud-icon";
+import { Badge } from "@/components/ui/badge";
 import type { ReactNode } from "react";
 
 const ease = [0.16, 1, 0.3, 1] as const;

@@ -19,12 +19,6 @@ export const requireOrganizationScope: MiddlewareHandler<AppHonoEnv> = async (
   next
 ) => {
   const auth = c.get("auth");
-  const authApi = auth.api as typeof auth.api & {
-    getFullOrganization: (args: {
-      headers: Headers;
-      query: { organizationId: string; membersLimit: number };
-    }) => Promise<{ id?: string | null } | null>;
-  };
   const session = c.get("session");
   const headerOrganizationId = c.req.header("x-org-id")?.trim() || null;
   const isApiKeyRequest = Boolean(c.req.header("x-api-key"));
@@ -43,7 +37,7 @@ export const requireOrganizationScope: MiddlewareHandler<AppHonoEnv> = async (
   }
 
   try {
-    const organization = await authApi.getFullOrganization({
+    const organization = await auth.api.getFullOrganization({
       headers: c.req.raw.headers,
       query: {
         organizationId,

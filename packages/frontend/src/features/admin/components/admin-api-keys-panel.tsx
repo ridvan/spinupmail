@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -13,7 +13,7 @@ import {
 import { formatDate, formatNumber } from "@/features/admin/lib/format";
 
 export const AdminApiKeysPanel = () => {
-  const [page, setPage] = React.useState(1);
+  const [page, setPage] = useState(1);
   const apiKeysQuery = useQuery<AdminApiKeysResponse>({
     queryKey: queryKeys.adminApiKeys(page, PAGE_SIZE),
     queryFn: ({ signal }) =>

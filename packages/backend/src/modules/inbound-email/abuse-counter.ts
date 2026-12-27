@@ -148,7 +148,7 @@ export const getActiveAbuseBlock = ({
     addressId,
     kind,
     subjectHash ?? null
-  ) as Promise<ActiveBlockPayload | null>;
+  );
 
 export const activateAbuseBlock = ({
   env,
@@ -177,11 +177,7 @@ export const activateAbuseBlock = ({
     reason,
     threshold,
     policy
-  ) as Promise<{
-    blockSeconds: number;
-    expiresAt: string;
-    strikes: number;
-  }>;
+  );
 
 export const claimAbuseDedupe = ({
   env,
@@ -198,7 +194,7 @@ export const claimAbuseDedupe = ({
     addressId,
     normalizedMessageId,
     ttlSeconds
-  ) as Promise<AbuseDedupeClaimResult>;
+  );
 
 export const releaseAbuseDedupe = ({
   env,

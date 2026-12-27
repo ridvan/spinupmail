@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,8 +15,8 @@ import { formatDate, formatNumber } from "@/features/admin/lib/format";
 import { OrganizationDetailSheet } from "@/features/admin/components/admin-detail-sheets";
 
 export const AdminOrganizationsPanel = () => {
-  const [page, setPage] = React.useState(1);
-  const [selectedOrganizationId, setSelectedOrganizationId] = React.useState<
+  const [page, setPage] = useState(1);
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState<
     string | null
   >(null);
   const organizationsQuery = useQuery<AdminOrganizationsResponse>({

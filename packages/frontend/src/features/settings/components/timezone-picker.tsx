@@ -1,4 +1,5 @@
-import * as React from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentProps, KeyboardEventHandler, Ref } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronsUpDownIcon } from "@/components/ui/chevrons-up-down";
 import type { ChevronsUpDownIconHandle } from "@/components/ui/chevrons-up-down";
@@ -27,10 +28,10 @@ const TIMEZONE_INITIAL_RENDER_COUNT = 120;
 const TIMEZONE_RENDER_CHUNK = 120;
 
 type TimezonePopoverChangeDetails = Parameters<
-  NonNullable<React.ComponentProps<typeof Popover>["onOpenChange"]>
+  NonNullable<ComponentProps<typeof Popover>["onOpenChange"]>
 >[1];
 
-const TimezoneCommandItem = React.memo(
+const TimezoneCommandItem = memo(
   ({
     timeZone,
     isSelected,
@@ -40,7 +41,7 @@ const TimezoneCommandItem = React.memo(
     isSelected: boolean;
     onSelectTimeZone: (timeZone: string) => void;
   }) => {
-    const handleSelect = React.useCallback(() => {
+    const handleSelect = useCallback(() => {
       onSelectTimeZone(timeZone);
     }, [onSelectTimeZone, timeZone]);
 
@@ -58,7 +59,7 @@ const TimezoneCommandItem = React.memo(
 
 TimezoneCommandItem.displayName = "TimezoneCommandItem";
 
-export const TimezoneCommandList = React.memo(
+export const TimezoneCommandList = memo(
   ({
     timeZones,
     selectedTimeZone,
@@ -75,8 +76,8 @@ export const TimezoneCommandList = React.memo(
     onSearchValueChange: (value: string) => void;
     onSelectTimeZone: (timeZone: string) => void;
     commandClassName?: string;
-    onInputKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
-    inputRef?: React.Ref<HTMLInputElement>;
+    onInputKeyDown?: KeyboardEventHandler<HTMLInputElement>;
+    inputRef?: Ref<HTMLInputElement>;
   }) => {
     return (
       <Command
@@ -112,7 +113,7 @@ export const TimezoneCommandList = React.memo(
 
 TimezoneCommandList.displayName = "TimezoneCommandList";
 
-export const TimezonePickerField = React.memo(
+export const TimezonePickerField = memo(
   ({
     value,
     disabled,
@@ -126,20 +127,18 @@ export const TimezonePickerField = React.memo(
     errors: Array<unknown>;
     onChange: (timeZone: string) => void;
   }) => {
-    const [searchValue, setSearchValue] = React.useState("");
-    const [isTimezoneMenuOpen, setIsTimezoneMenuOpen] = React.useState(false);
-    const [visibleTimezoneCount, setVisibleTimezoneCount] = React.useState(
+    const [searchValue, setSearchValue] = useState("");
+    const [isTimezoneMenuOpen, setIsTimezoneMenuOpen] = useState(false);
+    const [visibleTimezoneCount, setVisibleTimezoneCount] = useState(
       TIMEZONE_INITIAL_RENDER_COUNT
     );
-    const timezoneTriggerRef = React.useRef<HTMLButtonElement | null>(null);
-    const timezoneChevronsRef = React.useRef<ChevronsUpDownIconHandle | null>(
-      null
-    );
-    const timezoneSearchInputRef = React.useRef<HTMLInputElement | null>(null);
+    const timezoneTriggerRef = useRef<HTMLButtonElement | null>(null);
+    const timezoneChevronsRef = useRef<ChevronsUpDownIconHandle | null>(null);
+    const timezoneSearchInputRef = useRef<HTMLInputElement | null>(null);
     const { filteredTimeZones, normalizedSearchValue } =
       useFilteredTimeZones(searchValue);
 
-    const restoreTimezoneTriggerFocus = React.useCallback(() => {
+    const restoreTimezoneTriggerFocus = useCallback(() => {
       if (typeof window === "undefined") {
         return;
       }
@@ -150,13 +149,13 @@ export const TimezonePickerField = React.memo(
     }, []);
 
     const isBrowsing = isTimezoneMenuOpen && normalizedSearchValue.length === 0;
-    const [wasBrowsing, setWasBrowsing] = React.useState(isBrowsing);
+    const [wasBrowsing, setWasBrowsing] = useState(isBrowsing);
     if (wasBrowsing !== isBrowsing) {
       setWasBrowsing(isBrowsing);
       setVisibleTimezoneCount(TIMEZONE_INITIAL_RENDER_COUNT);
     }
 
-    React.useEffect(() => {
+    useEffect(() => {
       if (!isBrowsing) {
         return;
       }
@@ -185,28 +184,28 @@ export const TimezonePickerField = React.memo(
       };
     }, [filteredTimeZones.length, isBrowsing]);
 
-    const visibleTimeZones = React.useMemo(() => {
+    const visibleTimeZones = useMemo(() => {
       if (normalizedSearchValue.length > 0) {
         return filteredTimeZones;
       }
       return filteredTimeZones.slice(0, visibleTimezoneCount);
     }, [filteredTimeZones, normalizedSearchValue, visibleTimezoneCount]);
 
-    const handleTimezoneTriggerMouseEnter = React.useCallback(() => {
+    const handleTimezoneTriggerMouseEnter = useCallback(() => {
       if (isTimezoneMenuOpen) {
         return;
       }
       timezoneChevronsRef.current?.startAnimation();
     }, [isTimezoneMenuOpen]);
 
-    const handleTimezoneTriggerMouseLeave = React.useCallback(() => {
+    const handleTimezoneTriggerMouseLeave = useCallback(() => {
       if (isTimezoneMenuOpen) {
         return;
       }
       timezoneChevronsRef.current?.stopAnimation();
     }, [isTimezoneMenuOpen]);
 
-    const handleTimezonePopoverOpenChange = React.useCallback(
+    const handleTimezonePopoverOpenChange = useCallback(
       (open: boolean, eventDetails: TimezonePopoverChangeDetails) => {
         setIsTimezoneMenuOpen(open);
         if (open) {
@@ -228,8 +227,8 @@ export const TimezonePickerField = React.memo(
       [restoreTimezoneTriggerFocus]
     );
 
-    const handleInputKeyDown = React.useCallback<
-      React.KeyboardEventHandler<HTMLInputElement>
+    const handleInputKeyDown = useCallback<
+      KeyboardEventHandler<HTMLInputElement>
     >(event => {
       if (!shouldStopMenuTypeaheadKey(event.key)) {
         return;
@@ -237,7 +236,7 @@ export const TimezonePickerField = React.memo(
       event.stopPropagation();
     }, []);
 
-    const handleSelectTimeZone = React.useCallback(
+    const handleSelectTimeZone = useCallback(
       (timeZone: string) => {
         onChange(timeZone);
         setIsTimezoneMenuOpen(false);
