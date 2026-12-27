@@ -13,12 +13,25 @@ export const ADDRESS_LOCAL_PART_REGEX = /^[a-z0-9._+-]+$/i;
 export const DOMAIN_HOSTNAME_REGEX =
   /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
 
+// Scans by index because /\.+$/ takes quadratic time on long runs of dots.
+const trimDots = (value: string) => {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value[start] === ".") {
+    start += 1;
+  }
+  while (end > start && value[end - 1] === ".") {
+    end -= 1;
+  }
+  return value.slice(start, end);
+};
+
 export const sanitizeLocalPart = (value: string) => {
   const cleaned = value
     .trim()
     .toLowerCase()
     .replaceAll(/[^a-z0-9._+-]/g, "");
-  return cleaned.replaceAll(/^\.+|\.+$/g, "").slice(0, 64);
+  return trimDots(cleaned).slice(0, 64);
 };
 
 export const RESERVED_LOCAL_PART_KEYWORDS = [

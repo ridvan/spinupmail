@@ -20,6 +20,10 @@ describe("shared validation helpers", () => {
   it("sanitizes local parts and enforces size cap", () => {
     expect(sanitizeLocalPart("  Hello..World+tag!  ")).toBe("hello..world+tag");
     expect(sanitizeLocalPart(".".repeat(80))).toBe("");
+    expect(sanitizeLocalPart("..a..b..")).toBe("a..b");
+    expect(sanitizeLocalPart(`a${".".repeat(200_000)}b`)).toBe(
+      `a${".".repeat(63)}`
+    );
   });
 
   it("extracts sender domain from common header forms", () => {
