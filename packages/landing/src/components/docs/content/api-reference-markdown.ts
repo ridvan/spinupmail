@@ -5,7 +5,7 @@ const API_ENDPOINT_REFERENCE_TAG_PATTERN =
   /<ApiEndpointReference\s+specId=["']([^"']+)["']\s*\/>/g;
 
 function escapeTableCell(value: string): string {
-  return value.replaceAll("|", "\\|").replaceAll("\n", "<br />");
+  return value.replaceAll("|", String.raw`\|`).replaceAll("\n", "<br />");
 }
 
 function toMarkdownCode(value: string): string {
@@ -144,7 +144,7 @@ export function renderApiEndpointSpecAsMarkdown(spec: ApiEndpointSpec): string {
 export function expandApiEndpointReferencesInMarkdown(
   markdown: string
 ): string {
-  return markdown.replace(
+  return markdown.replaceAll(
     API_ENDPOINT_REFERENCE_TAG_PATTERN,
     (_match, specId: string) => {
       const spec = getApiEndpointSpecById(specId);

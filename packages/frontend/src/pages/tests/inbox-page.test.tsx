@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { InboxPage } from "@/pages/inbox-page";
 import { useAllAddressesQuery } from "@/features/addresses/hooks/use-addresses";
 import { useAuth } from "@/features/auth/hooks/use-auth";
@@ -100,7 +100,7 @@ const emailsByAddress = {
   a2: [{ id: "e2", subject: "second", from: "from2@example.com" }],
 } as Record<string, Array<{ id: string; subject: string; from: string }>>;
 
-const renderInboxRoute = (initialEntries: string[]) =>
+const renderInboxRoute = (initialEntries: Array<string>) =>
   renderWithRouter({
     routes: [
       { path: "/inbox", element: <InboxPage /> },
@@ -472,9 +472,9 @@ describe("InboxPage", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/inbox/a2/e2")
     );
-    expect(
-      (screen.getByLabelText("search-emails") as HTMLInputElement).value
-    ).toBe("");
+    expect(screen.getByLabelText<HTMLInputElement>("search-emails").value).toBe(
+      ""
+    );
     expect(mockedUseInboxEmailsQuery).toHaveBeenLastCalledWith("a2", "", 1, 10);
   });
 
@@ -536,9 +536,9 @@ describe("InboxPage", () => {
       )
     ).toBe(false);
     expect(mockedUseInboxEmailsQuery).toHaveBeenLastCalledWith("a1", "", 1, 10);
-    expect(
-      (screen.getByLabelText("search-emails") as HTMLInputElement).value
-    ).toBe("");
+    expect(screen.getByLabelText<HTMLInputElement>("search-emails").value).toBe(
+      ""
+    );
   });
 
   it("does not replace the route while the email search input is focused", async () => {

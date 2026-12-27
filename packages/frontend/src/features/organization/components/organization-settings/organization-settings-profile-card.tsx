@@ -15,7 +15,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardDescription } from "@/components/ui/card";
-import { DeleteIcon, type DeleteIconHandle } from "@/components/ui/delete";
+import { DeleteIcon } from "@/components/ui/delete";
+import type { DeleteIconHandle } from "@/components/ui/delete";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Input } from "@/components/ui/input";
@@ -93,7 +94,9 @@ export const OrganizationProfileCard = ({
   const deleteConfirmationMatches =
     deleteConfirmationName === activeOrganization?.name;
   const handleDeleteDialogOpenChange = (open: boolean) => {
-    if (isDeletePending) return;
+    if (isDeletePending) {
+      return;
+    }
     setIsDeleteDialogOpen(open);
     if (!open) {
       setDeleteConfirmationName("");
@@ -101,7 +104,9 @@ export const OrganizationProfileCard = ({
     }
   };
   const handleConfirmDelete = async () => {
-    if (!activeOrganization || !deleteConfirmationMatches) return;
+    if (!activeOrganization || !deleteConfirmationMatches) {
+      return;
+    }
 
     try {
       setDeleteErrorMessage(null);
@@ -246,9 +251,8 @@ export const OrganizationProfileCard = ({
                     void form.handleSubmit();
                   }}
                 >
-                  <form.Field
-                    name="organizationName"
-                    children={field => {
+                  <form.Field name="organizationName">
+                    {field => {
                       const isInvalid =
                         field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -301,7 +305,7 @@ export const OrganizationProfileCard = ({
                         </Field>
                       );
                     }}
-                  />
+                  </form.Field>
                 </form>
               );
             }}

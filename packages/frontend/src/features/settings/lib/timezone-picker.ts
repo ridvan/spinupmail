@@ -20,12 +20,14 @@ type SearchableTimeZone = {
 };
 
 let timeZoneSearchIndexCache: {
-  supportedTimeZones: string[];
-  searchableTimeZones: SearchableTimeZone[];
+  supportedTimeZones: Array<string>;
+  searchableTimeZones: Array<SearchableTimeZone>;
 } | null = null;
 
 const getTimeZoneSearchIndex = () => {
-  if (timeZoneSearchIndexCache) return timeZoneSearchIndexCache;
+  if (timeZoneSearchIndexCache) {
+    return timeZoneSearchIndexCache;
+  }
 
   const supportedTimeZones = getSupportedTimeZones();
   const searchableTimeZones = supportedTimeZones.map(timeZone => ({
@@ -53,12 +55,16 @@ export const useFilteredTimeZones = (searchValue: string) => {
   );
 
   const filteredTimeZones = React.useMemo(() => {
-    if (normalizedSearchValue.length === 0) return supportedTimeZones;
+    if (normalizedSearchValue.length === 0) {
+      return supportedTimeZones;
+    }
 
-    const matches: string[] = [];
+    const matches: Array<string> = [];
 
     for (const { timeZone, normalized } of searchableTimeZones) {
-      if (!normalized.includes(normalizedSearchValue)) continue;
+      if (!normalized.includes(normalizedSearchValue)) {
+        continue;
+      }
       matches.push(timeZone);
     }
 

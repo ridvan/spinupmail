@@ -7,8 +7,8 @@ import {
   isSenderDomainAllowed,
   parseAddressMeta,
   parseSenderIdentity,
-  type InboundRatePolicy,
 } from "@/shared/validation";
+import type { InboundRatePolicy } from "@/shared/validation";
 import { isE2ETestUtilsEnabled, parseBooleanEnv } from "@/shared/env";
 import { hashForRateLimitKey } from "@/shared/utils/crypto";
 import {
@@ -213,7 +213,9 @@ const readProcessEnv = (key: string) =>
   typeof process !== "undefined" && process.env ? process.env[key] : undefined;
 
 const isLocalUrl = (value: string | null | undefined) => {
-  if (!value) return false;
+  if (!value) {
+    return false;
+  }
 
   try {
     const { hostname } = new URL(value);
@@ -232,13 +234,19 @@ const shouldAllowMissingAbuseProtectionBypass = (env: CloudflareBindings) =>
   );
 
 const redactToken = (value: string | null | undefined) => {
-  if (!value) return null;
-  if (value.length <= 4) return "*".repeat(value.length);
+  if (!value) {
+    return null;
+  }
+  if (value.length <= 4) {
+    return "*".repeat(value.length);
+  }
   return `${value.slice(0, 2)}***${value.slice(-2)}`;
 };
 
 const redactDomain = (value: string | null | undefined) => {
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
 
   return value
     .split(".")
@@ -247,15 +255,21 @@ const redactDomain = (value: string | null | undefined) => {
 };
 
 const redactEmailAddress = (value: string | null | undefined) => {
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
 
   const [local, domain] = value.split("@");
-  if (!local || !domain) return redactToken(value);
+  if (!local || !domain) {
+    return redactToken(value);
+  }
   return `${redactToken(local) ?? "***"}@${redactDomain(domain) ?? "***"}`;
 };
 
 const sanitizeLogExtra = (extra?: Record<string, unknown>) => {
-  if (!extra) return undefined;
+  if (!extra) {
+    return undefined;
+  }
 
   const sanitized: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(extra)) {
@@ -265,7 +279,7 @@ const sanitizeLogExtra = (extra?: Record<string, unknown>) => {
     }
 
     if (key === "blockedSenderDomains" && Array.isArray(value)) {
-      sanitized[key] = value.map(item =>
+      sanitized[key] = value.map((item: unknown) =>
         typeof item === "string" ? redactDomain(item) : item
       );
       continue;
@@ -323,7 +337,7 @@ const logAcceptedBlockActivation = ({
 
 const isSenderDomainBlocked = (
   senderDomain: string,
-  blockedSenderDomains: string[]
+  blockedSenderDomains: Array<string>
 ) => isSenderDomainAllowed(senderDomain, blockedSenderDomains);
 
 const checkInboundAbusePreflightInternal = async ({

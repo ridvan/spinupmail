@@ -4,11 +4,15 @@ const LAST_ACTIVE_ORGANIZATION_STORAGE_KEY =
 const canUseStorage = () => typeof window !== "undefined";
 
 const readStorageMap = () => {
-  if (!canUseStorage()) return {};
+  if (!canUseStorage()) {
+    return {};
+  }
   const rawValue = window.localStorage.getItem(
     LAST_ACTIVE_ORGANIZATION_STORAGE_KEY
   );
-  if (!rawValue) return {};
+  if (!rawValue) {
+    return {};
+  }
 
   try {
     const parsed = JSON.parse(rawValue) as unknown;
@@ -22,7 +26,9 @@ const readStorageMap = () => {
 };
 
 const writeStorageMap = (value: Record<string, string>) => {
-  if (!canUseStorage()) return;
+  if (!canUseStorage()) {
+    return;
+  }
   window.localStorage.setItem(
     LAST_ACTIVE_ORGANIZATION_STORAGE_KEY,
     JSON.stringify(value)
@@ -32,8 +38,12 @@ const writeStorageMap = (value: Record<string, string>) => {
 export const getLastActiveOrganizationId = (
   userId: string | null | undefined
 ) => {
-  if (!userId) return null;
-  if (!canUseStorage()) return null;
+  if (!userId) {
+    return null;
+  }
+  if (!canUseStorage()) {
+    return null;
+  }
   const map = readStorageMap();
   return map[userId] ?? null;
 };
@@ -42,22 +52,30 @@ export const setLastActiveOrganizationId = (
   userId: string | null | undefined,
   organizationId: string
 ) => {
-  if (!userId) return;
-  if (!canUseStorage()) return;
+  if (!userId) {
+    return;
+  }
+  if (!canUseStorage()) {
+    return;
+  }
   const map = readStorageMap();
   map[userId] = organizationId;
   writeStorageMap(map);
 };
 
 export const clearLastActiveOrganizationId = (userId?: string | null) => {
-  if (!canUseStorage()) return;
+  if (!canUseStorage()) {
+    return;
+  }
   if (!userId) {
     window.localStorage.removeItem(LAST_ACTIVE_ORGANIZATION_STORAGE_KEY);
     return;
   }
 
   const map = readStorageMap();
-  if (!(userId in map)) return;
+  if (!(userId in map)) {
+    return;
+  }
   delete map[userId];
 
   if (Object.keys(map).length === 0) {

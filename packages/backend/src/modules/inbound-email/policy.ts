@@ -20,7 +20,10 @@ export const validateAddressAvailability = (addressRow: {
     };
   }
 
-  return { allowed: true as const };
+  return {
+    allowed: true as const,
+    organizationId: addressRow.organizationId,
+  };
 };
 
 export const shouldAcceptSenderDomain = ({

@@ -229,13 +229,17 @@ class FakeAbuseCounterObject {
   }
 
   private scheduleCleanupAt(expiresAtMs: number) {
-    if (this.alarmAtMs !== null && this.alarmAtMs <= expiresAtMs) return;
+    if (this.alarmAtMs !== null && this.alarmAtMs <= expiresAtMs) {
+      return;
+    }
     this.alarmAtMs = expiresAtMs;
   }
 
   private readRecord(key: string) {
     const record = this.records.get(key);
-    if (!record) return null;
+    if (!record) {
+      return null;
+    }
 
     if (record.expiresAtMs <= Date.now()) {
       this.records.delete(key);

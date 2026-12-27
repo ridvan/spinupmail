@@ -83,7 +83,7 @@ describe("shared validation helpers", () => {
     );
     expect(stored).toBeTypeOf("string");
 
-    const parsed = parseAddressMeta(stored as string);
+    const parsed = parseAddressMeta(stored);
     expect(getAllowedFromDomainsFromMeta(parsed)).toEqual(["foo.com"]);
   });
 
@@ -107,7 +107,7 @@ describe("shared validation helpers", () => {
     );
     expect(stored).toBeTypeOf("string");
 
-    const parsed = parseAddressMeta(stored as string);
+    const parsed = parseAddressMeta(stored);
     expect(getBlockedSenderDomainsFromMeta(parsed)).toEqual([
       "abusive.example.com",
     ]);
@@ -134,7 +134,7 @@ describe("shared validation helpers", () => {
     );
     expect(stored).toBeTypeOf("string");
 
-    const parsed = parseAddressMeta(stored as string);
+    const parsed = parseAddressMeta(stored);
     expect(getAllowedFromDomainsFromMeta(parsed)).toEqual([]);
     expect(getBlockedSenderDomainsFromMeta(parsed)).toEqual([]);
     expect(getInboundRatePolicyFromMeta(parsed)).toBeNull();
@@ -148,7 +148,7 @@ describe("shared validation helpers", () => {
     });
     expect(stored).toBeTypeOf("string");
 
-    const parsed = parseAddressMeta(stored as string);
+    const parsed = parseAddressMeta(stored);
     expect(getMaxReceivedEmailCountFromMeta(parsed)).toBe(20);
     expect(getMaxReceivedEmailActionFromMeta(parsed)).toBe("dropNew");
   });
@@ -163,7 +163,7 @@ describe("shared validation helpers", () => {
     });
     expect(stored).toBeTypeOf("string");
 
-    const parsed = parseAddressMeta(stored as string);
+    const parsed = parseAddressMeta(stored);
     expect(getMaxReceivedEmailCountFromMeta(parsed)).toBeNull();
     expect(getMaxReceivedEmailActionFromMeta(parsed)).toBe("cleanAll");
   });

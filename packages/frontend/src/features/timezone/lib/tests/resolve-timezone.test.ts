@@ -32,7 +32,7 @@ describe("resolve-timezone", () => {
 
     (
       Intl as unknown as { DateTimeFormat: Intl.DateTimeFormatConstructor }
-    ).DateTimeFormat = ((...args: unknown[]) => {
+    ).DateTimeFormat = ((...args: Array<unknown>) => {
       if (args.length === 0) {
         return {
           resolvedOptions: () => ({}),

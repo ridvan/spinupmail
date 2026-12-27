@@ -1,8 +1,5 @@
-import {
-  SpinupMail,
-  SpinupMailApiError,
-  SpinupMailValidationError,
-} from "@/index";
+import type { SpinupMailApiError } from "@/index";
+import { SpinupMail, SpinupMailValidationError } from "@/index";
 
 const buildClient = (fetchMock: typeof fetch, organizationId = "org-1") =>
   new SpinupMail({
@@ -51,7 +48,7 @@ describe("SpinupMail SDK client", () => {
 
     expect(response.default).toBe("spinupmail.dev");
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0]!;
+    const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.spinupmail.com/api/domains");
     const headers = new Headers(init?.headers);
     expect(headers.get("x-api-key")).toBe("spin_test_key");
@@ -85,7 +82,7 @@ describe("SpinupMail SDK client", () => {
 
     await client.domains.get();
 
-    expect(fetchMock.mock.calls[0]![0]).toBe(
+    expect(fetchMock.mock.calls[0][0]).toBe(
       "https://api.spinupmail.com/api/domains"
     );
   });
@@ -164,7 +161,7 @@ describe("SpinupMail SDK client", () => {
       after,
     });
 
-    const [url] = fetchMock.mock.calls[0]!;
+    const [url] = fetchMock.mock.calls[0];
     expect(String(url)).toContain("after=2026-04-11T10%3A00%3A00.000Z");
   });
 
@@ -196,7 +193,7 @@ describe("SpinupMail SDK client", () => {
       pageSize: 25,
     });
 
-    const [url] = fetchMock.mock.calls[0]!;
+    const [url] = fetchMock.mock.calls[0];
     expect(String(url)).toContain("page=2");
     expect(String(url)).toContain("pageSize=25");
   });
@@ -378,7 +375,7 @@ describe("SpinupMail SDK client", () => {
 
     await spinupmail.addresses.list();
 
-    const [url, init] = fetchMock.mock.calls[0]!;
+    const [url, init] = fetchMock.mock.calls[0];
     const headers = new Headers(init?.headers);
 
     expect(url).toBe("https://api.spinupmail.com/api/email-addresses");
@@ -414,7 +411,7 @@ describe("SpinupMail SDK client", () => {
     expect(spinupmail).toBeInstanceOf(SpinupMail);
     await domains.domains.get();
 
-    const [, init] = fetchMock.mock.calls[0]!;
+    const [, init] = fetchMock.mock.calls[0];
     const headers = new Headers(init?.headers);
     expect(headers.get("x-api-key")).toBe("spin_override");
   });
@@ -436,7 +433,7 @@ describe("SpinupMail SDK client", () => {
           maxReceivedEmailCount: 100,
           maxReceivedEmailAction: "cleanAll",
           createdAt: "2026-04-11T12:00:00.000Z",
-          createdAtMs: 1775908800000,
+          createdAtMs: 1_775_908_800_000,
           expiresAt: null,
           expiresAtMs: null,
           lastReceivedAt: null,
@@ -456,7 +453,7 @@ describe("SpinupMail SDK client", () => {
       acceptedRiskNotice: true,
     });
 
-    const [, init] = fetchMock.mock.calls[0]!;
+    const [, init] = fetchMock.mock.calls[0];
     const body = JSON.parse(String(init?.body)) as {
       localPart: string;
       acceptedRiskNotice: boolean;
@@ -495,7 +492,7 @@ describe("SpinupMail SDK client", () => {
           maxReceivedEmailCount: 100,
           maxReceivedEmailAction: "cleanAll",
           createdAt: "2026-04-11T12:00:00.000Z",
-          createdAtMs: 1775908800000,
+          createdAtMs: 1_775_908_800_000,
           expiresAt: null,
           expiresAtMs: null,
           lastReceivedAt: null,
@@ -515,7 +512,7 @@ describe("SpinupMail SDK client", () => {
       acceptedRiskNotice: true,
     });
 
-    const [, init] = fetchMock.mock.calls[0]!;
+    const [, init] = fetchMock.mock.calls[0];
     const body = JSON.parse(String(init?.body)) as {
       localPart: string;
     };
@@ -539,11 +536,11 @@ describe("SpinupMail SDK client", () => {
                 supportedEventTypes: ["email.received"],
                 mailboxCount: 1,
                 lastValidatedAt: "2026-04-24T10:00:00.000Z",
-                lastValidatedAtMs: 1777024800000,
+                lastValidatedAtMs: 1_777_024_800_000,
                 createdAt: "2026-04-24T10:00:00.000Z",
-                createdAtMs: 1777024800000,
+                createdAtMs: 1_777_024_800_000,
                 updatedAt: "2026-04-24T10:00:00.000Z",
-                updatedAtMs: 1777024800000,
+                updatedAtMs: 1_777_024_800_000,
                 publicConfig: {
                   telegramBotId: "123456",
                   botUsername: "spinupmail_bot",
@@ -597,32 +594,32 @@ describe("SpinupMail SDK client", () => {
 
     const integrations = await client.integrations.list();
     const dispatches = await client.integrations.listDispatches(
-      integrations.items[0]!.id,
+      integrations.items[0].id,
       {
         page: 2,
         pageSize: 10,
       }
     );
     const replay = await client.integrations.replayDispatch(
-      integrations.items[0]!.id,
+      integrations.items[0].id,
       "dispatch-1"
     );
 
-    expect(integrations.items[0]!.name).toBe("Alerts");
+    expect(integrations.items[0].name).toBe("Alerts");
     expect(dispatches.page).toBe(2);
     expect(replay.replayed).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(fetchMock.mock.calls[0]![0]).toBe(
+    expect(fetchMock.mock.calls[0][0]).toBe(
       "https://api.spinupmail.com/api/integrations"
     );
-    expect(fetchMock.mock.calls[1]![0]).toBe(
+    expect(fetchMock.mock.calls[1][0]).toBe(
       "https://api.spinupmail.com/api/integrations/int-1/dispatches?page=2&pageSize=10"
     );
-    expect(fetchMock.mock.calls[2]![0]).toBe(
+    expect(fetchMock.mock.calls[2][0]).toBe(
       "https://api.spinupmail.com/api/integrations/int-1/dispatches/dispatch-1/replay"
     );
     expect(
-      new Headers(fetchMock.mock.calls[0]![1]?.headers).get("x-org-id")
+      new Headers(fetchMock.mock.calls[0][1]?.headers).get("x-org-id")
     ).toBe("org-1");
   });
 
@@ -642,7 +639,7 @@ describe("SpinupMail SDK client", () => {
     ).toThrow(SpinupMailValidationError);
 
     try {
-      client.integrations.create({
+      void client.integrations.create({
         provider: "telegram",
         name: "Alerts",
         config: {

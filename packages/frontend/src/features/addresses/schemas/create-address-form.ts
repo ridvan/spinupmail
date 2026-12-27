@@ -8,8 +8,8 @@ export type CreateAddressFormValues = {
   localPart: string;
   ttlMinutes: number | undefined;
   domain: string;
-  allowedFromDomains: string[];
-  integrationIds: string[];
+  allowedFromDomains: Array<string>;
+  integrationIds: Array<string>;
   maxReceivedEmailCount: number | undefined;
   maxReceivedEmailAction: "cleanAll" | "dropNew" | "";
   acceptedRiskNotice: boolean;
@@ -18,11 +18,11 @@ export type CreateAddressFormValues = {
 export const getNormalizedSelectedDomain = (value: string) =>
   normalizeDomainToken(value);
 
-export const getSingleAvailableDomain = (availableDomains: string[]) =>
+export const getSingleAvailableDomain = (availableDomains: Array<string>) =>
   availableDomains.length === 1 ? (availableDomains[0] ?? "") : "";
 
 export const createAddressSchema = (
-  availableDomains: string[],
+  availableDomains: Array<string>,
   localPartMaxLength: number,
   maxReceivedEmailsPerAddress: number
 ) =>

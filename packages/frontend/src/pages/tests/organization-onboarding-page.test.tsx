@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { OrganizationOnboardingPage } from "@/pages/organization-onboarding-page";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import {
@@ -51,7 +51,7 @@ const acceptInvitationMutateAsync = vi.fn();
 const refreshSession = vi.fn();
 const signOut = vi.fn();
 
-const renderPage = (initialEntries: string[]) =>
+const renderPage = (initialEntries: Array<string>) =>
   renderWithRouter({
     routes: [
       {

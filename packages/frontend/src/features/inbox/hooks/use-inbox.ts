@@ -61,7 +61,9 @@ export const useInboxEmailDetailQuery = (emailId: string | null) => {
   return useQuery({
     queryKey: queryKeys.emailDetail(activeOrganizationId, emailId),
     queryFn: async ({ signal }) => {
-      if (!emailId) return null;
+      if (!emailId) {
+        return null;
+      }
       return getEmail(emailId, {
         signal,
         organizationId: activeOrganizationId,

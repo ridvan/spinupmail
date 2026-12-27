@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { domainConfigSchema } from "@spinupmail/contracts";
 
 describe("shared contracts", () => {

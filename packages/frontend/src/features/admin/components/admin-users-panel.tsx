@@ -42,7 +42,6 @@ import {
   SkeletonRows,
 } from "@/features/admin/components/admin-table";
 import {
-  type AdminUser,
   getActionDescription,
   getActionTitle,
   getPrimaryPlatformRole,
@@ -51,8 +50,11 @@ import {
   isAdminUser,
   listAdminUsers,
   listAdminUserSessions,
-  type PendingUserAction,
   PLATFORM_ROLE_OPTIONS,
+} from "@/features/admin/lib/admin-users";
+import type {
+  AdminUser,
+  PendingUserAction,
 } from "@/features/admin/lib/admin-users";
 import { formatDate } from "@/features/admin/lib/format";
 import { UserDetailSheet } from "@/features/admin/components/admin-detail-sheets";
@@ -89,7 +91,7 @@ export const AdminUsersPanel = () => {
           action: "set-role",
           userId: action.user.id,
           role: action.role,
-          ...(reason ? { reason } : {}),
+          ...(reason ? { reason } : null),
         });
         return;
       }
@@ -105,7 +107,7 @@ export const AdminUsersPanel = () => {
         await performAdminUserAction({
           action: "unban",
           userId: action.user.id,
-          ...(reason ? { reason } : {}),
+          ...(reason ? { reason } : null),
         });
         return;
       }
@@ -113,14 +115,14 @@ export const AdminUsersPanel = () => {
         await performAdminUserAction({
           action: "impersonate",
           userId: action.user.id,
-          ...(reason ? { reason } : {}),
+          ...(reason ? { reason } : null),
         });
         return;
       }
       await performAdminUserAction({
         action: "revoke-sessions",
         userId: action.user.id,
-        ...(reason ? { reason } : {}),
+        ...(reason ? { reason } : null),
       });
     },
     onSuccess: async (_data, action) => {
@@ -327,7 +329,7 @@ export const AdminUsersPanel = () => {
           </AlertDialogHeader>
           {actionMutation.error ? (
             <p className="text-sm text-destructive">
-              {(actionMutation.error as Error).message}
+              {actionMutation.error.message}
             </p>
           ) : null}
           {pendingAction ? (
@@ -357,7 +359,9 @@ export const AdminUsersPanel = () => {
               }
               onClick={event => {
                 event.preventDefault();
-                if (pendingAction) actionMutation.mutate(pendingAction);
+                if (pendingAction) {
+                  actionMutation.mutate(pendingAction);
+                }
               }}
             >
               {actionMutation.isPending ? <Spinner aria-hidden="true" /> : null}
@@ -370,7 +374,9 @@ export const AdminUsersPanel = () => {
       <AlertDialog
         open={Boolean(selectedSessionUser)}
         onOpenChange={open => {
-          if (!open) setSelectedSessionUser(null);
+          if (!open) {
+            setSelectedSessionUser(null);
+          }
         }}
       >
         <AlertDialogContent className="max-w-2xl">
@@ -408,7 +414,9 @@ export const AdminUsersPanel = () => {
                             const userId = selectedSessionUser?.id ?? null;
                             const actedOnEmail =
                               selectedSessionUser?.email ?? "user";
-                            if (!userId) return;
+                            if (!userId) {
+                              return;
+                            }
                             toast.promise(
                               revokeSessionMutation.mutateAsync({
                                 sessionToken: session.token,
@@ -459,7 +467,9 @@ export const AdminUsersPanel = () => {
       <UserDetailSheet
         userId={selectedUserId}
         onOpenChange={open => {
-          if (!open) setSelectedUserId(null);
+          if (!open) {
+            setSelectedUserId(null);
+          }
         }}
       />
     </div>

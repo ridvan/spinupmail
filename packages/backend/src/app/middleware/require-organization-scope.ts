@@ -5,13 +5,11 @@ import { getAuthFailureResponse } from "@/shared/errors";
 const getSessionActiveOrganizationId = (
   session: AppHonoEnv["Variables"]["session"]
 ) => {
-  const value = (
-    session.session as typeof session.session & {
-      activeOrganizationId?: string | null;
-    }
-  ).activeOrganizationId;
+  const value = session.session.activeOrganizationId;
 
-  if (typeof value !== "string") return null;
+  if (typeof value !== "string") {
+    return null;
+  }
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
 };

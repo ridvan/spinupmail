@@ -9,19 +9,22 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  type AdminOperationalEventsResponse,
-  type AdminOrganizationDetailResponse,
-  type AdminUserDetailResponse,
-  getAdminOrganizationDetail,
-  getAdminUserDetail,
+import { getAdminOrganizationDetail, getAdminUserDetail } from "@/lib/api";
+import type {
+  AdminOperationalEventsResponse,
+  AdminOrganizationDetailResponse,
+  AdminUserDetailResponse,
 } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import { formatDate, formatNumber } from "@/features/admin/lib/format";
 
 export const SeverityBadge = ({ severity }: { severity: string }) => {
-  if (severity === "error") return <Badge variant="destructive">Error</Badge>;
-  if (severity === "warning") return <Badge variant="secondary">Warning</Badge>;
+  if (severity === "error") {
+    return <Badge variant="destructive">Error</Badge>;
+  }
+  if (severity === "warning") {
+    return <Badge variant="secondary">Warning</Badge>;
+  }
   return <Badge variant="outline">Info</Badge>;
 };
 

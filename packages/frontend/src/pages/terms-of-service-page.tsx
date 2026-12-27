@@ -107,9 +107,10 @@ export const TermsOfServicePage = () => {
                 7. Disclaimer of Warranties
               </h2>
               <p>
-                The service is provided "as is" and "as available" without
-                warranties of any kind, including warranties of merchantability,
-                fitness for a particular purpose, and non-infringement.
+                The service is provided &quot;as is&quot; and &quot;as
+                available&quot; without warranties of any kind, including
+                warranties of merchantability, fitness for a particular purpose,
+                and non-infringement.
               </p>
             </section>
 

@@ -498,7 +498,7 @@ describe("emails service", () => {
     mocks.findAttachmentByIdsAndOrganization.mockResolvedValue({
       r2Key: "email-attachments/org/address/email/att-report.txt",
       contentType: "text/plain",
-      filename: '../../report\\".txt',
+      filename: String.raw`../../report\".txt`,
       size: 5,
     });
 

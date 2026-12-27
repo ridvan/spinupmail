@@ -41,46 +41,25 @@
     "test:integration:workers": "pnpm -C packages/backend test:integration:workers",
     "test:component": "pnpm -C packages/frontend test:component",
     "test:e2e": "pnpm -C packages/e2e test",
-    "test:ci": "pnpm run lint && pnpm run build:backend && pnpm run build:sdk && pnpm run build:lite-router && pnpm run build:extension && pnpm run typecheck:frontend && pnpm run typecheck:extension && pnpm run typecheck:sdk && pnpm run typecheck:email-html && pnpm run typecheck:lite-router && pnpm run typecheck:landing && pnpm run test:unit && pnpm run test:sdk && pnpm run test:email-html && pnpm run test:lite-router && pnpm run test:package:sdk && pnpm run test:package:lite-router && pnpm run test:landing && pnpm run test:integration && pnpm run test:integration:workers && pnpm run test:component && pnpm run test:e2e",
+    "test:ci": "pnpm run check && pnpm run build:backend && pnpm run build:sdk && pnpm run build:lite-router && pnpm run build:extension && pnpm run typecheck:frontend && pnpm run typecheck:extension && pnpm run typecheck:sdk && pnpm run typecheck:email-html && pnpm run typecheck:lite-router && pnpm run typecheck:landing && pnpm run test:unit && pnpm run test:sdk && pnpm run test:email-html && pnpm run test:lite-router && pnpm run test:package:sdk && pnpm run test:package:lite-router && pnpm run test:landing && pnpm run test:integration && pnpm run test:integration:workers && pnpm run test:component && pnpm run test:e2e",
     "dev:landing": "pnpm -C packages/landing dev",
     "build:landing": "pnpm -C packages/landing build",
     "deploy:landing": "pnpm -C packages/landing deploy",
-    "lint": "pnpm run lint:root && pnpm run lint:landing",
-    "lint:backend": "eslint packages/backend",
-    "lint:landing": "pnpm -C packages/landing exec eslint .",
-    "lint:root": "eslint packages/contracts packages/email-html packages/backend packages/frontend packages/extension packages/sdk packages/lite-router eslint.config.mjs",
-    "prepare": "husky"
+    "check": "vp check",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check",
+    "lint": "vp lint",
+    "lint:backend": "vp lint packages/backend",
+    "lint:landing": "vp lint packages/landing",
+    "prepare": "vp config --no-agent"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.8",
+    "@cloudflare/oxlint-config": "^0.4.0",
+    "@vitest/coverage-v8": "catalog:",
     "eslint-plugin-react-you-might-not-need-an-effect": "^1.4.1",
-    "globals": "^17.15.1",
-    "husky": "^9.1.7",
     "jsdom": "^31.3.0",
-    "lint-staged": "^17.7.1",
-    "prettier": "^3.10.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.77.0",
-    "vitest": "^5.1.2"
-  },
-  "lint-staged": {
-    "packages/{contracts,email-html,backend,frontend,extension,sdk,lite-router}/**/*.{js,mjs,cjs,ts,tsx}": [
-      "pnpm exec eslint --quiet --fix --no-warn-ignored"
-    ],
-    "eslint.config.mjs": [
-      "pnpm exec eslint --quiet --fix --no-warn-ignored"
-    ],
-    "packages/landing/**/*.{js,mjs,cjs,ts,tsx}": [
-      "pnpm -C packages/landing exec eslint --fix --no-warn-ignored"
-    ],
-    "**/*.{js,mjs,cjs,ts,tsx,jsx,json,css,md,html}": [
-      "prettier --write --ignore-unknown"
-    ]
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   }
 }

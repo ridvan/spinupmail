@@ -14,7 +14,7 @@ export const toEmailAddressListItem = (row: {
   localPart: string;
   domain: string;
   meta: string | null;
-  integrations?: AddressIntegration[];
+  integrations?: Array<AddressIntegration>;
   emailCount: number;
   createdAt: Date;
   expiresAt: Date | null;

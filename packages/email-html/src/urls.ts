@@ -3,7 +3,12 @@
  * own origin; "unsafe" is a scheme emails have no use for.
  */
 export type UrlKind =
-  "data" | "cid" | "blob" | "internal" | "remote" | "unsafe";
+  | "data"
+  | "cid"
+  | "blob"
+  | "internal"
+  | "remote"
+  | "unsafe";
 
 /** Returns the URL to use in place of the given one, or null to remove it. */
 export type UrlPolicy = (url: string) => string | null;

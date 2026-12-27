@@ -11,7 +11,9 @@ import {
 
 export const acceptsMarkdown = (request: Request) => {
   const accept = request.headers.get("accept");
-  if (!accept) return false;
+  if (!accept) {
+    return false;
+  }
 
   const ranges = accept.split(",").map((range, index) => {
     const [mediaRange, ...parameters] = range.split(";");
@@ -40,7 +42,9 @@ export const acceptsMarkdown = (request: Request) => {
         const subtypeMatches =
           range.subtype === subtype || range.subtype === "*";
 
-        if (!typeMatches || !subtypeMatches) return null;
+        if (!typeMatches || !subtypeMatches) {
+          return null;
+        }
 
         const specificity =
           (range.type === type ? 1 : 0) + (range.subtype === subtype ? 1 : 0);

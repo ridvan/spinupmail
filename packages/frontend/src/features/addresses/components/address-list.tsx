@@ -16,20 +16,18 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import {
-  ChevronLeftIcon,
-  type ChevronLeftIconHandle,
-} from "@/components/ui/chevron-left";
-import {
-  ChevronRightIcon,
-  type ChevronRightIconHandle,
-} from "@/components/ui/chevron-right";
+import { ChevronLeftIcon } from "@/components/ui/chevron-left";
+import type { ChevronLeftIconHandle } from "@/components/ui/chevron-left";
+import { ChevronRightIcon } from "@/components/ui/chevron-right";
+import type { ChevronRightIconHandle } from "@/components/ui/chevron-right";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SearchIcon, type SearchIconHandle } from "@/components/ui/search";
+import { SearchIcon } from "@/components/ui/search";
+import type { SearchIconHandle } from "@/components/ui/search";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { XIcon, type XIconHandle } from "@/components/ui/x";
+import { XIcon } from "@/components/ui/x";
+import type { XIconHandle } from "@/components/ui/x";
 import {
   Table,
   TableBody,
@@ -58,11 +56,11 @@ import {
 import { AddressTableRow } from "@/features/addresses/components/address-list-row";
 
 type AddressListProps = {
-  domains: string[];
+  domains: Array<string>;
   forcedLocalPartPrefix?: string | null;
   maxReceivedEmailsPerAddress?: number;
   canManageIntegrations?: boolean;
-  integrations?: OrganizationIntegrationSummary[];
+  integrations?: Array<OrganizationIntegrationSummary>;
 };
 
 const PAGE_SIZE = 10;
@@ -74,12 +72,16 @@ const LOADING_SKELETON_ROW_COUNT = 3;
 const ADDRESS_SEARCH_DEBOUNCE_MS = 250;
 
 const toErrorMessage = (error: unknown, fallback: string) => {
-  if (error instanceof Error && error.message) return error.message;
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
   return fallback;
 };
 
 const getErrorStatusCode = (error: unknown) => {
-  if (typeof error !== "object" || !error) return null;
+  if (typeof error !== "object" || !error) {
+    return null;
+  }
 
   const directStatus =
     (error as { status?: unknown }).status ??
@@ -287,7 +289,9 @@ const AddressListContent = ({
   }, [navigate, preservedSearch]);
 
   const handleConfirmDelete = async () => {
-    if (!pendingDeleteAddress) return;
+    if (!pendingDeleteAddress) {
+      return;
+    }
 
     const deleteAddressToast = toast.promise(
       deleteMutation.mutateAsync(pendingDeleteAddress.id),
@@ -322,7 +326,9 @@ const AddressListContent = ({
 
   const handleEditSheetOpenChange = React.useCallback(
     (isOpen: boolean) => {
-      if (isOpen) return;
+      if (isOpen) {
+        return;
+      }
       navigateToAddressList();
     },
     [navigateToAddressList]
@@ -595,7 +601,7 @@ const AddressListContent = ({
                           <p>
                             No addresses match{" "}
                             <span className="font-medium text-foreground">
-                              "{addressSearchValue}"
+                              &quot;{addressSearchValue}&quot;
                             </span>
                             .
                           </p>
@@ -749,8 +755,12 @@ const AddressListContent = ({
       <AlertDialog
         open={Boolean(pendingDeleteAddress)}
         onOpenChange={isOpen => {
-          if (deleteMutation.isPending) return;
-          if (!isOpen) setPendingDeleteAddress(null);
+          if (deleteMutation.isPending) {
+            return;
+          }
+          if (!isOpen) {
+            setPendingDeleteAddress(null);
+          }
         }}
       >
         <AlertDialogContent>

@@ -1,11 +1,12 @@
-/* eslint-disable react-refresh/only-export-components */
+/* oxlint-disable react-refresh/only-export-components */
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   clearLastActiveOrganizationId,
   setLastActiveOrganizationId,
 } from "@/features/organization/utils/active-organization-storage";
-import { authClient, type AuthSession, type AuthUser } from "@/lib/auth";
+import { authClient } from "@/lib/auth";
+import type { AuthSession, AuthUser } from "@/lib/auth";
 
 type AuthContextValue = {
   session: AuthSession | null;
@@ -44,8 +45,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     : (pendingOrganizationId ?? sessionActiveOrganizationId);
 
   React.useEffect(() => {
-    if (!sessionUserId) return;
-    if (!sessionActiveOrganizationId) return;
+    if (!sessionUserId) {
+      return;
+    }
+    if (!sessionActiveOrganizationId) {
+      return;
+    }
     setLastActiveOrganizationId(sessionUserId, sessionActiveOrganizationId);
   }, [sessionActiveOrganizationId, sessionUserId]);
 

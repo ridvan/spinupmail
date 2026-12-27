@@ -1,16 +1,16 @@
 import { Button } from "@/components/ui/button";
-import {
-  ContrastIcon,
-  type ContrastIconHandle,
-} from "@/components/ui/contrast";
+import { ContrastIcon } from "@/components/ui/contrast";
+import type { ContrastIconHandle } from "@/components/ui/contrast";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoonIcon, type MoonIconHandle } from "@/components/ui/moon";
-import { SunIcon, type SunIconHandle } from "@/components/ui/sun";
+import { MoonIcon } from "@/components/ui/moon";
+import type { MoonIconHandle } from "@/components/ui/moon";
+import { SunIcon } from "@/components/ui/sun";
+import type { SunIconHandle } from "@/components/ui/sun";
 import { useTheme } from "@/components/theme-provider";
 import { useCallback, useRef } from "react";
 
@@ -21,8 +21,12 @@ export function ModeToggle() {
   const triggerContrastRef = useRef<ContrastIconHandle>(null);
 
   const getActiveTriggerRef = useCallback(() => {
-    if (theme === "light") return triggerSunRef;
-    if (theme === "dark") return triggerMoonRef;
+    if (theme === "light") {
+      return triggerSunRef;
+    }
+    if (theme === "dark") {
+      return triggerMoonRef;
+    }
     return triggerContrastRef;
   }, [theme]);
 
@@ -37,8 +41,11 @@ export function ModeToggle() {
   return (
     <DropdownMenu
       onOpenChange={isOpen => {
-        if (isOpen) startTriggerAnimation();
-        else stopTriggerAnimation();
+        if (isOpen) {
+          startTriggerAnimation();
+        } else {
+          stopTriggerAnimation();
+        }
       }}
     >
       <DropdownMenuTrigger

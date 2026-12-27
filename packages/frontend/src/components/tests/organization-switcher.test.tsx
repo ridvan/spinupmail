@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toast } from "sonner";
 import { OrganizationSwitcher } from "@/components/organization-switcher";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -166,10 +166,9 @@ describe("OrganizationSwitcher", () => {
     createOrganizationMutateAsync.mockResolvedValue({ id: "org-new" });
     navigate.mockResolvedValue(undefined);
     mockedToastPromise.mockImplementation(
-      ((promise: Parameters<typeof toast.promise>[0]) =>
-        ({
-          unwrap: () => resolveToastPromise(promise),
-        }) as ReturnType<typeof toast.promise>) as typeof toast.promise
+      (promise: Parameters<typeof toast.promise>[0]) => ({
+        unwrap: () => resolveToastPromise(promise),
+      })
     );
 
     mockedUseSidebar.mockReturnValue({
@@ -244,9 +243,10 @@ describe("OrganizationSwitcher", () => {
     );
 
     const reopenedDialog = await screen.findByRole("dialog");
-    const reopenedInput = within(reopenedDialog).getByLabelText(
-      "Organization name"
-    ) as HTMLInputElement;
+    const reopenedInput =
+      within(reopenedDialog).getByLabelText<HTMLInputElement>(
+        "Organization name"
+      );
 
     expect(reopenedInput.value).toBe("");
   });

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ExecutionContext } from "@cloudflare/workers-types";
 
 const mocks = vi.hoisted(() => ({
@@ -134,9 +134,7 @@ describe("integrations service", () => {
   it("creates the integration row and secret row in one D1 batch", async () => {
     const result = await createIntegration({
       env: {
-        INTEGRATION_SECRET_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString(
-          "base64"
-        ),
+        INTEGRATION_SECRET_ENCRYPTION_KEY: btoa("\u0007".repeat(32)),
       } as CloudflareBindings,
       organizationId: "org-1",
       session,
@@ -192,9 +190,7 @@ describe("integrations service", () => {
 
     const result = await createIntegration({
       env: {
-        INTEGRATION_SECRET_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString(
-          "base64"
-        ),
+        INTEGRATION_SECRET_ENCRYPTION_KEY: btoa("\u0007".repeat(32)),
       } as CloudflareBindings,
       organizationId: "org-1",
       session,
@@ -223,21 +219,16 @@ describe("integrations service", () => {
   });
 
   it("schedules saved notification using execution context", async () => {
-    let resolveNotification = () => {};
+    const notification = Promise.withResolvers<void>();
     mocks.sendSavedNotification.mockImplementationOnce(
-      () =>
-        new Promise<void>(resolve => {
-          resolveNotification = resolve;
-        })
+      () => notification.promise
     );
 
     const waitUntil = vi.fn();
     const result = await Promise.race([
       createIntegration({
         env: {
-          INTEGRATION_SECRET_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString(
-            "base64"
-          ),
+          INTEGRATION_SECRET_ENCRYPTION_KEY: btoa("\u0007".repeat(32)),
         } as CloudflareBindings,
         organizationId: "org-1",
         session,
@@ -261,7 +252,7 @@ describe("integrations service", () => {
 
     expect(result.status).toBe(201);
     expect(waitUntil).toHaveBeenCalledTimes(1);
-    resolveNotification();
+    notification.resolve();
   });
 
   it("uses the env-backed integration cap when creating integrations", async () => {
@@ -269,9 +260,7 @@ describe("integrations service", () => {
 
     const result = await createIntegration({
       env: {
-        INTEGRATION_SECRET_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString(
-          "base64"
-        ),
+        INTEGRATION_SECRET_ENCRYPTION_KEY: btoa("\u0007".repeat(32)),
         MAX_INTEGRATIONS_PER_ORGANIZATION: "1",
       } as CloudflareBindings,
       organizationId: "org-1",

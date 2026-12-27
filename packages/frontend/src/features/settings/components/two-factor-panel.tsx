@@ -28,7 +28,8 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { toFieldErrors } from "@/lib/forms/to-field-errors";
-import { authClient, type AuthUser } from "@/lib/auth";
+import { authClient } from "@/lib/auth";
+import type { AuthUser } from "@/lib/auth";
 import { QRCode } from "@/lib/react-qr-code";
 import { cn } from "@/lib/utils";
 import { TextMorph } from "torph/react";
@@ -46,7 +47,7 @@ const setupCodeSubmitSchema = z.object({
 type SetupState = {
   totpURI: string;
   secret: string;
-  backupCodes: string[];
+  backupCodes: Array<string>;
 };
 
 const setupSteps = [
@@ -71,7 +72,9 @@ const setupSteps = [
 ] as const;
 
 const getErrorMessage = (error: unknown, fallback: string) => {
-  if (error instanceof Error && error.message) return error.message;
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
   return fallback;
 };
 
@@ -99,9 +102,8 @@ export const TwoFactorPanel = ({
   const { user, refreshSession } = useAuth();
 
   const [setupState, setSetupState] = React.useState<SetupState | null>(null);
-  const [generatedBackupCodes, setGeneratedBackupCodes] = React.useState<
-    string[] | null
-  >(null);
+  const [generatedBackupCodes, setGeneratedBackupCodes] =
+    React.useState<Array<string> | null>(null);
   const [didCopySetupKey, setDidCopySetupKey] = React.useState(false);
   const [didCopyBackupCodes, setDidCopyBackupCodes] = React.useState(false);
   const setupCopyResetTimeoutRef = React.useRef<number | null>(null);
@@ -162,7 +164,7 @@ export const TwoFactorPanel = ({
     onSubmit: async ({ value }) => {
       const enablePromise = enableTwoFactorMutation.mutateAsync(value.password);
 
-      await toast.promise(enablePromise, {
+      toast.promise(enablePromise, {
         loading: "Preparing 2FA setup...",
         success: "Setup key created. Verify one code to enable 2FA.",
         error: error => getErrorMessage(error, "Unable to start 2FA setup"),
@@ -180,7 +182,7 @@ export const TwoFactorPanel = ({
     onSubmit: async ({ value }) => {
       const verifyPromise = verifyTwoFactorMutation.mutateAsync(value.code);
 
-      await toast.promise(verifyPromise, {
+      toast.promise(verifyPromise, {
         loading: "Verifying setup code...",
         success: "Two-factor authentication is now enabled.",
         error: error => getErrorMessage(error, "Unable to verify setup code"),
@@ -238,7 +240,7 @@ export const TwoFactorPanel = ({
         value.password
       );
 
-      await toast.promise(regeneratePromise, {
+      toast.promise(regeneratePromise, {
         loading: "Generating backup codes...",
         success: "New backup codes generated. Older codes are revoked.",
         error: error =>
@@ -279,7 +281,7 @@ export const TwoFactorPanel = ({
         value.password
       );
 
-      await toast.promise(disablePromise, {
+      toast.promise(disablePromise, {
         loading: "Disabling 2FA...",
         success: "Two-factor authentication has been disabled.",
         error: error => getErrorMessage(error, "Unable to disable 2FA"),
@@ -291,7 +293,9 @@ export const TwoFactorPanel = ({
 
   const handleCopySetupKey = async () => {
     const setupKey = setupState?.secret || setupState?.totpURI || "";
-    if (!setupKey) return;
+    if (!setupKey) {
+      return;
+    }
 
     try {
       await navigator.clipboard.writeText(setupKey);
@@ -310,7 +314,9 @@ export const TwoFactorPanel = ({
   };
 
   const handleCopyBackupCodes = async () => {
-    if (!backupCodesToDisplay?.length) return;
+    if (!backupCodesToDisplay?.length) {
+      return;
+    }
 
     try {
       await navigator.clipboard.writeText(backupCodesToDisplay.join("\n"));
@@ -370,9 +376,8 @@ export const TwoFactorPanel = ({
                 <p className="text-[15px] font-medium">Start setup</p>
               </div>
 
-              <enableForm.Field
-                name="password"
-                children={field => {
+              <enableForm.Field name="password">
+                {field => {
                   const isInvalid =
                     field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -405,7 +410,7 @@ export const TwoFactorPanel = ({
                     </Field>
                   );
                 }}
-              />
+              </enableForm.Field>
               <div className="flex justify-end">
                 <Button
                   className="min-w-32"
@@ -488,9 +493,8 @@ export const TwoFactorPanel = ({
                   void verifySetupForm.handleSubmit();
                 }}
               >
-                <verifySetupForm.Field
-                  name="code"
-                  children={field => {
+                <verifySetupForm.Field name="code">
+                  {field => {
                     const isInvalid =
                       field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -508,7 +512,7 @@ export const TwoFactorPanel = ({
                           onBlur={field.handleBlur}
                           onChange={value =>
                             field.handleChange(
-                              value.replace(/\D/g, "").slice(0, OTP_LENGTH)
+                              value.replaceAll(/\D/g, "").slice(0, OTP_LENGTH)
                             )
                           }
                         >
@@ -532,7 +536,7 @@ export const TwoFactorPanel = ({
                       </Field>
                     );
                   }}
-                />
+                </verifySetupForm.Field>
 
                 <Button
                   className="cursor-pointer"
@@ -566,9 +570,8 @@ export const TwoFactorPanel = ({
             }}
           >
             <p className="text-sm font-medium">Regenerate backup codes</p>
-            <regenerateBackupCodesForm.Field
-              name="password"
-              children={field => {
+            <regenerateBackupCodesForm.Field name="password">
+              {field => {
                 const isInvalid =
                   field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -599,7 +602,7 @@ export const TwoFactorPanel = ({
                   </Field>
                 );
               }}
-            />
+            </regenerateBackupCodesForm.Field>
             <div className="flex justify-end">
               <Button
                 disabled={regenerateBackupCodesMutation.isPending}
@@ -628,9 +631,8 @@ export const TwoFactorPanel = ({
             }}
           >
             <p className="text-sm font-medium">Disable 2FA</p>
-            <disableForm.Field
-              name="password"
-              children={field => {
+            <disableForm.Field name="password">
+              {field => {
                 const isInvalid =
                   field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -661,7 +663,7 @@ export const TwoFactorPanel = ({
                   </Field>
                 );
               }}
-            />
+            </disableForm.Field>
             <div className="flex justify-end">
               <Button
                 className="min-w-32"

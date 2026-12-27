@@ -11,14 +11,14 @@ import { sanitizeFilename } from "@/shared/utils/string";
 export { sanitizeEmailHtml } from "@/shared/utils/email-html";
 
 type HtmlNode = {
-  children?: HtmlNode[];
+  children?: Array<HtmlNode>;
   data?: string;
   name?: string;
   type: string;
 };
 
 type HtmlDocument = {
-  children: HtmlNode[];
+  children: Array<HtmlNode>;
 };
 
 const HTML_TEXT_BREAK_TAGS = new Set([
@@ -105,7 +105,9 @@ const extractTextFromHtmlNode = (node: HtmlNode): string => {
 };
 
 const extractTextFromHtml = (html: string | undefined) => {
-  if (!html) return undefined;
+  if (!html) {
+    return undefined;
+  }
 
   try {
     const document = parseDocument(html, {
@@ -113,14 +115,14 @@ const extractTextFromHtml = (html: string | undefined) => {
       lowerCaseAttributeNames: false,
       lowerCaseTags: true,
       recognizeSelfClosing: true,
-    }) as unknown as HtmlDocument;
+    }) as HtmlDocument;
     const normalized = document.children
       .map(node => extractTextFromHtmlNode(node))
       .join("")
-      .replace(/\r\n/g, "\n")
-      .replace(/[ \t\f\v]+/g, " ")
-      .replace(/\n{3,}/g, "\n\n")
-      .replace(/ *\n */g, "\n")
+      .replaceAll("\r\n", "\n")
+      .replaceAll(/[ \t\f\v]+/g, " ")
+      .replaceAll(/\n{3,}/g, "\n\n")
+      .replaceAll(/ *\n */g, "\n")
       .trim();
 
     return normalized.length > 0 ? normalized : undefined;
@@ -136,12 +138,16 @@ export const readRawWithLimit = async (
   const reader = (stream as ReadableStream<Uint8Array>).getReader();
   let bytes = 0;
   let truncated = false;
-  const chunks: Uint8Array[] = [];
+  const chunks: Array<Uint8Array> = [];
 
   while (true) {
     const { value, done } = await reader.read();
-    if (done) break;
-    if (!value || value.length === 0) continue;
+    if (done) {
+      break;
+    }
+    if (!value || value.length === 0) {
+      continue;
+    }
 
     if (bytes + value.length > maxBytes) {
       const slice = value.slice(0, Math.max(0, maxBytes - bytes));
@@ -189,7 +195,7 @@ const attachmentContentToBytes = (
 ) => {
   if (typeof content === "string") {
     if (encoding === "base64") {
-      const normalized = content.replace(/\s+/g, "");
+      const normalized = content.replaceAll(/\s+/g, "");
       const decoded = atob(normalized);
       const bytes = new Uint8Array(decoded.length);
       for (let i = 0; i < decoded.length; i += 1) {
@@ -238,25 +244,33 @@ const countLikelyMojibakeMarkers = (value: string) =>
 
 const encodeWindows1252Byte = (character: string) => {
   const mapped = WINDOWS_1252_BYTE_BY_CHAR.get(character);
-  if (mapped !== undefined) return mapped;
+  if (mapped !== undefined) {
+    return mapped;
+  }
 
   const codePoint = character.codePointAt(0);
-  if (codePoint === undefined || codePoint > 0xff) return null;
+  if (codePoint === undefined || codePoint > 0xff) {
+    return null;
+  }
   return codePoint;
 };
 
 const repairLikelyMisdecodedUtf8 = (value: string | undefined) => {
-  if (!value) return value;
+  if (!value) {
+    return value;
+  }
 
   const originalMarkerCount = countLikelyMojibakeMarkers(value);
-  if (originalMarkerCount === 0) return value;
+  if (originalMarkerCount === 0) {
+    return value;
+  }
 
   const encodedBytes = Array.from(value, encodeWindows1252Byte);
   if (encodedBytes.some(byte => byte === null)) {
     return value;
   }
 
-  const latin1Bytes = Uint8Array.from(encodedBytes as number[]);
+  const latin1Bytes = Uint8Array.from(encodedBytes as Array<number>);
   const repaired = new TextDecoder("utf-8", {
     fatal: false,
     ignoreBOM: false,
@@ -276,9 +290,13 @@ export const capTextForStorage = (
   value: string | undefined,
   maxBytes: number
 ): string | undefined => {
-  if (!value) return undefined;
+  if (!value) {
+    return undefined;
+  }
   const bytes = new TextEncoder().encode(value);
-  if (bytes.byteLength <= maxBytes) return value;
+  if (bytes.byteLength <= maxBytes) {
+    return value;
+  }
   return undefined;
 };
 
@@ -316,7 +334,9 @@ export const extractBodiesFromRaw = async (
                   attachment.encoding
                 );
                 const size = bytes.byteLength;
-                if (size === 0) return null;
+                if (size === 0) {
+                  return null;
+                }
 
                 return {
                   filename,
@@ -344,7 +364,7 @@ export const extractBodiesFromRaw = async (
     return { html, text, attachments };
   } catch (error) {
     return {
-      attachments: [] as ParsedEmailAttachment[],
+      attachments: [] as Array<ParsedEmailAttachment>,
       parseError: error,
     };
   }

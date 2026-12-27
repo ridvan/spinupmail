@@ -24,9 +24,10 @@ export {
 export const normalizeDomainToken = (value: string) =>
   value.trim().toLowerCase().replace(/^@+/, "").replace(/\.+$/, "");
 
-export const uniqueDomains = (value: string[]) => {
-  const domains = value.map(normalizeDomainToken).filter(Boolean);
-  return Array.from(new Set(domains));
+export const uniqueDomains = (value: Array<string>) => {
+  const domains = new Set(value.map(normalizeDomainToken));
+  domains.delete("");
+  return Array.from(domains);
 };
 
 export const DEFAULT_MAX_RECEIVED_EMAILS_PER_ADDRESS = 100;

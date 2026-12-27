@@ -3,10 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
-import {
-  type AdminOrganizationsResponse,
-  listAdminOrganizations,
-} from "@/lib/api";
+import { listAdminOrganizations } from "@/lib/api";
+import type { AdminOrganizationsResponse } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import {
   AdminTableShell,
@@ -83,7 +81,9 @@ export const AdminOrganizationsPanel = () => {
       <OrganizationDetailSheet
         organizationId={selectedOrganizationId}
         onOpenChange={open => {
-          if (!open) setSelectedOrganizationId(null);
+          if (!open) {
+            setSelectedOrganizationId(null);
+          }
         }}
       />
     </div>

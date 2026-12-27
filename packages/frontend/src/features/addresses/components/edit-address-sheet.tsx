@@ -63,20 +63,20 @@ import type {
 } from "@/lib/api";
 import {
   deriveTtlMinutes,
-  type EditAddressFormValues,
   editAddressSchema,
   hasUsernameChanged,
 } from "@/features/addresses/schemas/edit-address-form";
+import type { EditAddressFormValues } from "@/features/addresses/schemas/edit-address-form";
 import { useAvailableIntegrations } from "@/features/addresses/lib/address-integrations";
 import { EditAddressIntegrationsField } from "@/features/addresses/components/edit-address-integrations-field";
 
 type EditAddressSheetProps = {
   address: EmailAddress | null;
-  domains: string[];
+  domains: Array<string>;
   forcedLocalPartPrefix?: string | null;
   maxReceivedEmailsPerAddress?: number;
   canManageIntegrations?: boolean;
-  integrations?: OrganizationIntegrationSummary[];
+  integrations?: Array<OrganizationIntegrationSummary>;
   errorMessage?: string | null;
   isLoading?: boolean;
   isNotFound?: boolean;
@@ -85,14 +85,16 @@ type EditAddressSheetProps = {
 };
 
 const getInitialIntegrationProvider = (
-  integrationIds: string[],
+  integrationIds: Array<string>,
   integrationsByProvider: Record<
     IntegrationProvider,
-    OrganizationIntegrationSummary[]
+    Array<OrganizationIntegrationSummary>
   >,
-  providers: IntegrationProvider[]
+  providers: Array<IntegrationProvider>
 ) => {
-  if (integrationIds.length === 0) return "";
+  if (integrationIds.length === 0) {
+    return "";
+  }
 
   for (const provider of providers) {
     const providerIntegrationIds = new Set(
@@ -123,11 +125,11 @@ const EditAddressSheetForm = ({
   onOpenChange,
 }: {
   address: EmailAddress;
-  domains: string[];
+  domains: Array<string>;
   forcedLocalPartPrefix?: string | null;
   maxReceivedEmailsPerAddress?: number;
   canManageIntegrations?: boolean;
-  integrations?: OrganizationIntegrationSummary[];
+  integrations?: Array<OrganizationIntegrationSummary>;
   onOpenChange: (open: boolean) => void;
 }) => {
   const updateMutation = useUpdateAddressMutation();
@@ -156,9 +158,8 @@ const EditAddressSheetForm = ({
         forcedLocalPartPrefix
       ),
       domain: address.domain || domains[0] || "",
-      ttlMinutes: deriveTtlMinutes(address.expiresAt ?? null) as
-        number | undefined,
-      allowedFromDomains: address.allowedFromDomains ?? ([] as string[]),
+      ttlMinutes: deriveTtlMinutes(address.expiresAt ?? null),
+      allowedFromDomains: address.allowedFromDomains ?? ([] as Array<string>),
       integrationIds: address.integrations
         .filter(
           integration =>
@@ -277,9 +278,8 @@ const EditAddressSheetForm = ({
       <ScrollArea className="min-h-0 flex-1 px-4">
         <FieldGroup>
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-start">
-            <form.Field
-              name="localPart"
-              children={field => {
+            <form.Field name="localPart">
+              {field => {
                 const isInvalid =
                   field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -330,7 +330,7 @@ const EditAddressSheetForm = ({
                   </Field>
                 );
               }}
-            />
+            </form.Field>
 
             <div aria-hidden="true" className="hidden md:flex md:flex-col">
               <div className="h-3.5" />
@@ -339,9 +339,8 @@ const EditAddressSheetForm = ({
               </span>
             </div>
 
-            <form.Field
-              name="domain"
-              children={field => {
+            <form.Field name="domain">
+              {field => {
                 const isInvalid =
                   field.state.meta.isTouched && !field.state.meta.isValid;
                 const selectedValue =
@@ -390,7 +389,7 @@ const EditAddressSheetForm = ({
                   </Field>
                 );
               }}
-            />
+            </form.Field>
           </div>
 
           <form.Subscribe
@@ -402,12 +401,13 @@ const EditAddressSheetForm = ({
             }
           >
             {isUsernameChanged => {
-              if (!isUsernameChanged) return null;
+              if (!isUsernameChanged) {
+                return null;
+              }
 
               return (
-                <form.Field
-                  name="usernameChangeConfirmed"
-                  children={field => {
+                <form.Field name="usernameChangeConfirmed">
+                  {field => {
                     const isInvalid =
                       field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -454,15 +454,14 @@ const EditAddressSheetForm = ({
                       </Field>
                     );
                   }}
-                />
+                </form.Field>
               );
             }}
           </form.Subscribe>
 
           <div className="grid gap-3 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)]">
-            <form.Field
-              name="ttlMinutes"
-              children={field => {
+            <form.Field name="ttlMinutes">
+              {field => {
                 const isInvalid =
                   field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -498,11 +497,10 @@ const EditAddressSheetForm = ({
                   </Field>
                 );
               }}
-            />
+            </form.Field>
 
-            <form.Field
-              name="allowedFromDomains"
-              children={field => {
+            <form.Field name="allowedFromDomains">
+              {field => {
                 const isInvalid =
                   field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -530,12 +528,11 @@ const EditAddressSheetForm = ({
                   </Field>
                 );
               }}
-            />
+            </form.Field>
 
             {canManageIntegrations ? (
-              <form.Field
-                name="integrationIds"
-                children={field => {
+              <form.Field name="integrationIds">
+                {field => {
                   const selectedIntegrationIds = hasCustomizedIntegrations
                     ? field.state.value
                     : initialValues.integrationIds;
@@ -553,7 +550,7 @@ const EditAddressSheetForm = ({
                     />
                   );
                 }}
-              />
+              </form.Field>
             ) : address.integrations.length > 0 ? (
               <Field className="sm:col-span-2">
                 <FieldLabel>Integrations</FieldLabel>
@@ -585,9 +582,8 @@ const EditAddressSheetForm = ({
             </div>
 
             <div className="mt-3 grid gap-2 md:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] md:items-start">
-              <form.Field
-                name="maxReceivedEmailCount"
-                children={field => {
+              <form.Field name="maxReceivedEmailCount">
+                {field => {
                   const isInvalid =
                     field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -623,11 +619,10 @@ const EditAddressSheetForm = ({
                     </Field>
                   );
                 }}
-              />
+              </form.Field>
 
-              <form.Field
-                name="maxReceivedEmailAction"
-                children={field => {
+              <form.Field name="maxReceivedEmailAction">
+                {field => {
                   const isInvalid =
                     (field.state.meta.isTouched || hasSubmitAttempted) &&
                     !field.state.meta.isValid;
@@ -675,7 +670,7 @@ const EditAddressSheetForm = ({
                     </Field>
                   );
                 }}
-              />
+              </form.Field>
             </div>
           </div>
         </FieldGroup>

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Hono } from "hono";
 import type { AppHonoEnv } from "@/app/types";
 import { createOrganizationsRouter } from "@/modules/organizations/router";
@@ -145,7 +145,7 @@ describe("organizations router", () => {
         },
         body: JSON.stringify({ name: "Acme Org" }),
       },
-      { EMAIL_DOMAINS: "spinupmail.com" } as CloudflareBindings
+      { EMAIL_DOMAINS: "spinupmail.com" }
     );
 
     expect(response.status).toBe(201);
@@ -181,11 +181,11 @@ describe("organizations router", () => {
         },
         body: JSON.stringify({ name: "Acme Org" }),
       },
-      { EMAIL_DOMAINS: "spinupmail.com" } as CloudflareBindings
+      { EMAIL_DOMAINS: "spinupmail.com" }
     );
 
     expect(response.status).toBe(201);
-    const body = (await response.json()) as Record<string, unknown>;
+    const body = await response.json<Record<string, unknown>>();
     expect(body.organization).toEqual({
       id: "org-1",
       name: "Acme Org",
@@ -229,7 +229,7 @@ describe("organizations router", () => {
         },
         body: JSON.stringify({ name: "Acme Org" }),
       },
-      { EMAIL_DOMAINS: "spinupmail.com" } as CloudflareBindings
+      { EMAIL_DOMAINS: "spinupmail.com" }
     );
 
     expect(response.status).toBe(201);
@@ -257,7 +257,7 @@ describe("organizations router", () => {
         },
         body: JSON.stringify({ name: "Acme Org" }),
       },
-      { EMAIL_DOMAINS: "spinupmail.com" } as CloudflareBindings
+      { EMAIL_DOMAINS: "spinupmail.com" }
     );
 
     expect(response.status).toBe(500);

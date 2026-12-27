@@ -24,11 +24,15 @@ export const normalizeDomain = (value: string) =>
 
 export const normalizeOrigin = (value: string) => {
   const trimmed = value.trim();
-  if (!trimmed) return undefined;
+  if (!trimmed) {
+    return undefined;
+  }
 
   try {
     const parsed = new URL(trimmed);
-    if (!parsed.protocol || !parsed.host) return undefined;
+    if (!parsed.protocol || !parsed.host) {
+      return undefined;
+    }
     return `${parsed.protocol}//${parsed.host}`;
   } catch {
     return undefined;
@@ -36,7 +40,7 @@ export const normalizeOrigin = (value: string) => {
 };
 
 const MAX_ADDRESSES_PER_ORGANIZATION_DEFAULT = 100;
-const MAX_RECEIVED_EMAILS_PER_ORGANIZATION_DEFAULT = 1_000;
+const MAX_RECEIVED_EMAILS_PER_ORGANIZATION_DEFAULT = 1000;
 const MAX_RECEIVED_EMAILS_PER_ADDRESS_DEFAULT = 100;
 const MAX_INTEGRATIONS_PER_ORGANIZATION_DEFAULT = 3;
 const MAX_INTEGRATION_DISPATCHES_PER_ORGANIZATION_PER_DAY_DEFAULT = 100;
@@ -50,14 +54,18 @@ const INTEGRATION_QUEUE_BASE_DELAY_SECONDS_DEFAULT = 30;
 const INTEGRATION_QUEUE_MAX_DELAY_SECONDS_DEFAULT = 30 * 60;
 const INTEGRATION_QUEUE_JITTER_SECONDS_DEFAULT = 10;
 const readProcessEnv = (key: string) => {
-  if (typeof process === "undefined" || !process.env) return undefined;
+  if (typeof process === "undefined" || !process.env) {
+    return undefined;
+  }
   return process.env[key];
 };
 
 const firstNonBlank = (...values: Array<string | null | undefined>) => {
   for (const value of values) {
     const trimmed = value?.trim();
-    if (trimmed) return trimmed;
+    if (trimmed) {
+      return trimmed;
+    }
   }
 
   return undefined;
@@ -67,7 +75,9 @@ export const getAllowedOrigins = (env: CloudflareBindings) => {
   const configured = env.CORS_ORIGIN?.split(",")
     .map(origin => origin.trim())
     .filter(Boolean);
-  if (configured && configured.length > 0) return configured;
+  if (configured && configured.length > 0) {
+    return configured;
+  }
   return ["http://localhost:5173", "http://127.0.0.1:5173"];
 };
 
@@ -77,7 +87,9 @@ export const getExtensionRedirectOrigins = (
   const configured =
     env?.EXTENSION_REDIRECT_ORIGINS ??
     readProcessEnv("EXTENSION_REDIRECT_ORIGINS");
-  if (!configured?.trim()) return [];
+  if (!configured?.trim()) {
+    return [];
+  }
 
   const origins = configured
     .split(",")
@@ -99,13 +111,17 @@ export const getAuthAllowedEmailDomain = (
   env?: Pick<CloudflareBindings, "AUTH_ALLOWED_EMAIL_DOMAIN">
 ) => {
   const configured = env?.AUTH_ALLOWED_EMAIL_DOMAIN?.trim();
-  if (!configured) return undefined;
+  if (!configured) {
+    return undefined;
+  }
   return normalizeDomain(configured);
 };
 
 export const getMaxAddressesPerOrganization = (env: CloudflareBindings) => {
   const rawLimit = env.MAX_ADDRESSES_PER_ORGANIZATION?.trim();
-  if (!rawLimit) return MAX_ADDRESSES_PER_ORGANIZATION_DEFAULT;
+  if (!rawLimit) {
+    return MAX_ADDRESSES_PER_ORGANIZATION_DEFAULT;
+  }
 
   const parsed = Number(rawLimit);
   if (!Number.isInteger(parsed) || parsed <= 0) {
@@ -119,7 +135,9 @@ export const getMaxIntegrationsPerOrganization = (
   env?: Pick<CloudflareBindings, "MAX_INTEGRATIONS_PER_ORGANIZATION">
 ) => {
   const rawLimit = env?.MAX_INTEGRATIONS_PER_ORGANIZATION?.trim();
-  if (!rawLimit) return MAX_INTEGRATIONS_PER_ORGANIZATION_DEFAULT;
+  if (!rawLimit) {
+    return MAX_INTEGRATIONS_PER_ORGANIZATION_DEFAULT;
+  }
 
   const parsed = Number(rawLimit);
   if (!Number.isInteger(parsed) || parsed <= 0) {
@@ -133,7 +151,9 @@ export const getMaxReceivedEmailsPerOrganization = (
   env: Pick<CloudflareBindings, "MAX_RECEIVED_EMAILS_PER_ORGANIZATION">
 ) => {
   const rawLimit = env.MAX_RECEIVED_EMAILS_PER_ORGANIZATION?.trim();
-  if (!rawLimit) return MAX_RECEIVED_EMAILS_PER_ORGANIZATION_DEFAULT;
+  if (!rawLimit) {
+    return MAX_RECEIVED_EMAILS_PER_ORGANIZATION_DEFAULT;
+  }
 
   const parsed = Number(rawLimit);
   if (!Number.isInteger(parsed) || parsed <= 0) {
@@ -167,7 +187,9 @@ export const getMaxReceivedEmailsPerAddress = (
   env: Pick<CloudflareBindings, "MAX_RECEIVED_EMAILS_PER_ADDRESS">
 ) => {
   const rawLimit = env.MAX_RECEIVED_EMAILS_PER_ADDRESS?.trim();
-  if (!rawLimit) return MAX_RECEIVED_EMAILS_PER_ADDRESS_DEFAULT;
+  if (!rawLimit) {
+    return MAX_RECEIVED_EMAILS_PER_ADDRESS_DEFAULT;
+  }
 
   const parsed = Number(rawLimit);
   if (!Number.isInteger(parsed) || parsed <= 0) {
@@ -178,16 +200,24 @@ export const getMaxReceivedEmailsPerAddress = (
 };
 
 export const parsePositiveNumber = (value: string | null | undefined) => {
-  if (!value) return undefined;
+  if (!value) {
+    return undefined;
+  }
   const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) return undefined;
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return undefined;
+  }
   return parsed;
 };
 
 export const parsePositiveInteger = (value: string | null | undefined) => {
-  if (!value) return undefined;
+  if (!value) {
+    return undefined;
+  }
   const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) return undefined;
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    return undefined;
+  }
   return parsed;
 };
 
@@ -196,13 +226,15 @@ export const getForcedMailPrefix = (
 ) => {
   const configured =
     env?.FORCED_MAIL_PREFIX ?? readProcessEnv("FORCED_MAIL_PREFIX");
-  if (!configured?.trim()) return undefined;
+  if (!configured?.trim()) {
+    return undefined;
+  }
 
   const normalized = configured
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9._+-]/g, "")
-    .replace(/^[._+-]+|[._+-]+$/g, "");
+    .replaceAll(/[^a-z0-9._+-]/g, "")
+    .replaceAll(/^[._+-]+|[._+-]+$/g, "");
 
   return normalized || undefined;
 };
@@ -270,10 +302,16 @@ export const parseBooleanEnv = (
   value: string | null | undefined,
   fallback = false
 ) => {
-  if (!value) return fallback;
+  if (!value) {
+    return fallback;
+  }
   const normalized = value.trim().toLowerCase();
-  if (["1", "true", "yes", "on"].includes(normalized)) return true;
-  if (["0", "false", "no", "off"].includes(normalized)) return false;
+  if (["1", "true", "yes", "on"].includes(normalized)) {
+    return true;
+  }
+  if (["0", "false", "no", "off"].includes(normalized)) {
+    return false;
+  }
   return fallback;
 };
 

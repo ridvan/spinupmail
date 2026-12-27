@@ -8,7 +8,8 @@ import {
   getAddressIntegrationsByAddressIds,
   validateAddressIntegrationSubscriptions,
 } from "@/modules/integrations/service";
-import { getDb, type AppDb } from "@/platform/db/client";
+import { getDb } from "@/platform/db/client";
+import type { AppDb } from "@/platform/db/client";
 import { getMaxAddressesPerOrganization } from "@/shared/env";
 import { isAddressConflictError } from "@/shared/errors";
 import { clampNumber } from "@/shared/utils/dates";
@@ -33,9 +34,11 @@ import {
   listAddressesByOrganization,
   listRecentAddressActivityPage,
   updateAddressByIdAndOrganization,
-  type AddressListSortBy,
-  type AddressListSortDirection,
-  type RecentAddressActivitySortBy,
+} from "./repo";
+import type {
+  AddressListSortBy,
+  AddressListSortDirection,
+  RecentAddressActivitySortBy,
 } from "./repo";
 import type {
   CreateEmailAddressBody,
@@ -64,7 +67,9 @@ const encodeRecentAddressActivityCursor = (value: {
 
 const decodeRecentAddressActivityCursor = (value: string) => {
   const separatorIndex = value.indexOf(RECENT_ACTIVITY_CURSOR_SEPARATOR);
-  if (separatorIndex <= 0 || separatorIndex >= value.length - 1) return null;
+  if (separatorIndex <= 0 || separatorIndex >= value.length - 1) {
+    return null;
+  }
 
   const sortValueMsRaw = value.slice(0, separatorIndex);
   const id = value.slice(separatorIndex + 1);
@@ -99,10 +104,9 @@ export const listEmailAddresses = async ({
     ADDRESS_LIST_PAGE_SIZE_DEFAULT
   );
   const search = query.search?.trim() || undefined;
-  const sortBy = (query.sortBy ??
-    ADDRESS_LIST_SORT_BY_DEFAULT) as AddressListSortBy;
-  const sortDirection = (query.sortDirection ??
-    ADDRESS_LIST_SORT_DIRECTION_DEFAULT) as AddressListSortDirection;
+  const sortBy = query.sortBy ?? ADDRESS_LIST_SORT_BY_DEFAULT;
+  const sortDirection =
+    query.sortDirection ?? ADDRESS_LIST_SORT_DIRECTION_DEFAULT;
 
   const db = getDb(env);
   const countRow = await countAddressesByOrganization({
@@ -163,10 +167,9 @@ export const listRecentAddressActivity = async ({
     RECENT_ACTIVITY_PAGE_LIMIT_DEFAULT
   );
   const search = query.search?.trim() || undefined;
-  const sortBy = (query.sortBy ??
-    RECENT_ACTIVITY_SORT_BY_DEFAULT) as RecentAddressActivitySortBy;
-  const sortDirection = (query.sortDirection ??
-    RECENT_ACTIVITY_SORT_DIRECTION_DEFAULT) as AddressListSortDirection;
+  const sortBy = query.sortBy ?? RECENT_ACTIVITY_SORT_BY_DEFAULT;
+  const sortDirection =
+    query.sortDirection ?? RECENT_ACTIVITY_SORT_DIRECTION_DEFAULT;
   const cursor = query.cursor
     ? decodeRecentAddressActivityCursor(query.cursor)
     : null;
@@ -264,7 +267,9 @@ export const getEmailAddress = async ({
 };
 
 const toBadRequest = (error: unknown) => {
-  if (!(error instanceof AddressInputError)) throw error;
+  if (!(error instanceof AddressInputError)) {
+    throw error;
+  }
   return { status: 400 as const, body: { error: error.message } };
 };
 
@@ -275,7 +280,7 @@ const toAddressConflict = async (db: AppDb, address: string) => {
     body: {
       error: "Address already exists",
       address,
-      ...(existing?.id ? { id: existing.id } : {}),
+      ...(existing?.id ? { id: existing.id } : null),
     },
   };
 };
@@ -285,7 +290,7 @@ const buildReplaceSubscriptionsStatements = (
   db: AppDb,
   organizationId: string,
   addressId: string,
-  subscriptions: IntegrationSubscription[]
+  subscriptions: Array<IntegrationSubscription>
 ) => {
   const now = new Date();
   return [
@@ -365,7 +370,9 @@ export const createEmailAddress = async ({
     session,
     subscriptions: body.integrationSubscriptions,
   });
-  if (!validation.ok) return validation.response;
+  if (!validation.ok) {
+    return validation.response;
+  }
 
   const db = getDb(env);
   const addressLimit = getMaxAddressesPerOrganization(env);
@@ -399,7 +406,9 @@ export const createEmailAddress = async ({
       };
     }
   } catch (error) {
-    if (!isAddressConflictError(error)) throw error;
+    if (!isAddressConflictError(error)) {
+      throw error;
+    }
     return toAddressConflict(db, values.address);
   }
 
@@ -494,7 +503,9 @@ export const updateEmailAddress = async ({
     status: 404 as const,
     body: { error: "address not found" },
   };
-  if (!existing) return notFound;
+  if (!existing) {
+    return notFound;
+  }
 
   let values: Parameters<typeof updateAddressByIdAndOrganization>[0]["values"];
   try {
@@ -519,7 +530,9 @@ export const updateEmailAddress = async ({
     session,
     subscriptions: body.integrationSubscriptions,
   });
-  if (!validation.ok) return validation.response;
+  if (!validation.ok) {
+    return validation.response;
+  }
 
   let row = { ...existing, ...values };
   try {
@@ -544,11 +557,15 @@ export const updateEmailAddress = async ({
         existing.id,
         organizationId
       );
-      if (!current) return notFound;
+      if (!current) {
+        return notFound;
+      }
       row = current;
     }
   } catch (error) {
-    if (!isAddressConflictError(error)) throw error;
+    if (!isAddressConflictError(error)) {
+      throw error;
+    }
     return toAddressConflict(db, values.address);
   }
 

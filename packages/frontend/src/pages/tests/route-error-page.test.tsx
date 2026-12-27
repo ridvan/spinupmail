@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { RouteErrorPage } from "@/pages/route-error-page";
 import {
   isRouteErrorResponse,
@@ -28,7 +28,7 @@ describe("RouteErrorPage", () => {
     mockedUseRouteError.mockReturnValue({
       status: 404,
       statusText: "Not Found",
-    } as ReturnType<typeof useRouteError>);
+    });
     mockedIsRouteErrorResponse.mockReturnValue(true);
 
     render(
@@ -42,9 +42,7 @@ describe("RouteErrorPage", () => {
   });
 
   it("renders message from Error instances", () => {
-    mockedUseRouteError.mockReturnValue(
-      new Error("Loader crashed") as ReturnType<typeof useRouteError>
-    );
+    mockedUseRouteError.mockReturnValue(new Error("Loader crashed"));
     mockedIsRouteErrorResponse.mockReturnValue(false);
 
     render(
@@ -57,7 +55,7 @@ describe("RouteErrorPage", () => {
   });
 
   it("falls back to generic message for unknown errors", () => {
-    mockedUseRouteError.mockReturnValue({ foo: "bar" } as never);
+    mockedUseRouteError.mockReturnValue({ foo: "bar" });
     mockedIsRouteErrorResponse.mockReturnValue(false);
 
     render(

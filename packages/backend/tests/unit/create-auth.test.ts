@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const betterAuthMock = vi.fn((options: unknown) => options);
 const drizzleAdapterMock = vi.fn(() => ({ adapter: "drizzle" }));
@@ -312,7 +312,7 @@ describe("createAuth", () => {
             user?: typeof platformUserRole;
           };
           defaultRole?: string;
-          adminRoles?: string[];
+          adminRoles?: Array<string>;
         };
       }>;
     };
@@ -390,7 +390,7 @@ describe("createAuth", () => {
       } as IncomingRequestCfProperties
     ) as {
       advanced?: {
-        ipAddress?: { ipAddressHeaders?: string[] };
+        ipAddress?: { ipAddressHeaders?: Array<string> };
       };
       session?: {
         storeSessionInDatabase?: boolean;
@@ -506,7 +506,7 @@ describe("createAuth", () => {
     ) as AuthWithApiKeyPluginConfig;
 
     assertApiKeyPluginConfig(auth, {
-      timeWindow: 60000,
+      timeWindow: 60_000,
       maxRequests: 120,
       window: 60,
       max: 120,
@@ -522,7 +522,7 @@ describe("createAuth", () => {
     } as CloudflareBindings) as AuthWithApiKeyPluginConfig;
 
     assertApiKeyPluginConfig(auth, {
-      timeWindow: 120000,
+      timeWindow: 120_000,
       maxRequests: 250,
       window: 120,
       max: 250,
@@ -636,7 +636,7 @@ describe("createAuth", () => {
     expect(auth.socialProviders?.google?.hd).toBe("example.com");
     let thrownError: unknown;
     try {
-      auth.socialProviders?.google?.mapProfileToUser?.({
+      void auth.socialProviders?.google?.mapProfileToUser?.({
         email: "user@other.com",
       });
     } catch (error) {

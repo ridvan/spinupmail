@@ -1,5 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toast } from "sonner";
 import { ApiKeysPanel } from "@/features/settings/components/api-keys-panel";
 import {
@@ -59,10 +65,9 @@ describe("ApiKeysPanel", () => {
     });
 
     mockedToastPromise.mockImplementation(
-      ((promise: Parameters<typeof toast.promise>[0]) =>
-        ({
-          unwrap: () => resolveToastPromise(promise),
-        }) as ReturnType<typeof toast.promise>) as typeof toast.promise
+      (promise: Parameters<typeof toast.promise>[0]) => ({
+        unwrap: () => resolveToastPromise(promise),
+      })
     );
 
     Object.defineProperty(navigator, "clipboard", {
@@ -105,9 +110,8 @@ describe("ApiKeysPanel", () => {
       expect(createMutateAsync).toHaveBeenCalledWith("CI integration")
     );
     await waitFor(() => expect(screen.getByText("New API key")).toBeTruthy());
-    const createdKeyInput = screen.getByLabelText(
-      "New API key"
-    ) as HTMLInputElement;
+    const createdKeyInput =
+      screen.getByLabelText<HTMLInputElement>("New API key");
     expect(createdKeyInput.value).toBe("spin_live_secret_key_123");
     expect(createdKeyInput.type).toBe("password");
     expect(mockedToastSuccess).toHaveBeenCalledWith(
@@ -174,5 +178,33 @@ describe("ApiKeysPanel", () => {
     await waitFor(() =>
       expect(screen.queryByText("Revoke API key?")).toBeNull()
     );
+  });
+
+  it("keeps the revoke confirmation open when revoking fails", async () => {
+    const deleteMutateAsync = vi.fn().mockRejectedValue(new Error("Offline"));
+    mockedUseCreateApiKeyMutation.mockReturnValue({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    } as unknown as ReturnType<typeof useCreateApiKeyMutation>);
+    mockedUseDeleteApiKeyMutation.mockReturnValue({
+      mutateAsync: deleteMutateAsync,
+      isPending: false,
+    } as unknown as ReturnType<typeof useDeleteApiKeyMutation>);
+    mockedUseApiKeysQuery.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: [{ id: "key-1", name: "Production key", createdAt: null }],
+    } as unknown as ReturnType<typeof useApiKeysQuery>);
+
+    render(<ApiKeysPanel />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+    fireEvent.click(screen.getByRole("button", { name: "Revoke key" }));
+
+    await waitFor(() => expect(deleteMutateAsync).toHaveBeenCalled());
+    await act(async () => {
+      await Promise.allSettled([deleteMutateAsync.mock.results[0]?.value]);
+    });
+    expect(screen.getByText("Revoke API key?")).toBeTruthy();
   });
 });

@@ -2,9 +2,8 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import url from "node:url";
 
-const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
+const __dirname = import.meta.dirname;
 const packageRoot = path.resolve(__dirname, "..");
 
 const run = (command, args, cwd = packageRoot) => {
@@ -17,7 +16,7 @@ const run = (command, args, cwd = packageRoot) => {
 const cleanupPaths = [];
 
 try {
-  run("pnpm", ["exec", "tsdown", "--config", "tsdown.config.ts"]);
+  run("pnpm", ["exec", "vp", "pack"]);
 
   const packDestination = fs.mkdtempSync(
     path.join(os.tmpdir(), "spinupmail-pack-")

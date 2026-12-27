@@ -5,7 +5,7 @@ import { cleanMetadataString } from "./sanitize";
 
 const header = (headers: Headers, name: string) => {
   const value = headers.get(name);
-  return cleanMetadataString(value, 1_000);
+  return cleanMetadataString(value, 1000);
 };
 
 export const buildLiteEmailPayload = ({

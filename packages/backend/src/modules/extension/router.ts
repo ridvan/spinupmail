@@ -24,11 +24,13 @@ const extensionCallbackQuerySchema = extensionRedirectQuerySchema.extend({
 });
 
 const appendResponseHeaders = (target: Headers, source: Headers | null) => {
-  if (!source) return;
+  if (!source) {
+    return;
+  }
 
   const getSetCookie = (
     source as Headers & {
-      getSetCookie?: () => string[];
+      getSetCookie?: () => Array<string>;
     }
   ).getSetCookie;
 

@@ -3,14 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite dev --port 3000",
-    "build": "vite build",
+    "dev": "vp dev --port 3000",
+    "build": "vp build",
     "typecheck": "tsc -b --noEmit",
-    "preview": "vite build && vite preview",
-    "test": "vitest run",
-    "lint": "eslint",
-    "format": "prettier",
-    "check": "prettier --write . && eslint --fix",
+    "preview": "vp build && vp preview",
+    "test": "vp test run",
+    "lint": "vp lint",
+    "format": "vp fmt",
+    "check": "vp fmt . && vp lint --fix",
     "deploy": "pnpm exec cf deploy",
     "cf-typegen": "cf workers types"
   },
@@ -46,7 +46,6 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
-    "@tanstack/eslint-config": "^0.5.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
@@ -56,10 +55,9 @@
     "@vitejs/plugin-react": "^6.4.0",
     "cf": "^1.4.0",
     "jsdom": "^31.3.0",
-    "prettier": "^3.10.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.4.6",
-    "vitest": "^5.1.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
     "web-vitals": "^6.2.3"
   }
 }

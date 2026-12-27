@@ -3,14 +3,10 @@ import type { ApiKeyRow } from "@/features/settings/types/api-key.types";
 import { authClient } from "@/lib/auth";
 import { queryKeys } from "@/lib/query-keys";
 
-type ApiKeyListResponse = NonNullable<
-  Awaited<ReturnType<typeof authClient.apiKey.list>>["data"]
->;
-
-type ApiKeyListItem = ApiKeyListResponse["apiKeys"][number];
-
 const isExtensionManagedMetadata = (value: unknown) => {
-  if (!value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object") {
+    return false;
+  }
   return (value as { type?: unknown }).type === "extension-managed";
 };
 
@@ -34,7 +30,9 @@ const normalizeApiKeyRow = (row: {
 });
 
 const getCreatedAtTimestamp = (value: string | null) => {
-  if (!value) return Number.NEGATIVE_INFINITY;
+  if (!value) {
+    return Number.NEGATIVE_INFINITY;
+  }
 
   const timestamp = Date.parse(value);
   return Number.isNaN(timestamp) ? Number.NEGATIVE_INFINITY : timestamp;
@@ -54,7 +52,7 @@ export const useApiKeysQuery = () => {
 
       return rows
         .filter(item => !isExtensionManagedMetadata(item.metadata))
-        .map((item: ApiKeyListItem) => normalizeApiKeyRow(item))
+        .map(item => normalizeApiKeyRow(item))
         .sort(
           (a: ApiKeyRow, b: ApiKeyRow) =>
             getCreatedAtTimestamp(b.createdAt) -
@@ -78,7 +76,7 @@ export const useCreateApiKeyMutation = () => {
         throw new Error(result.error.message || "Unable to create API key");
       }
 
-      return result.data as { key?: string } | null;
+      return result.data;
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys });

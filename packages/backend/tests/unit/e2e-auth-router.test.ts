@@ -17,7 +17,7 @@ vi.mock("@/modules/inbound-email/repo", () => ({
 }));
 
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { TestHelpers } from "better-auth/plugins";
 import type { AppHonoEnv } from "@/app/types";
 import { createE2EAuthTestRouter } from "@/modules/e2e-auth/router";
@@ -141,7 +141,7 @@ describe("e2e auth router", () => {
   });
 
   it("cleans up organizations before users and ignores duplicates", async () => {
-    const events: string[] = [];
+    const events: Array<string> = [];
     const deleteOrganization = vi.fn(async (organizationId: string) => {
       events.push(`org:${organizationId}`);
     });

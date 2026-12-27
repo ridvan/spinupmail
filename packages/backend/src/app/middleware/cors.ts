@@ -1,4 +1,4 @@
-import type { Hono } from "hono";
+import type { Context, Hono } from "hono";
 import { cors } from "hono/cors";
 import type { AppHonoEnv } from "@/app/types";
 import { getAllowedOrigins } from "@/shared/env";
@@ -7,8 +7,10 @@ export const registerCorsMiddleware = (app: Hono<AppHonoEnv>) => {
   app.use(
     "/api/*",
     cors({
-      origin: (origin, c) => {
-        if (!origin) return null;
+      origin: (origin, c: Context<AppHonoEnv>) => {
+        if (!origin) {
+          return null;
+        }
         const allowed = getAllowedOrigins(c.env);
         return allowed.includes(origin) ? origin : null;
       },

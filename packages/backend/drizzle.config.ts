@@ -6,7 +6,7 @@ function getLocalD1DB() {
   try {
     const basePath = path.resolve(".wrangler");
     const dbFile = fs
-      .readdirSync(basePath, { encoding: "utf-8", recursive: true })
+      .readdirSync(basePath, { encoding: "utf8", recursive: true })
       .find(f => f.endsWith(".sqlite"));
 
     if (!dbFile) {
@@ -15,8 +15,8 @@ function getLocalD1DB() {
 
     const url = path.resolve(basePath, dbFile);
     return url;
-  } catch (err) {
-    console.log(`Error  ${err}`);
+  } catch (error) {
+    console.log(`Error  ${error}`);
   }
 }
 

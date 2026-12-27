@@ -14,7 +14,7 @@ const renderSql = (fragment: unknown) =>
 const createQueryChain = () => {
   const state: {
     where?: unknown;
-    orderBy?: unknown[];
+    orderBy?: Array<unknown>;
     limit?: number;
     offset?: number;
   } = {};
@@ -25,7 +25,7 @@ const createQueryChain = () => {
       state.where = value;
       return chain;
     }),
-    orderBy: vi.fn((...values: unknown[]) => {
+    orderBy: vi.fn((...values: Array<unknown>) => {
       state.orderBy = values;
       return chain;
     }),
@@ -57,7 +57,7 @@ describe("email addresses repo", () => {
       organizationId: "org-1",
       page: 3,
       pageSize: 25,
-      search: " %_Foo\\Bar ",
+      search: String.raw` %_Foo\Bar `,
       sortBy: "address",
       sortDirection: "asc",
     });
@@ -67,7 +67,7 @@ describe("email addresses repo", () => {
     const where = renderSql(state.where);
     expect(where.sql).toContain('lower("email_addresses"."address") like ?');
     expect(where.sql).toContain("escape '");
-    expect(where.params).toEqual(["org-1", "%\\%\\_foo\\\\bar%"]);
+    expect(where.params).toEqual(["org-1", String.raw`%\%\_foo\\bar%`]);
   });
 
   it("sorts by recent activity using a stable id tie-breaker", () => {
@@ -133,7 +133,7 @@ describe("email addresses repo", () => {
 
     expect(chain.get).toHaveBeenCalledTimes(1);
     const where = renderSql(state.where);
-    expect(where.params).toEqual(["org-1", "%foo\\_bar%"]);
+    expect(where.params).toEqual(["org-1", String.raw`%foo\_bar%`]);
   });
 
   it("inserts addresses with organization caps, expiry timestamps, and autocreate flags", async () => {

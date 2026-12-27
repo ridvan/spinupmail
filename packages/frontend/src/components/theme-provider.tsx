@@ -37,7 +37,9 @@ const getStoredTheme = (storageKey: string, defaultTheme: Theme): Theme => {
 };
 
 const resolveTheme = (theme: Theme) => {
-  if (theme !== "system") return theme;
+  if (theme !== "system") {
+    return theme;
+  }
   return window.matchMedia(THEME_MEDIA_QUERY).matches ? "dark" : "light";
 };
 
@@ -70,18 +72,24 @@ export function ThemeProvider({
       };
 
       const handleStorageChange = (event: StorageEvent) => {
-        if (event.key && event.key !== storageKey) return;
+        if (event.key && event.key !== storageKey) {
+          return;
+        }
         handleThemeStoreChange();
       };
 
       const handleThemeChangeEvent = (event: Event) => {
         const customEvent = event as CustomEvent<{ storageKey?: string }>;
-        if (customEvent.detail?.storageKey !== storageKey) return;
+        if (customEvent.detail?.storageKey !== storageKey) {
+          return;
+        }
         handleThemeStoreChange();
       };
 
       const handleSystemThemeChange = () => {
-        if (getSnapshot() !== "system") return;
+        if (getSnapshot() !== "system") {
+          return;
+        }
         applyTheme("system");
       };
 
@@ -131,12 +139,13 @@ export function ThemeProvider({
   );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// oxlint-disable-next-line react-refresh/only-export-components
 export const useTheme = () => {
   const context = useContext(ThemeProviderContext);
 
-  if (context === undefined)
+  if (context === undefined) {
     throw new Error("useTheme must be used within a ThemeProvider");
+  }
 
   return context;
 };

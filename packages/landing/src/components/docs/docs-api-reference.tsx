@@ -82,7 +82,9 @@ function ApiFieldTable({
   fields: Array<ApiFieldSpec>;
   showRequirement?: boolean;
 }) {
-  if (fields.length === 0) return null;
+  if (fields.length === 0) {
+    return null;
+  }
 
   return (
     <ApiTableShell title={caption}>
@@ -213,7 +215,9 @@ function ApiCodePanel({
   const languageLabel = formatCodeLanguageLabel(language);
 
   useEffect(() => {
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined") {
+      return;
+    }
 
     const root = document.documentElement;
     const syncTheme = () => {
@@ -234,7 +238,9 @@ function ApiCodePanel({
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") {
+      return;
+    }
 
     let cancelled = false;
 
@@ -246,13 +252,17 @@ function ApiCodePanel({
           theme: getDocsTheme(isDark),
         });
 
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
 
         startTransition(() => {
           setHighlightedCode(html);
         });
       } catch {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
 
         startTransition(() => {
           setHighlightedCode(null);
@@ -268,7 +278,9 @@ function ApiCodePanel({
   }, [code, isDark, language]);
 
   const onCopy = async () => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") {
+      return;
+    }
 
     try {
       await navigator.clipboard.writeText(code);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -40,22 +40,16 @@ export function DocsSidebar({
     initialOpenState(currentSlug)
   );
 
-  useEffect(() => {
-    if (!currentSlug) {
-      return;
-    }
-
-    const activeGroup = docsNavGroups.find(group =>
-      group.slugs.includes(currentSlug)
+  const [previousSlug, setPreviousSlug] = useState(currentSlug);
+  if (previousSlug !== currentSlug) {
+    setPreviousSlug(currentSlug);
+    const activeGroup = docsNavGroups.find(
+      group => currentSlug && group.slugs.includes(currentSlug)
     );
-    if (!activeGroup) {
-      return;
+    if (activeGroup) {
+      setOpenGroups(prev => ({ ...prev, [activeGroup.id]: true }));
     }
-
-    setOpenGroups(prev =>
-      prev[activeGroup.id] ? prev : { ...prev, [activeGroup.id]: true }
-    );
-  }, [currentSlug]);
+  }
 
   return (
     <aside className={cn("docs-sidebar flex h-full flex-col", className)}>
@@ -146,7 +140,9 @@ export function DocsSidebar({
                 <ul className="space-y-1 pb-2.5 pl-9 pr-3 pt-1">
                   {group.slugs.map(slug => {
                     const page = getDocPageBySlug(slug);
-                    if (!page) return null;
+                    if (!page) {
+                      return null;
+                    }
 
                     const isActive = slug === currentSlug;
 

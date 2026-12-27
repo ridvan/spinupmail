@@ -41,7 +41,9 @@ export const createAdminRouter = () => {
   router.get(
     "/admin/activity",
     zValidator("query", adminActivityQuerySchema, (result, c) => {
-      if (!result.success) return c.json({ error: "invalid admin query" }, 400);
+      if (!result.success) {
+        return c.json({ error: "invalid admin query" }, 400);
+      }
       return undefined;
     }),
     async c => {
@@ -60,7 +62,9 @@ export const createAdminRouter = () => {
   router.get(
     "/admin/organizations",
     zValidator("query", adminPaginationQuerySchema, (result, c) => {
-      if (!result.success) return c.json({ error: "invalid admin query" }, 400);
+      if (!result.success) {
+        return c.json({ error: "invalid admin query" }, 400);
+      }
       return undefined;
     }),
     async c => {
@@ -79,7 +83,9 @@ export const createAdminRouter = () => {
   router.get(
     "/admin/users/:id",
     zValidator("param", idParamSchema, (result, c) => {
-      if (!result.success) return c.json({ error: "invalid admin user" }, 400);
+      if (!result.success) {
+        return c.json({ error: "invalid admin user" }, 400);
+      }
       return undefined;
     }),
     async c => {
@@ -94,8 +100,9 @@ export const createAdminRouter = () => {
   router.get(
     "/admin/organizations/:id",
     zValidator("param", idParamSchema, (result, c) => {
-      if (!result.success)
+      if (!result.success) {
         return c.json({ error: "invalid admin organization" }, 400);
+      }
       return undefined;
     }),
     async c => {
@@ -113,7 +120,9 @@ export const createAdminRouter = () => {
   router.get(
     "/admin/api-keys",
     zValidator("query", adminPaginationQuerySchema, (result, c) => {
-      if (!result.success) return c.json({ error: "invalid admin query" }, 400);
+      if (!result.success) {
+        return c.json({ error: "invalid admin query" }, 400);
+      }
       return undefined;
     }),
     async c => {
@@ -132,7 +141,9 @@ export const createAdminRouter = () => {
   router.get(
     "/admin/anomalies",
     zValidator("query", adminAnomaliesQuerySchema, (result, c) => {
-      if (!result.success) return c.json({ error: "invalid admin query" }, 400);
+      if (!result.success) {
+        return c.json({ error: "invalid admin query" }, 400);
+      }
       return undefined;
     }),
     async c => {
@@ -156,8 +167,9 @@ export const createAdminRouter = () => {
   router.post(
     "/admin/audit-events",
     zValidator("json", adminRecordAuditEventRequestSchema, (result, c) => {
-      if (!result.success)
+      if (!result.success) {
         return c.json({ error: "invalid admin audit event" }, 400);
+      }
       return undefined;
     }),
     async c => {
@@ -177,8 +189,9 @@ export const createAdminRouter = () => {
   router.post(
     "/admin/user-actions",
     zValidator("json", adminUserActionRequestSchema, (result, c) => {
-      if (!result.success)
+      if (!result.success) {
         return c.json({ error: "invalid admin user action" }, 400);
+      }
       return undefined;
     }),
     async c => {
@@ -212,12 +225,16 @@ export const createAdminRouter = () => {
           actorRole: session.user.role,
           input,
         });
-        if (result instanceof Response) return result;
+        if (result instanceof Response) {
+          return result;
+        }
         return c.json(result, 200);
       } catch (error) {
         const response = getAdminActionErrorResponse(error);
         if (response) {
-          if ("response" in response) return response.response;
+          if ("response" in response) {
+            return response.response;
+          }
           return c.json(response.body, response.status);
         }
         throw error;

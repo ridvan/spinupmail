@@ -1,7 +1,8 @@
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
+import type { Context } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import type { TestCookie, TestHelpers } from "better-auth/plugins";
+import type { TestHelpers } from "better-auth/plugins";
 import type { AppHonoEnv } from "@/app/types";
 import { createEmailAddress } from "@/modules/email-addresses/service";
 import { findAddressByIdAndOrganization } from "@/modules/emails/repo";
@@ -54,27 +55,9 @@ const cleanupSchema = z.object({
   userIds: z.array(z.string().trim().min(1)).optional(),
 });
 
-type AuthTestContext = Awaited<AppHonoEnv["Variables"]["auth"]["$context"]>;
-
 const getTestContext = async (c: Context<AppHonoEnv>) => {
   const auth = c.get("auth");
-  const ctx = (await auth.$context) as AuthTestContext & {
-    test?: TestHelpers;
-    internalAdapter: {
-      findUserByEmail: (
-        email: string,
-        options: { includeAccounts: boolean }
-      ) => Promise<{ user?: { id: string } } | null>;
-      updateUser: (
-        userId: string,
-        data: Record<string, unknown>
-      ) => Promise<unknown>;
-      updateSession: (
-        sessionToken: string,
-        data: Record<string, unknown>
-      ) => Promise<unknown>;
-    };
-  };
+  const ctx = await auth.$context;
 
   if (!ctx.test) {
     throw new Error("Better Auth test utils are not enabled.");
@@ -109,7 +92,9 @@ const createOrganizationForUser = async (
   userId: string,
   options?: z.infer<typeof organizationSchema>
 ) => {
-  if (!options) return null;
+  if (!options) {
+    return null;
+  }
   if (!test.createOrganization || !test.saveOrganization || !test.addMember) {
     throw new Error("Organization helpers are unavailable.");
   }
@@ -133,7 +118,7 @@ const createOrganizationForUser = async (
   return organization;
 };
 
-const uniq = (values?: string[]) =>
+const uniq = (values?: Array<string>) =>
   Array.from(
     new Set((values ?? []).map(value => value.trim()).filter(Boolean))
   );
@@ -196,8 +181,8 @@ export const createE2EAuthTestRouter = () => {
       const { ctx, test } = await getTestContext(c);
       const user = await test.saveUser(
         test.createUser({
-          ...(payload.email ? { email: payload.email.trim() } : {}),
-          ...(payload.name ? { name: payload.name.trim() } : {}),
+          ...(payload.email ? { email: payload.email.trim() } : null),
+          ...(payload.name ? { name: payload.name.trim() } : null),
         })
       );
       if (payload.platformRole) {
@@ -223,7 +208,7 @@ export const createE2EAuthTestRouter = () => {
       return c.json({
         userId: user.id,
         organizationId: organization ? String(organization.id) : null,
-        cookies: login.cookies as TestCookie[],
+        cookies: login.cookies,
       });
     }
   );
@@ -236,7 +221,9 @@ export const createE2EAuthTestRouter = () => {
       const { test } = await getTestContext(c);
 
       for (const organizationId of uniq(payload.organizationIds)) {
-        if (!test.deleteOrganization) continue;
+        if (!test.deleteOrganization) {
+          continue;
+        }
         await test.deleteOrganization(organizationId).catch(() => undefined);
       }
 

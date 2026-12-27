@@ -23,7 +23,8 @@ import {
 } from "./abuse";
 import { normalizeInboundRawSize } from "./diagnostics";
 import { toStoredHeadersJson } from "./dto";
-import { readInboundMessage, type InboundMessage } from "./message";
+import { readInboundMessage } from "./message";
+import type { InboundMessage } from "./message";
 import {
   shouldAcceptSenderDomain,
   validateAddressAvailability,
@@ -32,9 +33,10 @@ import {
   findAddressByRecipient,
   findInboundEmailByAddressAndMessageId,
   insertInboundEmail,
-  type InboxLimits,
 } from "./repo";
-import { createInboundReporter, type InboundReporter } from "./reporter";
+import type { InboxLimits } from "./repo";
+import { createInboundReporter } from "./reporter";
+import type { InboundReporter } from "./reporter";
 import { persistAttachments, persistRawEmailToR2 } from "./storage";
 
 type InboundRequest = {
@@ -100,7 +102,7 @@ const resolveInbox = async ({
 
   return {
     addressId: address.id,
-    organizationId: address.organizationId!,
+    organizationId: availability.organizationId,
     userId: address.userId,
     meta: address.meta,
   };
@@ -272,7 +274,7 @@ const scheduleFollowUps = (
   inbox: RecipientInbox,
   emailId: string,
   content: InboundMessage,
-  clearedObjectKeys: string[]
+  clearedObjectKeys: Array<string>
 ) => {
   const location = {
     env,
@@ -298,7 +300,7 @@ const scheduleFollowUps = (
     });
   };
   ctx.waitUntil(
-    storeFiles().catch(error =>
+    storeFiles().catch((error: unknown) =>
       report.failure(
         "inbound_storage_failed",
         "Inbound email storage persistence failed",
@@ -309,13 +311,14 @@ const scheduleFollowUps = (
 
   if (clearedObjectKeys.length > 0 && env.R2_BUCKET) {
     ctx.waitUntil(
-      deleteR2Objects(env.R2_BUCKET, clearedObjectKeys).catch(error =>
-        report.failure(
-          "inbound_storage_failed",
-          "Failed to clean stored files after inbox limit cleanup",
-          error,
-          { reason: "limit_cleanup_failed" }
-        )
+      deleteR2Objects(env.R2_BUCKET, clearedObjectKeys).catch(
+        (error: unknown) =>
+          report.failure(
+            "inbound_storage_failed",
+            "Failed to clean stored files after inbox limit cleanup",
+            error,
+            { reason: "limit_cleanup_failed" }
+          )
       )
     );
   }
@@ -324,7 +327,7 @@ const scheduleFollowUps = (
     dispatchEmailReceivedEvent({
       ...location,
       attachmentCount: content.attachments.length,
-    }).catch(error =>
+    }).catch((error: unknown) =>
       report.failure(
         "integration_dispatch_failed",
         "Integration dispatch failed after inbound email receipt",
@@ -338,7 +341,9 @@ const scheduleFollowUps = (
     ctx.waitUntil(
       message
         .forward(forwardTo)
-        .catch(error => report.info("Forward failed", { forwardTo, error }))
+        .catch((error: unknown) =>
+          report.info("Forward failed", { forwardTo, error })
+        )
     );
   }
 };
@@ -347,14 +352,18 @@ const receiveEmail = async (request: InboundRequest) => {
   const { message, env, report } = request;
 
   const inbox = await resolveInbox(request);
-  if (!inbox) return;
+  if (!inbox) {
+    return;
+  }
 
   const emailId = crypto.randomUUID();
   const messageId = message.headers.get("message-id");
   report.addContext({ messageId });
 
   const accepted = await checkSenderPolicies(request, inbox, messageId);
-  if (!accepted) return;
+  if (!accepted) {
+    return;
+  }
 
   report.addContext({ emailId });
   const rawSize = normalizeInboundRawSize(message.rawSize);
@@ -377,7 +386,9 @@ const receiveEmail = async (request: InboundRequest) => {
     { id: emailId, messageId, rawSize: rawSize.value },
     content
   );
-  if (!stored) return;
+  if (!stored) {
+    return;
+  }
 
   if (accepted.abuseContext) {
     try {

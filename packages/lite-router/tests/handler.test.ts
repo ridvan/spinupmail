@@ -2,12 +2,8 @@ import type {
   ExecutionContext,
   ForwardableEmailMessage,
 } from "@cloudflare/workers-types";
-import {
-  handleLiteEmail,
-  verifyLiteWebhookRequest,
-  type LiteEmailWebhookPayload,
-  type LiteRouterEnv,
-} from "../src";
+import { handleLiteEmail, verifyLiteWebhookRequest } from "../src";
+import type { LiteEmailWebhookPayload, LiteRouterEnv } from "../src";
 
 const rawEmail = ({
   body = "Hello from lite router",
@@ -137,7 +133,7 @@ describe("lite email handler", () => {
     );
 
     await handleLiteEmail(message, buildEnv(), ctx, {
-      fetch: fetchMock as typeof fetch,
+      fetch: fetchMock,
       now: () => new Date("2026-06-06T12:00:00.000Z"),
       createEventId: () => "evt_1",
       createNonce: () => "nonce_1",
@@ -154,7 +150,9 @@ describe("lite email handler", () => {
       now: () => new Date("2026-06-06T12:00:00.000Z"),
     });
     expect(verification.ok).toBe(true);
-    if (!verification.ok) return;
+    if (!verification.ok) {
+      return;
+    }
 
     const payload = JSON.parse(verification.body) as LiteEmailWebhookPayload;
     expect(payload).toMatchObject({
@@ -188,7 +186,7 @@ describe("lite email handler", () => {
       buildEnv({ LITE_WEBHOOK_BEARER_TOKEN: "receiver-token" }),
       ctx,
       {
-        fetch: fetchMock as typeof fetch,
+        fetch: fetchMock,
         now: () => new Date("2026-06-06T12:00:00.000Z"),
         createEventId: () => "evt_1",
         createNonce: () => "nonce_1",
@@ -335,7 +333,9 @@ describe("lite email handler", () => {
       now: () => new Date("2026-06-06T12:00:00.000Z"),
     });
     expect(verification.ok).toBe(true);
-    if (!verification.ok) return;
+    if (!verification.ok) {
+      return;
+    }
 
     const payload = JSON.parse(verification.body) as LiteEmailWebhookPayload;
     expect(payload.bodies.text).toBe("abcde");
@@ -369,7 +369,9 @@ describe("lite email handler", () => {
       now: () => new Date("2026-06-06T12:00:00.000Z"),
     });
     expect(verification.ok).toBe(true);
-    if (!verification.ok) return;
+    if (!verification.ok) {
+      return;
+    }
 
     const payload = JSON.parse(verification.body) as LiteEmailWebhookPayload;
     expect(payload.raw.included).toBe(true);
@@ -399,7 +401,9 @@ describe("lite email handler", () => {
       now: () => new Date("2026-06-06T12:00:00.000Z"),
     });
     expect(verification.ok).toBe(true);
-    if (!verification.ok) return;
+    if (!verification.ok) {
+      return;
+    }
 
     const payload = JSON.parse(verification.body) as LiteEmailWebhookPayload;
     expect(hasUnsafeControlCharacter(payload.subject ?? "")).toBe(false);

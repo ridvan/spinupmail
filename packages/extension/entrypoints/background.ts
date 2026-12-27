@@ -148,7 +148,9 @@ const pollLatestEmails = async () => {
     ]
   );
 
-  if (!authState || !notificationSettings.enabled) return;
+  if (!authState || !notificationSettings.enabled) {
+    return;
+  }
 
   const nextState = {
     ...currentPollState,
@@ -174,7 +176,9 @@ const pollLatestEmails = async () => {
         continue;
       }
 
-      if (lastReceivedAtMs <= previousActivity) continue;
+      if (lastReceivedAtMs <= previousActivity) {
+        continue;
+      }
 
       const emails = await extensionApi.listEmails(authState, {
         addressId: address.id,
@@ -284,7 +288,9 @@ export default defineBackground(() => {
   });
 
   browser.alarms.onAlarm.addListener(alarm => {
-    if (alarm.name !== POLL_ALARM_NAME) return;
+    if (alarm.name !== POLL_ALARM_NAME) {
+      return;
+    }
     void pollLatestEmails();
   });
 
@@ -311,7 +317,7 @@ export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     void handleRuntimeMessage(message as RuntimeMessage)
       .then(sendResponse)
-      .catch(error => {
+      .catch((error: unknown) => {
         sendResponse({
           error: toRuntimeErrorMessage(error),
           ok: false,

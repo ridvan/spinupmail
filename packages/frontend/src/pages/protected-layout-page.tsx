@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Outlet, useMatches, useNavigate, type UIMatch } from "react-router";
+import { Outlet, useMatches, useNavigate } from "react-router";
 import { AppCommandMenu } from "@/components/app-command-menu";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -53,12 +53,14 @@ export const ProtectedLayoutPage = () => {
 
   const [signOutError, setSignOutError] = React.useState<string | null>(null);
 
-  const pageTitle = resolveRouteTitle(matches as UIMatch[]);
+  const pageTitle = resolveRouteTitle(matches);
 
   useHashNavigation();
 
   React.useEffect(() => {
-    if (isLoading || user) return;
+    if (isLoading || user) {
+      return;
+    }
     void navigate("/sign-in", { replace: true });
   }, [isLoading, navigate, user]);
 

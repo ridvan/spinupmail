@@ -30,7 +30,7 @@ const backendCommand =
   `--var BETTER_AUTH_BASE_URL:${e2eAuthBaseUrl} ` +
   `--var CORS_ORIGIN:${e2eFrontendBaseUrl}`;
 const frontendCommand = process.env.CI
-  ? `pnpm -C ../frontend build && pnpm -C ../frontend exec vite preview --host 127.0.0.1 --port ${new URL(e2eFrontendBaseUrl).port} --strictPort`
+  ? `pnpm -C ../frontend build && pnpm -C ../frontend exec vp preview --host 127.0.0.1 --port ${new URL(e2eFrontendBaseUrl).port} --strictPort`
   : // Vite allows one dev server per project; e2e must run next to a developer's own.
     `pnpm -C ../frontend dev --host 127.0.0.1 --port ${new URL(e2eFrontendBaseUrl).port} --strictPort --bypass-lock`;
 

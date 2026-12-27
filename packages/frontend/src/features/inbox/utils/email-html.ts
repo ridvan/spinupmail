@@ -1,7 +1,5 @@
-import {
-  prepareEmailHtmlForRender as prepareEmailHtml,
-  type PrepareEmailHtmlOptions,
-} from "@spinupmail/email-html/browser";
+import { prepareEmailHtmlForRender as prepareEmailHtml } from "@spinupmail/email-html/browser";
+import type { PrepareEmailHtmlOptions } from "@spinupmail/email-html/browser";
 import { resolveApiUrl } from "@/lib/api";
 
 const HOST_STYLES = `

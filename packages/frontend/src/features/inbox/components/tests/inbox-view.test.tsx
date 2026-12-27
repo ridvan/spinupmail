@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { fireEvent, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { MemoryRouter } from "react-router";
 import { EmptyEmailSelected } from "@/features/inbox/components/empty-email-selected";
 import { InboxView } from "@/features/inbox/components/inbox-view";
@@ -48,7 +48,7 @@ const inboxEmail: InboxViewProps["emails"][number] = {
   hasText: false,
   attachmentCount: 0,
   receivedAt: "2026-03-09T00:00:00.000Z",
-  receivedAtMs: 1741478400000,
+  receivedAtMs: 1_741_478_400_000,
 };
 
 const renderInboxView = (props: Partial<InboxViewProps> = {}) =>
@@ -182,7 +182,7 @@ describe("InboxView", () => {
               hasText: false,
               attachmentCount: 0,
               receivedAt: "2026-03-09T00:00:00.000Z",
-              receivedAtMs: 1741478400000,
+              receivedAtMs: 1_741_478_400_000,
             },
           ]}
           emailsLoading={false}
@@ -208,9 +208,9 @@ describe("InboxView", () => {
       selectedAddressId: null,
     });
 
-    const searchInput = screen.getByRole("searchbox", {
+    const searchInput = screen.getByRole<HTMLInputElement>("searchbox", {
       name: "Search emails",
-    }) as HTMLInputElement;
+    });
     expect(searchInput.placeholder).toBe("Search this inbox...");
     expect(searchInput.disabled).toBe(true);
   });
@@ -269,11 +269,9 @@ describe("InboxView", () => {
 
     expect(screen.getByText("1 of 30")).toBeTruthy();
     expect(
-      (
-        screen.getByRole("button", {
-          name: "Go to previous page",
-        }) as HTMLButtonElement
-      ).disabled
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Go to previous page",
+      }).disabled
     ).toBe(true);
   });
 
@@ -376,7 +374,7 @@ describe("InboxView", () => {
               hasText: true,
               attachmentCount: 0,
               receivedAt: "2026-03-09T00:00:00.000Z",
-              receivedAtMs: 1741478400000,
+              receivedAtMs: 1_741_478_400_000,
             },
           ]}
           emailsLoading={false}

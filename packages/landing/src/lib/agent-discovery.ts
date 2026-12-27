@@ -6,12 +6,16 @@ const CONTENT_SIGNAL = "ai-train=yes, search=yes, ai-input=yes";
 
 const normalizeUrl = (value: string | undefined) => {
   const trimmed = value?.trim();
-  if (!trimmed) return undefined;
+  if (!trimmed) {
+    return undefined;
+  }
   return trimmed.replace(/\/+$/, "");
 };
 
 const absoluteUrl = (pathOrUrl: string) => {
-  if (/^https?:\/\//.test(pathOrUrl)) return pathOrUrl;
+  if (/^https?:\/\//.test(pathOrUrl)) {
+    return pathOrUrl;
+  }
   return `${siteConfig.siteUrl}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
 };
 

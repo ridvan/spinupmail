@@ -1,10 +1,5 @@
-import {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { IconSvgElement } from "@hugeicons/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useLocation, useNavigate } from "react-router";
@@ -20,7 +15,7 @@ type HashTabSection = {
 };
 
 type HashTabsPageProps = {
-  sections: HashTabSection[];
+  sections: Array<HashTabSection>;
   ariaLabel: string;
   defaultSection: string;
   forcedSection?: string;
@@ -88,7 +83,9 @@ export const HashTabsPage = ({
       )}
       value={activeSection}
       onValueChange={value => {
-        if (forcedSection && sectionIds.has(forcedSection)) return;
+        if (forcedSection && sectionIds.has(forcedSection)) {
+          return;
+        }
 
         const nextSection = getActiveHashSection({
           hash: String(value),
@@ -97,7 +94,9 @@ export const HashTabsPage = ({
         });
         const nextHash = `#${nextSection}`;
 
-        if (location.hash === nextHash) return;
+        if (location.hash === nextHash) {
+          return;
+        }
 
         void navigate(
           {

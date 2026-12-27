@@ -53,6 +53,15 @@ const toErrorMessage = (error: unknown, fallback: string) => {
   return fallback;
 };
 
+const copyToClipboard = async (value: string, successMessage: string) => {
+  try {
+    await navigator.clipboard.writeText(value);
+    toast.success(successMessage);
+  } catch {
+    toast.error("Could not copy to clipboard.");
+  }
+};
+
 export const OrganizationSettingsPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -97,17 +106,10 @@ export const OrganizationSettingsPage = () => {
     toast.error(message);
   };
 
-  const copyToClipboard = async (value: string, successMessage: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      toast.success(successMessage);
-    } catch {
-      toast.error("Could not copy to clipboard.");
-    }
-  };
-
   const handleRenameOrganization = async (organizationName: string) => {
-    if (!canManage) return;
+    if (!canManage) {
+      return;
+    }
     setErrorMessage(null);
 
     try {
@@ -120,7 +122,9 @@ export const OrganizationSettingsPage = () => {
   };
 
   const handleDeleteOrganization = async (confirmationName: string) => {
-    if (!activeOrganization || !isOwner) return;
+    if (!activeOrganization || !isOwner) {
+      return;
+    }
     setErrorMessage(null);
 
     try {
@@ -131,7 +135,7 @@ export const OrganizationSettingsPage = () => {
       toast.success("Organization deleted.");
 
       if (result.deletedActiveOrganization) {
-        navigate(
+        void navigate(
           result.fallbackOrganizationId || result.fallbackSelectionFailed
             ? "/"
             : "/onboarding/organization",
@@ -151,7 +155,9 @@ export const OrganizationSettingsPage = () => {
     email: string;
     role: "member" | "admin";
   }) => {
-    if (!canManage) return null;
+    if (!canManage) {
+      return null;
+    }
     setErrorMessage(null);
 
     try {
@@ -168,7 +174,9 @@ export const OrganizationSettingsPage = () => {
   };
 
   const handleCancelInvite = async (invitationId: string) => {
-    if (!canManage) return;
+    if (!canManage) {
+      return;
+    }
     setErrorMessage(null);
 
     try {
@@ -180,10 +188,14 @@ export const OrganizationSettingsPage = () => {
   };
 
   const handleToggleAdmin = async (memberId: string, role: string) => {
-    if (!canManage) return;
+    if (!canManage) {
+      return;
+    }
     setErrorMessage(null);
 
-    if (role !== "member" && role !== "admin") return;
+    if (role !== "member" && role !== "admin") {
+      return;
+    }
 
     try {
       await updateMemberRoleMutation.mutateAsync({
@@ -201,7 +213,9 @@ export const OrganizationSettingsPage = () => {
   };
 
   const handleRemoveMember = async (memberId: string) => {
-    if (!canManage) return;
+    if (!canManage) {
+      return;
+    }
     setErrorMessage(null);
 
     try {

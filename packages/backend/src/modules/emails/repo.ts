@@ -33,7 +33,9 @@ const tokenizeEmailSearch = (value: string) =>
 
 const buildEmailSearchMatchQuery = (value: string) => {
   const tokens = tokenizeEmailSearch(value);
-  if (tokens.length === 0) return null;
+  if (tokens.length === 0) {
+    return null;
+  }
 
   const hasTrailingWhitespace = /\s$/.test(value);
 
@@ -321,7 +323,7 @@ export const countSearchEmailsForAddress = async ({
 export const findAttachmentCountsForEmails = (
   db: AppDb,
   organizationId: string,
-  emailIds: string[]
+  emailIds: Array<string>
 ) => {
   if (emailIds.length === 0) {
     return Promise.resolve([] as Array<{ emailId: string; count: number }>);

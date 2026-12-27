@@ -244,16 +244,18 @@ test.describe("spinupmail app behaviors", () => {
         "<p>Tracked email</p>",
         '<img src="//tracker.test/src">',
         '<img src="HTTPS://tracker.test/upper">',
-        '<img src="/\\tracker.test/backslash">',
+        String.raw`<img src="/\tracker.test/backslash">`,
         '<img srcset="//tracker.test/srcset 1x">',
         `<p style="background:image-set('https://tracker.test/image-set' 1x)">a</p>`,
         `<p style="background:u\\72l('https://tracker.test/escaped')">b</p>`,
         "<style>p{background:url(//tracker.test/style)}</style>",
       ].join(""),
     });
-    const requests: string[] = [];
+    const requests: Array<string> = [];
     page.on("request", request => {
-      if (request.url().includes("tracker.test")) requests.push(request.url());
+      if (request.url().includes("tracker.test")) {
+        requests.push(request.url());
+      }
     });
 
     await page.goto(`/inbox/${address.id}/${email.id}`);

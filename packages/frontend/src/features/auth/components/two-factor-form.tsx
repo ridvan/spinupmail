@@ -33,7 +33,9 @@ const verificationSchema = z.discriminatedUnion("verificationMethod", [
 ]);
 
 const getErrorMessage = (error: unknown, fallback: string) => {
-  if (error instanceof Error && error.message) return error.message;
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
   return fallback;
 };
 
@@ -105,9 +107,8 @@ export const TwoFactorForm = ({ onSuccess }: TwoFactorFormProps) => {
         void form.handleSubmit();
       }}
     >
-      <form.Field
-        name="verificationMethod"
-        children={field => (
+      <form.Field name="verificationMethod">
+        {field => (
           <div className="grid grid-cols-2 gap-2">
             <Button
               onClick={() => {
@@ -131,15 +132,13 @@ export const TwoFactorForm = ({ onSuccess }: TwoFactorFormProps) => {
             </Button>
           </div>
         )}
-      />
+      </form.Field>
 
-      <form.Subscribe
-        selector={state => state.values.verificationMethod}
-        children={verificationMethod =>
+      <form.Subscribe selector={state => state.values.verificationMethod}>
+        {verificationMethod =>
           verificationMethod === "totp" ? (
-            <form.Field
-              name="otpCode"
-              children={field => {
+            <form.Field name="otpCode">
+              {field => {
                 const isInvalid =
                   field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -158,7 +157,7 @@ export const TwoFactorForm = ({ onSuccess }: TwoFactorFormProps) => {
                       onBlur={field.handleBlur}
                       onChange={value =>
                         field.handleChange(
-                          value.replace(/\D/g, "").slice(0, OTP_LENGTH)
+                          value.replaceAll(/\D/g, "").slice(0, OTP_LENGTH)
                         )
                       }
                     >
@@ -182,11 +181,10 @@ export const TwoFactorForm = ({ onSuccess }: TwoFactorFormProps) => {
                   </Field>
                 );
               }}
-            />
+            </form.Field>
           ) : (
-            <form.Field
-              name="backupCode"
-              children={field => {
+            <form.Field name="backupCode">
+              {field => {
                 const isInvalid =
                   field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -212,14 +210,13 @@ export const TwoFactorForm = ({ onSuccess }: TwoFactorFormProps) => {
                   </Field>
                 );
               }}
-            />
+            </form.Field>
           )
         }
-      />
+      </form.Subscribe>
 
-      <form.Field
-        name="trustDevice"
-        children={field => (
+      <form.Field name="trustDevice">
+        {field => (
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <input
               checked={field.state.value}
@@ -230,7 +227,7 @@ export const TwoFactorForm = ({ onSuccess }: TwoFactorFormProps) => {
             Trust this device for 30 days
           </label>
         )}
-      />
+      </form.Field>
 
       <Button
         className="w-full"

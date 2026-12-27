@@ -119,7 +119,7 @@ export const findIntegrationsByIdsAndOrganization = ({
   organizationId,
 }: {
   db: AppDb;
-  ids: string[];
+  ids: Array<string>;
   organizationId: string;
 }) =>
   ids.length === 0
@@ -315,7 +315,7 @@ export const listAddressSubscriptionsByAddressIds = ({
 }: {
   db: AppDb;
   organizationId: string;
-  addressIds: string[];
+  addressIds: Array<string>;
 }) =>
   addressIds.length === 0
     ? Promise.resolve([])
@@ -400,7 +400,7 @@ export const insertAddressSubscriptions = ({
   values,
 }: {
   db: AppDatabase;
-  values: (typeof addressIntegrationSubscriptions.$inferInsert)[];
+  values: Array<typeof addressIntegrationSubscriptions.$inferInsert>;
 }) =>
   values.length === 0
     ? Promise.resolve()
@@ -411,7 +411,7 @@ export const buildInsertAddressSubscriptionsStatements = ({
   values,
 }: {
   db: AppDb;
-  values: (typeof addressIntegrationSubscriptions.$inferInsert)[];
+  values: Array<typeof addressIntegrationSubscriptions.$inferInsert>;
 }) =>
   values.map(value =>
     db.$client

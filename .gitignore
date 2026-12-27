@@ -42,3 +42,4 @@ blob-report/
 
 # misc
 .DS_Store
+.vitest/

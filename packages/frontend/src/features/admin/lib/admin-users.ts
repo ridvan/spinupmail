@@ -7,7 +7,7 @@ export type AdminUser = {
   id: string;
   name: string;
   email: string;
-  role?: string | string[] | null;
+  role?: string | Array<string> | null;
   banned?: boolean | null;
   banReason?: string | null;
   banExpires?: Date | string | null;
@@ -27,7 +27,7 @@ type AdminSession = {
 };
 
 type AdminUsersResponse = {
-  users: AdminUser[];
+  users: Array<AdminUser>;
   total: number;
 };
 
@@ -46,7 +46,9 @@ export type PendingUserAction =
 const readAuthError = (error: unknown, fallback: string) => {
   if (error && typeof error === "object" && "message" in error) {
     const message = (error as { message?: unknown }).message;
-    if (typeof message === "string" && message.trim()) return message;
+    if (typeof message === "string" && message.trim()) {
+      return message;
+    }
   }
   return fallback;
 };
@@ -72,7 +74,7 @@ export const listAdminUsers = async ({
             searchField: "email" as const,
             searchOperator: "contains" as const,
           }
-        : {}),
+        : null),
     },
   });
 
@@ -81,21 +83,21 @@ export const listAdminUsers = async ({
   }
 
   return {
-    users: (result.data?.users ?? []) as AdminUser[],
+    users: result.data?.users ?? [],
     total: result.data?.total ?? 0,
   };
 };
 
 export const listAdminUserSessions = async (
   userId: string
-): Promise<AdminSession[]> => {
+): Promise<Array<AdminSession>> => {
   const result = await authClient.admin.listUserSessions({ userId });
 
   if (result.error) {
     throw new Error(readAuthError(result.error, "Unable to load sessions"));
   }
 
-  return (result.data?.sessions ?? []) as AdminSession[];
+  return result.data?.sessions ?? [];
 };
 
 export const getRoleLabel = (role: AdminUser["role"]) =>
@@ -121,16 +123,28 @@ export const getPrimaryPlatformRole = (
 };
 
 export const getActionTitle = (action: PendingUserAction) => {
-  if (!action) return "Confirm action";
-  if (action.type === "set-role") return `Set role to ${action.role}`;
-  if (action.type === "ban") return "Ban user";
-  if (action.type === "unban") return "Unban user";
-  if (action.type === "impersonate") return "Impersonate user";
+  if (!action) {
+    return "Confirm action";
+  }
+  if (action.type === "set-role") {
+    return `Set role to ${action.role}`;
+  }
+  if (action.type === "ban") {
+    return "Ban user";
+  }
+  if (action.type === "unban") {
+    return "Unban user";
+  }
+  if (action.type === "impersonate") {
+    return "Impersonate user";
+  }
   return "Revoke sessions";
 };
 
 export const getActionDescription = (action: PendingUserAction) => {
-  if (!action) return "";
+  if (!action) {
+    return "";
+  }
   if (action.type === "set-role") {
     return `${action.user.email} will receive the ${action.role} role.`;
   }

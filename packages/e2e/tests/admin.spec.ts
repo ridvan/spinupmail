@@ -20,7 +20,7 @@ test.describe("platform admin", () => {
       platformRole: "admin",
       organization: { name: "Admin Org", role: "owner" },
     });
-    const errors: string[] = [];
+    const errors: Array<string> = [];
     page.on("pageerror", error => errors.push(error.message));
 
     await page.goto("/admin");

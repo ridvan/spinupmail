@@ -11,7 +11,7 @@ export type PopupSessionValue = {
   persistConnectedState: (nextState: AuthState) => Promise<void>;
   resolvedAuthState: AuthState | null;
   resolvedOrganizationId: string | null;
-  seenEmailIds: string[];
+  seenEmailIds: Array<string>;
   selectedAddressIds: Record<string, string>;
   setActiveOrganizationId: (organizationId: string | null) => Promise<void>;
   setSelectedAddressForOrganization: (

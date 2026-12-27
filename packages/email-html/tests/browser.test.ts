@@ -1,7 +1,5 @@
-import {
-  prepareEmailHtmlForRender,
-  type PrepareEmailHtmlOptions,
-} from "../src/browser";
+import { prepareEmailHtmlForRender } from "../src/browser";
+import type { PrepareEmailHtmlOptions } from "../src/browser";
 
 const render = (
   html: string,

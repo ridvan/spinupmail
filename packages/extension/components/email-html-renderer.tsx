@@ -24,7 +24,9 @@ export function EmailHtmlRenderer({
 
   React.useLayoutEffect(() => {
     const host = hostRef.current;
-    if (!host || shadowRootRef.current) return;
+    if (!host || shadowRootRef.current) {
+      return;
+    }
 
     const shadowRoot = host.attachShadow({ mode: "open" });
     const style = host.ownerDocument.createElement("style");
@@ -45,7 +47,9 @@ export function EmailHtmlRenderer({
   React.useLayoutEffect(() => {
     const host = hostRef.current;
     const contentRoot = contentRootRef.current;
-    if (!host || !contentRoot) return;
+    if (!host || !contentRoot) {
+      return;
+    }
 
     const root = host.ownerDocument.documentElement;
     const syncTheme = () => {
@@ -68,7 +72,9 @@ export function EmailHtmlRenderer({
   React.useLayoutEffect(() => {
     const host = hostRef.current;
     const contentRoot = contentRootRef.current;
-    if (!host || !contentRoot) return;
+    if (!host || !contentRoot) {
+      return;
+    }
 
     const { fragment, remoteContentBlocked } = prepareEmailHtmlForRender({
       allowRemoteContent,

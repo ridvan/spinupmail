@@ -77,7 +77,9 @@ export function DocsIndexPage() {
             <ul className="mt-4 grid gap-2 sm:grid-cols-2 sm:auto-rows-[1fr]">
               {group.slugs.map(slug => {
                 const page = getDocPageBySlug(slug);
-                if (!page) return null;
+                if (!page) {
+                  return null;
+                }
 
                 return (
                   <li key={slug} className="h-full">

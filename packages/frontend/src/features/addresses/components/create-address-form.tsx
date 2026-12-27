@@ -24,7 +24,8 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { SendIcon, type SendIconHandle } from "@/components/ui/send";
+import { SendIcon } from "@/components/ui/send";
+import type { SendIconHandle } from "@/components/ui/send";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -57,23 +58,32 @@ import type {
   OrganizationIntegrationSummary,
 } from "@/lib/api";
 import {
-  type CreateAddressFormValues,
   createAddressSchema,
   getNormalizedSelectedDomain,
   getSingleAvailableDomain,
 } from "@/features/addresses/schemas/create-address-form";
+import type { CreateAddressFormValues } from "@/features/addresses/schemas/create-address-form";
 import { generateRandomLocalPart } from "@/features/addresses/lib/random-local-part";
 import { useAvailableIntegrations } from "@/features/addresses/lib/address-integrations";
 import { CreateAddressIntegrationsField } from "@/features/addresses/components/create-address-integrations-field";
 
 type CreateAddressFormProps = {
-  domains: string[];
+  domains: Array<string>;
   isDomainsLoading?: boolean;
   forcedLocalPartPrefix?: string | null;
   maxReceivedEmailsPerAddress?: number;
   maxReceivedEmailsPerOrganization?: number;
   canManageIntegrations?: boolean;
-  integrations?: OrganizationIntegrationSummary[];
+  integrations?: Array<OrganizationIntegrationSummary>;
+};
+
+const copyCreatedAddress = async (address: string) => {
+  try {
+    await navigator.clipboard.writeText(address);
+    toast.success("Address copied.");
+  } catch {
+    toast.error("Could not copy address. Copy it manually.");
+  }
 };
 
 export const CreateAddressForm = ({
@@ -108,14 +118,6 @@ export const CreateAddressForm = ({
     ? formatForcedLocalPartPrefix(forcedLocalPartPrefix)
     : null;
   const isLocalPartInputDisabled = localPartMaxLength === 0;
-  const copyCreatedAddress = async (address: string) => {
-    try {
-      await navigator.clipboard.writeText(address);
-      toast.success("Address copied.");
-    } catch {
-      toast.error("Could not copy address. Copy it manually.");
-    }
-  };
 
   const defaultValues: CreateAddressFormValues = {
     localPart: "",
@@ -218,9 +220,8 @@ export const CreateAddressForm = ({
     >
       <FieldGroup className="gap-5">
         <div className="grid gap-3 md:grid-cols-[minmax(0,1.15fr)_auto_minmax(0,0.85fr)] md:items-start">
-          <form.Field
-            name="localPart"
-            children={field => {
+          <form.Field name="localPart">
+            {field => {
               const isInvalid =
                 field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -292,7 +293,7 @@ export const CreateAddressForm = ({
                 </Field>
               );
             }}
-          />
+          </form.Field>
 
           <div aria-hidden="true" className="hidden md:flex md:flex-col">
             <div className="h-3.5" />
@@ -301,9 +302,8 @@ export const CreateAddressForm = ({
             </span>
           </div>
 
-          <form.Field
-            name="domain"
-            children={field => {
+          <form.Field name="domain">
+            {field => {
               const isInvalid =
                 field.state.meta.isTouched && !field.state.meta.isValid;
               const selectedValue =
@@ -371,13 +371,12 @@ export const CreateAddressForm = ({
                 </Field>
               );
             }}
-          />
+          </form.Field>
         </div>
 
         <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <form.Field
-            name="ttlMinutes"
-            children={field => {
+          <form.Field name="ttlMinutes">
+            {field => {
               const isInvalid =
                 field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -410,11 +409,10 @@ export const CreateAddressForm = ({
                 </Field>
               );
             }}
-          />
+          </form.Field>
 
-          <form.Field
-            name="allowedFromDomains"
-            children={field => {
+          <form.Field name="allowedFromDomains">
+            {field => {
               const isInvalid =
                 field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -439,13 +437,12 @@ export const CreateAddressForm = ({
                 </Field>
               );
             }}
-          />
+          </form.Field>
         </div>
 
         {canManageIntegrations ? (
-          <form.Field
-            name="integrationIds"
-            children={field => (
+          <form.Field name="integrationIds">
+            {field => (
               <CreateAddressIntegrationsField
                 value={field.state.value}
                 onChange={field.handleChange}
@@ -454,15 +451,14 @@ export const CreateAddressForm = ({
                 available={available}
               />
             )}
-          />
+          </form.Field>
         ) : null}
 
         <FieldSet className="border-t border-border/70 pt-4">
           <FieldLegend variant="label">Inbox Limits</FieldLegend>
           <div className="grid gap-3 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-            <form.Field
-              name="maxReceivedEmailCount"
-              children={field => {
+            <form.Field name="maxReceivedEmailCount">
+              {field => {
                 const isInvalid =
                   field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -497,11 +493,10 @@ export const CreateAddressForm = ({
                   </Field>
                 );
               }}
-            />
+            </form.Field>
 
-            <form.Field
-              name="maxReceivedEmailAction"
-              children={field => {
+            <form.Field name="maxReceivedEmailAction">
+              {field => {
                 const isInvalid =
                   (field.state.meta.isTouched || hasSubmitAttempted) &&
                   !field.state.meta.isValid;
@@ -565,13 +560,12 @@ export const CreateAddressForm = ({
                   </Field>
                 );
               }}
-            />
+            </form.Field>
           </div>
         </FieldSet>
 
-        <form.Field
-          name="acceptedRiskNotice"
-          children={field => {
+        <form.Field name="acceptedRiskNotice">
+          {field => {
             const isInvalid =
               field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -640,7 +634,7 @@ export const CreateAddressForm = ({
               </Field>
             );
           }}
-        />
+        </form.Field>
       </FieldGroup>
     </form>
   );

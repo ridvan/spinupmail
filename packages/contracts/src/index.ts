@@ -86,7 +86,9 @@ export const isPlatformAdminRole = (role: unknown) => {
   if (Array.isArray(role)) {
     return role.some(value => PLATFORM_ADMIN_ROLES.has(String(value).trim()));
   }
-  if (typeof role !== "string") return false;
+  if (typeof role !== "string") {
+    return false;
+  }
   return role
     .split(",")
     .map(part => part.trim())

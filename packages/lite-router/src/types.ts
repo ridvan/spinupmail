@@ -58,5 +58,5 @@ export type LiteEmailWebhookPayload = {
     included: boolean;
     content: string | null;
   };
-  attachments: LiteEmailAttachmentMetadata[];
+  attachments: Array<LiteEmailAttachmentMetadata>;
 };

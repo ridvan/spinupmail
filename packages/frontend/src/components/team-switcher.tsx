@@ -22,11 +22,11 @@ import { UnfoldMoreIcon, PlusSignIcon } from "@/lib/hugeicons";
 export function TeamSwitcher({
   teams,
 }: {
-  teams: {
+  teams: Array<{
     name: string;
     logo: React.ReactNode;
     plan: string;
-  }[];
+  }>;
 }) {
   const { isMobile } = useSidebar();
   const [activeTeam, setActiveTeam] = React.useState(teams[0]);

@@ -1,9 +1,8 @@
-import {
-  expect,
-  test as base,
-  type APIRequestContext,
-  type BrowserContext,
-  type TestInfo,
+import { expect, test as base } from "@playwright/test";
+import type {
+  APIRequestContext,
+  BrowserContext,
+  TestInfo,
 } from "@playwright/test";
 import { e2eBackendBaseUrl } from "./e2e-urls";
 
@@ -54,7 +53,7 @@ type CredentialSeedResponse = {
 type SessionSeedResponse = {
   userId: string;
   organizationId: string | null;
-  cookies: TestCookie[];
+  cookies: Array<TestCookie>;
 };
 
 type AddressSeedOptions = {
@@ -152,7 +151,9 @@ const installTurnstileStub = async (context: BrowserContext) => {
       };
     };
 
-    if (windowWithTurnstile.turnstile) return;
+    if (windowWithTurnstile.turnstile) {
+      return;
+    }
 
     let widgetCount = 0;
     const callbacks = new Map<string, TurnstileOptions["callback"]>();
@@ -172,7 +173,9 @@ const installTurnstileStub = async (context: BrowserContext) => {
       },
       reset: widgetId => {
         const callback = callbacks.get(widgetId);
-        if (!callback) return;
+        if (!callback) {
+          return;
+        }
         queueMicrotask(() => {
           callback(dummyToken);
         });
@@ -202,7 +205,7 @@ const postJson = async <TResponse>(
 
 const waitForSeededSession = async (
   request: APIRequestContext,
-  cookies: TestCookie[]
+  cookies: Array<TestCookie>
 ) => {
   const cookieHeader = cookies
     .map(cookie => `${cookie.name}=${cookie.value}`)
@@ -220,7 +223,9 @@ const waitForSeededSession = async (
       return;
     }
 
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise(resolve => {
+      setTimeout(resolve, 100);
+    });
   }
 
   throw new Error("Seeded session did not become available in time.");

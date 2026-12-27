@@ -13,17 +13,13 @@ const FALLBACK_TIMEZONES = [
 ];
 
 export const getSupportedTimeZones = () => {
-  type IntlWithSupportedValues = {
-    supportedValuesOf?: (key: "timeZone") => string[];
-  };
-
-  const maybeSupportedValuesOf = (Intl as unknown as IntlWithSupportedValues)
-    .supportedValuesOf;
-
-  if (typeof maybeSupportedValuesOf === "function") {
+  // Browsers older than ES2022 lack it, whatever the types say.
+  if (typeof Intl.supportedValuesOf === "function") {
     try {
-      const values = maybeSupportedValuesOf("timeZone");
-      if (values.length > 0) return values;
+      const values = Intl.supportedValuesOf("timeZone");
+      if (values.length > 0) {
+        return values;
+      }
     } catch {
       // Fall through to fallback list.
     }

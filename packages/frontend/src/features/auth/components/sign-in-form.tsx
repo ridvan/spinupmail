@@ -12,10 +12,8 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  ArrowLeftIcon,
-  type ArrowLeftIconHandle,
-} from "@/components/ui/arrow-left";
+import { ArrowLeftIcon } from "@/components/ui/arrow-left";
+import type { ArrowLeftIconHandle } from "@/components/ui/arrow-left";
 import {
   AuthMutationError,
   useGoogleSignInMutation,
@@ -23,10 +21,8 @@ import {
   useResendVerificationEmailMutation,
   useSignInMutation,
 } from "@/features/auth/hooks/use-auth-mutations";
-import {
-  TurnstileWidget,
-  type TurnstileWidgetHandle,
-} from "@/features/auth/components/turnstile-widget";
+import { TurnstileWidget } from "@/features/auth/components/turnstile-widget";
+import type { TurnstileWidgetHandle } from "@/features/auth/components/turnstile-widget";
 import { toFieldErrors } from "@/lib/forms/to-field-errors";
 
 type SignInFormProps = {
@@ -117,7 +113,9 @@ export const SignInForm = ({
   });
 
   React.useEffect(() => {
-    if (!cooldownUntil) return;
+    if (!cooldownUntil) {
+      return;
+    }
     const interval = window.setInterval(() => {
       const now = Date.now();
       setTick(now);
@@ -292,9 +290,8 @@ export const SignInForm = ({
           </p>
         )}
 
-        <form.Field
-          name="email"
-          children={field => {
+        <form.Field name="email">
+          {field => {
             const isInvalid =
               field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -318,12 +315,11 @@ export const SignInForm = ({
               </Field>
             );
           }}
-        />
+        </form.Field>
 
         {!isForgotPasswordMode ? (
-          <form.Field
-            name="password"
-            children={field => {
+          <form.Field name="password">
+            {field => {
               const isInvalid =
                 field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -357,7 +353,7 @@ export const SignInForm = ({
                 </Field>
               );
             }}
-          />
+          </form.Field>
         ) : null}
       </FieldGroup>
 

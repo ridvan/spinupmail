@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { Hono } from "hono";
 import { createAuthHttpRouter } from "@/modules/auth-http/router";
 import type { AppHonoEnv } from "@/app/types";

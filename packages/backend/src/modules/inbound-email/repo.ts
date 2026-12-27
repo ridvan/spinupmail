@@ -152,7 +152,7 @@ export type InsertInboundEmailResult =
   | {
       inserted: true;
       /** R2 objects of the emails removed to make room. */
-      clearedObjectKeys: string[];
+      clearedObjectKeys: Array<string>;
     }
   | {
       inserted: false;
@@ -214,11 +214,13 @@ const buildClearInboxStatements = (
       )
   );
 
-const readClearedObjectKeys = (addressId: string, results: D1Result[]) => {
+const readClearedObjectKeys = (addressId: string, results: Array<D1Result>) => {
   const organizationId = (
     results[0]?.results[0] as { organizationId: string } | undefined
   )?.organizationId;
-  if (!organizationId) return [];
+  if (!organizationId) {
+    return [];
+  }
 
   const attachments = (results[1]?.results ?? []) as Array<{ r2Key: string }>;
   const emails = (results[2]?.results ?? []) as Array<{ id: string }>;
@@ -367,7 +369,9 @@ export const insertInboundEmail = async (
     | { inserted: number; hasMessageId: number; isAddressFull: number }
     | undefined;
 
-  if (!outcome) return { inserted: false, reason: "address_not_found" };
+  if (!outcome) {
+    return { inserted: false, reason: "address_not_found" };
+  }
   if (outcome.inserted) {
     return {
       inserted: true,
@@ -376,7 +380,9 @@ export const insertInboundEmail = async (
         : [],
     };
   }
-  if (outcome.hasMessageId) return { inserted: false, reason: "duplicate" };
+  if (outcome.hasMessageId) {
+    return { inserted: false, reason: "duplicate" };
+  }
 
   return {
     inserted: false,

@@ -71,9 +71,9 @@ describe("organization summary service", () => {
       "org-1",
       expect.any(Date)
     );
-    expect(
-      (mocks.findEmailSummary.mock.calls[0]?.[2] as Date).toISOString()
-    ).toBe("2026-03-21T12:00:00.000Z");
+    expect(mocks.findEmailSummary.mock.calls[0]?.[2]).toEqual(
+      new Date("2026-03-21T12:00:00.000Z")
+    );
     expect(result.dormantInboxes).toEqual([
       {
         addressId: "address-old",
@@ -86,7 +86,7 @@ describe("organization summary service", () => {
         createdAt: "2026-03-21T12:00:00.000Z",
       },
     ]);
-    expect(result.attachmentSizeLimit).toBe(104857600);
+    expect(result.attachmentSizeLimit).toBe(104_857_600);
   });
 
   it("returns organization stats in membership order with zero-filled counts", async () => {
@@ -215,6 +215,6 @@ describe("organization summary service", () => {
       organizationId: "org-1",
     });
 
-    expect(result.attachmentSizeLimit).toBe(209715200);
+    expect(result.attachmentSizeLimit).toBe(209_715_200);
   });
 });

@@ -1,12 +1,14 @@
 import {
   deleteIntegrationResponseSchema,
   telegramIntegrationPublicConfigSchema,
-  type AddressIntegration,
-  type CreateIntegrationRequest,
-  type IntegrationSubscription,
-  type ListIntegrationDispatchesParams,
-  type OrganizationIntegrationSummary,
-  type ValidateIntegrationConnectionRequest,
+} from "@spinupmail/contracts";
+import type {
+  AddressIntegration,
+  CreateIntegrationRequest,
+  IntegrationSubscription,
+  ListIntegrationDispatchesParams,
+  OrganizationIntegrationSummary,
+  ValidateIntegrationConnectionRequest,
 } from "@spinupmail/contracts";
 import type { WorkerExecutionContext } from "@/shared/worker-context";
 import { getDb } from "@/platform/db/client";
@@ -24,11 +26,11 @@ import { encryptSecret } from "@/shared/utils/encryption";
 import type { AppHonoEnv } from "@/app/types";
 import { enqueueDispatch } from "./dispatch";
 import { getIntegrationAdapter } from "./registry";
-import {
-  EMAIL_RECEIVED_EVENT_TYPE,
-  type IntegrationDispatchStatus,
-  type IntegrationEventType,
-  type IntegrationProvider,
+import { EMAIL_RECEIVED_EVENT_TYPE } from "./types";
+import type {
+  IntegrationDispatchStatus,
+  IntegrationEventType,
+  IntegrationProvider,
 } from "./types";
 import {
   buildDeleteAddressSubscriptionsByAddressAndEventTypeStatement,
@@ -58,10 +60,16 @@ const clampInteger = (
   max: number,
   fallback: number
 ) => {
-  if (!Number.isFinite(value)) return fallback;
+  if (!Number.isFinite(value)) {
+    return fallback;
+  }
   const normalized = Math.trunc(value as number);
-  if (normalized < min) return min;
-  if (normalized > max) return max;
+  if (normalized < min) {
+    return min;
+  }
+  if (normalized > max) {
+    return max;
+  }
   return normalized;
 };
 
@@ -131,10 +139,12 @@ const formatIntegrationSummary = (
 const buildAddressIntegrationMap = (
   rows: Awaited<ReturnType<typeof listAddressSubscriptionsByAddressIds>>
 ) => {
-  const map = new Map<string, AddressIntegration[]>();
+  const map = new Map<string, Array<AddressIntegration>>();
 
   for (const row of rows) {
-    if (!row.enabled || row.integrationStatus !== "active") continue;
+    if (!row.enabled || row.integrationStatus !== "active") {
+      continue;
+    }
 
     const existing = map.get(row.addressId) ?? [];
     existing.push({
@@ -154,14 +164,16 @@ const buildAddressIntegrationMap = (
 };
 
 const uniqueIntegrationSubscriptions = (
-  subscriptions: IntegrationSubscription[] | undefined
+  subscriptions: Array<IntegrationSubscription> | undefined
 ) => {
   const seen = new Set<string>();
-  const unique: IntegrationSubscription[] = [];
+  const unique: Array<IntegrationSubscription> = [];
 
   for (const subscription of subscriptions ?? []) {
     const key = `${subscription.integrationId}:${subscription.eventType}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      continue;
+    }
     seen.add(key);
     unique.push(subscription);
   }
@@ -176,7 +188,7 @@ export const getAddressIntegrationsByAddressIds = async ({
 }: {
   db: AppDb;
   organizationId: string;
-  addressIds: string[];
+  addressIds: Array<string>;
 }) => {
   const rows = await listAddressSubscriptionsByAddressIds({
     db,
@@ -196,7 +208,7 @@ export const syncAddressIntegrationSubscriptions = async ({
   db: AppDb;
   organizationId: string;
   addressId: string;
-  subscriptions: IntegrationSubscription[];
+  subscriptions: Array<IntegrationSubscription>;
 }) => {
   const nextSubscriptions = uniqueIntegrationSubscriptions(subscriptions);
   const values = nextSubscriptions.map(subscription => ({
@@ -233,7 +245,7 @@ export const validateAddressIntegrationSubscriptions = async ({
   env: CloudflareBindings;
   organizationId: string;
   session: AppHonoEnv["Variables"]["session"];
-  subscriptions: IntegrationSubscription[] | undefined;
+  subscriptions: Array<IntegrationSubscription> | undefined;
 }) => {
   if (subscriptions === undefined) {
     return { ok: true as const, subscriptions: undefined };
@@ -328,7 +340,9 @@ export const listIntegrations = async ({
     organizationId,
     session,
   });
-  if (!adminCheck.ok) return adminCheck.response;
+  if (!adminCheck.ok) {
+    return adminCheck.response;
+  }
 
   const items = await listIntegrationsByOrganization({
     db: adminCheck.db,
@@ -359,7 +373,9 @@ export const validateIntegrationConnection = async ({
     organizationId,
     session,
   });
-  if (!adminCheck.ok) return adminCheck.response;
+  if (!adminCheck.ok) {
+    return adminCheck.response;
+  }
 
   const adapter = getIntegrationAdapter(body.provider);
 
@@ -406,7 +422,9 @@ export const createIntegration = async ({
     organizationId,
     session,
   });
-  if (!adminCheck.ok) return adminCheck.response;
+  if (!adminCheck.ok) {
+    return adminCheck.response;
+  }
 
   const integrationCount = await countIntegrationsByOrganization({
     db: adminCheck.db,
@@ -488,7 +506,7 @@ export const createIntegration = async ({
           publicConfig: validated.publicConfig,
           secretConfig: validated.secretConfig,
         })
-        .catch(error => {
+        .catch((error: unknown) => {
           console.warn("[integrations] Failed to send post-save notification", {
             organizationId,
             provider: body.provider,
@@ -556,7 +574,9 @@ export const deleteIntegration = async ({
     organizationId,
     session,
   });
-  if (!adminCheck.ok) return adminCheck.response;
+  if (!adminCheck.ok) {
+    return adminCheck.response;
+  }
 
   const existing = await findIntegrationByIdAndOrganization({
     db: adminCheck.db,
@@ -620,7 +640,9 @@ export const listIntegrationDispatches = async ({
     organizationId,
     session,
   });
-  if (!adminCheck.ok) return adminCheck.response;
+  if (!adminCheck.ok) {
+    return adminCheck.response;
+  }
 
   const integration = await findIntegrationByIdAndOrganization({
     db: adminCheck.db,
@@ -712,7 +734,9 @@ export const replayIntegrationDispatch = async ({
     organizationId,
     session,
   });
-  if (!adminCheck.ok) return adminCheck.response;
+  if (!adminCheck.ok) {
+    return adminCheck.response;
+  }
 
   const dispatch = await findDispatchByIdIntegrationAndOrganization({
     db: adminCheck.db,

@@ -31,7 +31,9 @@ export const persistRawEmailToR2 = async ({
   addressId: string;
 }) => {
   const persistRawToR2 = parseBooleanEnv(env.EMAIL_STORE_RAW_IN_R2, false);
-  if (!persistRawToR2) return;
+  if (!persistRawToR2) {
+    return;
+  }
 
   if (!env.R2_BUCKET) {
     console.warn(
@@ -65,7 +67,7 @@ export const persistAttachments = async ({
   userId,
   onFailure,
 }: {
-  attachments: ParsedEmailAttachment[];
+  attachments: Array<ParsedEmailAttachment>;
   env: CloudflareBindings;
   db: AppDb;
   emailId: string;
@@ -75,8 +77,12 @@ export const persistAttachments = async ({
   /** Called for each attachment that could not be stored. */
   onFailure?: (attachment: ParsedEmailAttachment, error: unknown) => void;
 }) => {
-  if (attachments.length === 0) return;
-  if (!isEmailAttachmentsEnabled(env)) return;
+  if (attachments.length === 0) {
+    return;
+  }
+  if (!isEmailAttachmentsEnabled(env)) {
+    return;
+  }
   if (!env.R2_BUCKET) {
     console.warn(
       `[email] R2_BUCKET not configured. Skipping ${attachments.length} attachment(s) for email ${emailId}.`

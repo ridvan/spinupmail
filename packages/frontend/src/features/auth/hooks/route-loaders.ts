@@ -1,19 +1,23 @@
-import { redirect, type LoaderFunctionArgs } from "react-router";
+import { redirect } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
 import { isPlatformAdminRole } from "@spinupmail/contracts";
 import {
   getLastActiveOrganizationId,
   setLastActiveOrganizationId,
 } from "@/features/organization/utils/active-organization-storage";
 import { authClient } from "@/lib/auth";
-
-type OrganizationListItem = NonNullable<
-  Awaited<ReturnType<typeof authClient.organization.list>>["data"]
->[number];
+import type { AuthSession } from "@/lib/auth";
 
 const safeNextPath = (value: string | null) => {
-  if (!value) return "/";
-  if (!value.startsWith("/")) return "/";
-  if (value.startsWith("//")) return "/";
+  if (!value) {
+    return "/";
+  }
+  if (!value.startsWith("/")) {
+    return "/";
+  }
+  if (value.startsWith("//")) {
+    return "/";
+  }
   return value;
 };
 
@@ -33,9 +37,7 @@ const getSessionOrRedirect = async (request: Request) => {
   return session.data;
 };
 
-const getActiveOrganizationId = (
-  data: NonNullable<Awaited<ReturnType<typeof authClient.getSession>>["data"]>
-) => {
+const getActiveOrganizationId = (data: AuthSession) => {
   return (
     (data.session as { activeOrganizationId?: string | null })
       .activeOrganizationId ?? null
@@ -45,23 +47,27 @@ const getActiveOrganizationId = (
 const tryRestoreActiveOrganization = async (userId: string) => {
   const organizations = await authClient.organization.list();
   const orgList = organizations.error ? [] : (organizations.data ?? []);
-  if (orgList.length === 0) return false;
+  if (orgList.length === 0) {
+    return false;
+  }
 
   const lastActiveOrganizationId = getLastActiveOrganizationId(userId);
   const fallbackOrganizationId =
     (lastActiveOrganizationId &&
-    orgList.some(
-      (org: OrganizationListItem) => org.id === lastActiveOrganizationId
-    )
+    orgList.some(org => org.id === lastActiveOrganizationId)
       ? lastActiveOrganizationId
       : null) ?? orgList[0]?.id;
 
-  if (!fallbackOrganizationId) return false;
+  if (!fallbackOrganizationId) {
+    return false;
+  }
 
   const setActive = await authClient.organization.setActive({
     organizationId: fallbackOrganizationId,
   });
-  if (setActive.error) return false;
+  if (setActive.error) {
+    return false;
+  }
 
   setLastActiveOrganizationId(userId, fallbackOrganizationId);
   await authClient.getSession({
@@ -99,8 +105,12 @@ export const requireActiveOrganizationLoader = async ({
   request,
 }: LoaderFunctionArgs) => {
   const session = await getSessionOrRedirect(request);
-  if (getActiveOrganizationId(session)) return null;
-  if (await tryRestoreActiveOrganization(session.user.id)) return null;
+  if (getActiveOrganizationId(session)) {
+    return null;
+  }
+  if (await tryRestoreActiveOrganization(session.user.id)) {
+    return null;
+  }
 
   const requestedPath = readRequestPath(request);
   const next = encodeURIComponent(requestedPath);
@@ -119,7 +129,9 @@ export const requireNoActiveOrganizationLoader = async ({
 
   const session = await getSessionOrRedirect(request);
   if (!getActiveOrganizationId(session)) {
-    if (!(await tryRestoreActiveOrganization(session.user.id))) return null;
+    if (!(await tryRestoreActiveOrganization(session.user.id))) {
+      return null;
+    }
   }
 
   if (url.searchParams.has("next")) {

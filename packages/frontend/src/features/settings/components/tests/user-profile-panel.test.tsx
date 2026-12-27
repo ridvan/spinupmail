@@ -9,7 +9,7 @@ import {
   expect,
   it,
   vi,
-} from "vitest";
+} from "vite-plus/test";
 import { toast } from "sonner";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { UserProfilePanel } from "@/features/settings/components/user-profile-panel";
@@ -175,15 +175,13 @@ describe("UserProfilePanel", () => {
 
     renderUserProfilePanel();
 
-    const emailInput = screen.getByLabelText("Email") as HTMLInputElement;
+    const emailInput = screen.getByLabelText<HTMLInputElement>("Email");
     expect(emailInput.readOnly).toBe(true);
     expect(emailInput.value).toBe("jane@example.com");
 
     fireEvent.click(screen.getByRole("button", { name: "Change email" }));
 
-    const editableEmailInput = screen.getByLabelText(
-      "Email"
-    ) as HTMLInputElement;
+    const editableEmailInput = screen.getByLabelText<HTMLInputElement>("Email");
     expect(editableEmailInput.readOnly).toBe(false);
     expect(editableEmailInput.value).toBe("");
     expect(editableEmailInput.placeholder).toBe("Enter new address...");
@@ -192,12 +190,12 @@ describe("UserProfilePanel", () => {
 
   it("shows a retry-later message when change-email verification cannot be sent", async () => {
     mockedUseAuth.mockReturnValue(buildAuthenticatedAuthState());
-    mockedToastPromise.mockImplementation(((
-      promise: Parameters<typeof toast.promise>[0]
-    ) => {
-      void resolveToastPromise(promise).catch(() => undefined);
-      return "toast-id" as ReturnType<typeof toast.promise>;
-    }) as typeof toast.promise);
+    mockedToastPromise.mockImplementation(
+      (promise: Parameters<typeof toast.promise>[0]) => {
+        void resolveToastPromise(promise).catch(() => undefined);
+        return "toast-id" as ReturnType<typeof toast.promise>;
+      }
+    );
     mockedChangeEmail.mockResolvedValue({
       error: {
         message: "request failed",
@@ -216,8 +214,8 @@ describe("UserProfilePanel", () => {
     await waitFor(() => expect(mockedToastPromise).toHaveBeenCalled());
     const savePromise = mockedToastPromise.mock.calls[0]?.[0];
     expect(savePromise).toBeTruthy();
-    const saveError = await resolveToastPromise<unknown>(savePromise!).catch(
-      error => error
+    const saveError = await resolveToastPromise<unknown>(savePromise).catch(
+      (error: unknown) => error
     );
     expect(saveError).toBeInstanceOf(Error);
     expect((saveError as Error).message).toBe(
@@ -288,15 +286,15 @@ describe("UserProfilePanel", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "UTC" }));
 
-    const searchInput = screen.getByPlaceholderText(
+    const searchInput = screen.getByPlaceholderText<HTMLInputElement>(
       "Search timezone (e.g. America/New_York)"
-    ) as HTMLInputElement;
+    );
 
     await waitFor(() => {
       expect(document.activeElement).toBe(searchInput);
     });
 
-    const nameInput = screen.getByLabelText("Name") as HTMLInputElement;
+    const nameInput = screen.getByLabelText<HTMLInputElement>("Name");
     await userEvent.click(nameInput);
     expect(document.activeElement).toBe(nameInput);
 

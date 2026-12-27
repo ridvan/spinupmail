@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { getClientIp } from "@/shared/http";
 
 describe("shared http", () => {

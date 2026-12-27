@@ -4,7 +4,9 @@ export const DEFAULT_TIME_ZONE = "UTC";
 
 export const normalizeTimeZone = (value: string | null | undefined) => {
   const candidate = value?.trim();
-  if (!candidate) return null;
+  if (!candidate) {
+    return null;
+  }
 
   try {
     Intl.DateTimeFormat("en-US", { timeZone: candidate }).format(new Date());
@@ -15,7 +17,9 @@ export const normalizeTimeZone = (value: string | null | undefined) => {
 };
 
 export const getBrowserTimeZone = () => {
-  if (typeof Intl === "undefined" || !Intl.DateTimeFormat) return null;
+  if (typeof Intl === "undefined" || !Intl.DateTimeFormat) {
+    return null;
+  }
   return normalizeTimeZone(
     Intl.DateTimeFormat().resolvedOptions().timeZone ?? null
   );

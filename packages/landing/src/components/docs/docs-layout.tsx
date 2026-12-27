@@ -32,9 +32,11 @@ export function DocsLayout({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  useEffect(() => {
+  const [previousSlug, setPreviousSlug] = useState(currentSlug);
+  if (previousSlug !== currentSlug) {
+    setPreviousSlug(currentSlug);
     setMobileSidebarOpen(false);
-  }, [currentSlug]);
+  }
 
   return (
     <div className="docs-shell min-h-screen bg-background text-foreground">

@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 describe("useIsMobile", () => {
@@ -32,7 +32,7 @@ describe("useIsMobile", () => {
       addListener: vi.fn(),
       removeListener: vi.fn(),
       dispatchEvent: vi.fn(),
-    } as unknown as MediaQueryList;
+    };
 
     matchMediaMock = vi.fn(() => mediaQueryList);
     vi.stubGlobal("matchMedia", matchMediaMock);

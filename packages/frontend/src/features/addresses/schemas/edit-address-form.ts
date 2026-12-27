@@ -9,8 +9,8 @@ export type EditAddressFormValues = {
   localPart: string;
   domain: string;
   ttlMinutes: number | undefined;
-  allowedFromDomains: string[];
-  integrationIds: string[];
+  allowedFromDomains: Array<string>;
+  integrationIds: Array<string>;
   maxReceivedEmailCount: number | undefined;
   maxReceivedEmailAction: "cleanAll" | "dropNew" | "";
   usernameChangeConfirmed: boolean;
@@ -22,7 +22,7 @@ export const hasUsernameChanged = (
 ) => nextLocalPart.trim() !== initialLocalPart.trim();
 
 export const editAddressSchema = (
-  availableDomains: string[],
+  availableDomains: Array<string>,
   localPartMaxLength: number,
   initialLocalPart: string,
   maxReceivedEmailsPerAddress: number
@@ -65,11 +65,17 @@ export const editAddressSchema = (
     });
 
 export const deriveTtlMinutes = (expiresAt: string | null) => {
-  if (!expiresAt) return undefined;
+  if (!expiresAt) {
+    return undefined;
+  }
   const expiresAtMs = new Date(expiresAt).getTime();
-  if (!Number.isFinite(expiresAtMs)) return undefined;
+  if (!Number.isFinite(expiresAtMs)) {
+    return undefined;
+  }
 
   const remainingMs = expiresAtMs - Date.now();
-  if (remainingMs <= 0) return undefined;
+  if (remainingMs <= 0) {
+    return undefined;
+  }
   return Math.ceil(remainingMs / 60_000);
 };

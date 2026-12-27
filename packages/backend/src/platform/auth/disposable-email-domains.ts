@@ -31,7 +31,7 @@ type DisposableDomainsManifest = {
   sourceUrl: string;
   sourceEtag: string | null;
   sourceSha256: string;
-  shardPrefixes: string[];
+  shardPrefixes: Array<string>;
   shardPrefixLength: number;
   domainCount: number;
 };
@@ -59,7 +59,9 @@ export const resetDisposableEmailDomainCachesForTests = () => {
 };
 
 const parseManifest = (value: string | null) => {
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
 
   try {
     const parsed = JSON.parse(value) as DisposableDomainsManifest;
@@ -113,16 +115,20 @@ const parseDomainLines = (rawText: string) => {
   const domains = new Set<string>();
   for (const line of rawText.split(/\r?\n/)) {
     const normalized = normalizeDomain(line);
-    if (!normalized || normalized.startsWith("#")) continue;
-    if (!isDomainLike(normalized)) continue;
+    if (!normalized || normalized.startsWith("#")) {
+      continue;
+    }
+    if (!isDomainLike(normalized)) {
+      continue;
+    }
     domains.add(normalized);
   }
 
   return Array.from(domains).sort();
 };
 
-const buildShardMap = (domains: string[]) => {
-  const shards = new Map<string, string[]>();
+const buildShardMap = (domains: Array<string>) => {
+  const shards = new Map<string, Array<string>>();
 
   for (const domain of domains) {
     const shardPrefix = getShardPrefix(domain);
@@ -138,7 +144,9 @@ const buildShardMap = (domains: string[]) => {
 };
 
 const parseShard = (value: string | null) => {
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
   return new Set(value.split("\n").filter(Boolean));
 };
 
@@ -176,7 +184,7 @@ const logRefreshFailure = (error: unknown) => {
 };
 
 const fetchSourceText = async (manifest: DisposableDomainsManifest | null) => {
-  const failures: string[] = [];
+  const failures: Array<string> = [];
 
   for (const sourceUrl of SOURCE_URLS) {
     try {
@@ -250,7 +258,9 @@ const writeManifest = async (
 
 const acquireRefreshLock = async (env: CloudflareBindings) => {
   const existing = await env.SUM_KV.get(LOCK_KEY);
-  if (existing) return false;
+  if (existing) {
+    return false;
+  }
 
   await env.SUM_KV.put(LOCK_KEY, nowIso(), {
     expirationTtl: REFRESH_LOCK_TTL_SECONDS,
@@ -289,7 +299,7 @@ const refreshWithManifest = async (
   const nextSlot = currentManifest?.activeSlot === "a" ? "b" : "a";
   const sourceSha256 = await hashText(source.rawText);
 
-  const writes: Promise<void>[] = [
+  const writes: Array<Promise<void>> = [
     env.SUM_KV.put(getRawKey(nextSlot), source.rawText, {
       expirationTtl: STORAGE_TTL_SECONDS,
     }),
@@ -344,7 +354,7 @@ export const refreshDisposableEmailDomains = async (
 
       acquired = await acquireRefreshLock(env);
       if (!acquired) {
-        return readManifest(env, { bypassCache: true });
+        return await readManifest(env, { bypassCache: true });
       }
 
       return await refreshWithManifest(env, currentManifest);
@@ -366,12 +376,16 @@ const loadShard = async (
 ) => {
   const cacheKey = `${manifest.activeSlot}:${shardPrefix}`;
   const cached = shardCache.get(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
 
   const shard = parseShard(
     await env.SUM_KV.get(getShardKey(manifest.activeSlot, shardPrefix))
   );
-  if (!shard) return null;
+  if (!shard) {
+    return null;
+  }
 
   shardCache.set(cacheKey, shard);
   return shard;
@@ -397,9 +411,15 @@ export const isDisposableEmailDomain = async (
   options?: DomainLookupOptions
 ) => {
   const normalizedDomain = normalizeDomain(domain);
-  if (!normalizedDomain) return false;
-  if (env && getAllowedDomains(env).includes(normalizedDomain)) return false;
-  if (!env?.SUM_KV) return false;
+  if (!normalizedDomain) {
+    return false;
+  }
+  if (env && getAllowedDomains(env).includes(normalizedDomain)) {
+    return false;
+  }
+  if (!env?.SUM_KV) {
+    return false;
+  }
 
   let manifest = await readManifest(env);
   if (!manifest || isManifestExpired(manifest)) {

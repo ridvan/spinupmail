@@ -5,7 +5,9 @@ import {
 } from "@/features/timezone/lib/date-format";
 
 export const formatExactDateTime = (value: string | null, timeZone: string) => {
-  if (!value) return "Never";
+  if (!value) {
+    return "Never";
+  }
   return formatDateTimeInTimeZone({
     value,
     timeZone,
@@ -21,10 +23,14 @@ export const formatRelativeTimestamp = (
   value: string | null,
   timeZone: string
 ) => {
-  if (!value) return "Never";
+  if (!value) {
+    return "Never";
+  }
 
   const parsedDate = new Date(value);
-  if (Number.isNaN(parsedDate.getTime())) return "Never";
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Never";
+  }
 
   const now = new Date();
   const diffMs = now.getTime() - parsedDate.getTime();

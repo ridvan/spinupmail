@@ -6,7 +6,7 @@ import {
 
 describe("shared string utilities", () => {
   it("sanitizes unsafe filename characters", () => {
-    expect(sanitizeFilename(" ../../some\\bad:file?.txt ")).toBe(
+    expect(sanitizeFilename(String.raw` ../../some\bad:file?.txt `)).toBe(
       ".._.._some_bad_file_.txt"
     );
   });

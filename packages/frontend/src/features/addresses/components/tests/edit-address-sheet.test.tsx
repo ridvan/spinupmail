@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toast } from "sonner";
 import { EditAddressSheet } from "@/features/addresses/components/edit-address-sheet";
 import { useUpdateAddressMutation } from "@/features/addresses/hooks/use-addresses";
@@ -108,7 +108,7 @@ const renderEditAddressSheet = (
 ) =>
   renderWithAct(
     <EditAddressSheet
-      address={baseAddress as never}
+      address={baseAddress}
       domains={["example.com"]}
       maxReceivedEmailsPerAddress={100}
       open
@@ -121,14 +121,14 @@ describe("EditAddressSheet", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     updateMutation.mutateAsync.mockReset();
-    mockedToastPromise.mockImplementation(((
-      promise: PromiseLike<unknown> | (() => PromiseLike<unknown>)
-    ) => ({
-      unwrap: () =>
-        typeof promise === "function"
-          ? Promise.resolve(promise())
-          : Promise.resolve(promise),
-    })) as typeof toast.promise);
+    mockedToastPromise.mockImplementation(
+      (promise: PromiseLike<unknown> | (() => PromiseLike<unknown>)) => ({
+        unwrap: () =>
+          typeof promise === "function"
+            ? Promise.resolve(promise())
+            : Promise.resolve(promise),
+      })
+    );
   });
 
   it("only shows the username change warning when the username is edited", async () => {
@@ -176,9 +176,9 @@ describe("EditAddressSheet", () => {
 
     await renderEditAddressSheet();
 
-    expect(
-      (screen.getByLabelText("Max emails") as HTMLInputElement).value
-    ).toBe("100");
+    expect(screen.getByLabelText<HTMLInputElement>("Max emails").value).toBe(
+      "100"
+    );
     expect(screen.getByText("Required")).toBeTruthy();
     expect(screen.queryByText("Unlimited")).toBeNull();
     expect(
@@ -195,7 +195,7 @@ describe("EditAddressSheet", () => {
 
     const view = await renderWithAct(
       <EditAddressSheet
-        address={baseAddress as never}
+        address={baseAddress}
         domains={["example.com"]}
         maxReceivedEmailsPerAddress={100}
         open
@@ -203,14 +203,14 @@ describe("EditAddressSheet", () => {
       />
     );
 
-    expect(
-      (screen.getByLabelText("Max emails") as HTMLInputElement).value
-    ).toBe("100");
+    expect(screen.getByLabelText<HTMLInputElement>("Max emails").value).toBe(
+      "100"
+    );
 
     await rerenderWithAct(
       view,
       <EditAddressSheet
-        address={baseAddress as never}
+        address={baseAddress}
         domains={["example.com"]}
         maxReceivedEmailsPerAddress={250}
         open
@@ -218,9 +218,9 @@ describe("EditAddressSheet", () => {
       />
     );
 
-    expect(
-      (screen.getByLabelText("Max emails") as HTMLInputElement).value
-    ).toBe("250");
+    expect(screen.getByLabelText<HTMLInputElement>("Max emails").value).toBe(
+      "250"
+    );
   });
 
   it("blocks submit until the username change is acknowledged", async () => {
@@ -420,7 +420,7 @@ describe("EditAddressSheet", () => {
 
     const view = await renderWithAct(
       <EditAddressSheet
-        address={addressWithTelegramIntegration as never}
+        address={addressWithTelegramIntegration}
         domains={["example.com"]}
         maxReceivedEmailsPerAddress={100}
         integrations={[]}
@@ -439,7 +439,7 @@ describe("EditAddressSheet", () => {
     await rerenderWithAct(
       view,
       <EditAddressSheet
-        address={addressWithTelegramIntegration as never}
+        address={addressWithTelegramIntegration}
         domains={["example.com"]}
         maxReceivedEmailsPerAddress={100}
         integrations={[telegramIntegration]}
@@ -493,7 +493,7 @@ describe("EditAddressSheet", () => {
     );
 
     await renderEditAddressSheet(onOpenChange, {
-      address: addressWithTelegramIntegration as never,
+      address: addressWithTelegramIntegration,
       canManageIntegrations: true,
       integrations: [telegramIntegration],
     });
@@ -533,7 +533,7 @@ describe("EditAddressSheet", () => {
     );
 
     await renderEditAddressSheet(onOpenChange, {
-      address: addressWithTelegramIntegration as never,
+      address: addressWithTelegramIntegration,
       canManageIntegrations: true,
       integrations: [telegramIntegration],
     });

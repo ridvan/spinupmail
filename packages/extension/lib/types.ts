@@ -3,8 +3,6 @@ import type {
   EmailAttachment,
   EmailDetail,
   EmailListItem,
-} from "@spinupmail/contracts";
-import type {
   ExtensionBootstrapResponse,
   ExtensionInvitation,
 } from "@spinupmail/contracts";
@@ -27,9 +25,9 @@ export type NotificationSettings = {
 
 export type PollState = {
   lastActivityByAddressId: Record<string, number>;
-  notifiedEmailIds: string[];
-  badgeEmailIds: string[];
-  seenEmailIds: string[];
+  notifiedEmailIds: Array<string>;
+  badgeEmailIds: Array<string>;
+  seenEmailIds: Array<string>;
 };
 
 export type PopupFocusIntent = {

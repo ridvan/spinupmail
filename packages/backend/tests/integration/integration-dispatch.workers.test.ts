@@ -19,7 +19,7 @@ const ENCRYPTION_KEY = btoa("k".repeat(32));
 const HOUR_MS = 60 * 60 * 1000;
 
 type Sent = { body: { dispatchId: string }; delaySeconds?: number };
-let sent: Sent[] = [];
+let sent: Array<Sent> = [];
 
 const buildEnv = (overrides: Record<string, unknown> = {}) =>
   ({
@@ -122,7 +122,7 @@ const consume = async (body: unknown, env = buildEnv()) => {
 };
 
 const getDispatch = async () =>
-  (await queryAll(`SELECT * FROM integration_dispatches`))[0]!;
+  (await queryAll(`SELECT * FROM integration_dispatches`))[0];
 
 const replay = (dispatchId: string) =>
   replayIntegrationDispatch({
@@ -196,8 +196,10 @@ describe("integration dispatches (D1)", () => {
         if (key === "batch" && (batches += 1) === 2) {
           return () => Promise.reject(new Error("D1_ERROR: transient"));
         }
-        const value = Reflect.get(target, key);
-        return typeof value === "function" ? value.bind(target) : value;
+        const value: unknown = Reflect.get(target, key);
+        return typeof value === "function"
+          ? (value.bind(target) as unknown)
+          : value;
       },
     });
 

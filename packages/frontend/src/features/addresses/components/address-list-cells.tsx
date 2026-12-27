@@ -1,14 +1,14 @@
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Calendar03Icon, Clock03Icon, Tick02Icon } from "@/lib/hugeicons";
+import type { Clock03Icon } from "@/lib/hugeicons";
+import { Tick02Icon } from "@/lib/hugeicons";
 import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
-import {
-  ChevronRightIcon,
-  type ChevronRightIconHandle,
-} from "@/components/ui/chevron-right";
+import { ChevronRightIcon } from "@/components/ui/chevron-right";
+import type { ChevronRightIconHandle } from "@/components/ui/chevron-right";
 import { Button } from "@/components/ui/button";
-import { CopyIcon, type CopyIconHandle } from "@/components/ui/copy";
+import { CopyIcon } from "@/components/ui/copy";
+import type { CopyIconHandle } from "@/components/ui/copy";
 import {
   HoverCard,
   HoverCardContent,
@@ -34,7 +34,7 @@ export const TimestampCell = ({
   exactText,
   muted = false,
 }: {
-  icon: typeof Clock03Icon | typeof Calendar03Icon;
+  icon: typeof Clock03Icon;
   text: string;
   exactText?: string;
   muted?: boolean;
@@ -99,7 +99,9 @@ export const AddressLinkCell = ({
   }, []);
 
   const handleCopyAddress = React.useCallback(async () => {
-    if (!navigator.clipboard?.writeText) return;
+    if (!navigator.clipboard?.writeText) {
+      return;
+    }
 
     try {
       await navigator.clipboard.writeText(address);
@@ -183,7 +185,11 @@ export const AddressLinkCell = ({
   );
 };
 
-export const AllowedSendersBadges = ({ domains }: { domains?: string[] }) => {
+export const AllowedSendersBadges = ({
+  domains,
+}: {
+  domains?: Array<string>;
+}) => {
   const allowedDomains = domains?.filter(Boolean) ?? [];
 
   if (allowedDomains.length === 0) {

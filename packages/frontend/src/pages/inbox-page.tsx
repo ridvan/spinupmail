@@ -16,13 +16,17 @@ const inboxTitleMaxLength = 72;
 const inboxEmailPageSize = 10;
 
 const buildInboxPath = (addressId: string | null, mailId?: string | null) => {
-  if (!addressId) return "/inbox";
-  if (!mailId) return `/inbox/${addressId}`;
+  if (!addressId) {
+    return "/inbox";
+  }
+  if (!mailId) {
+    return `/inbox/${addressId}`;
+  }
   return `/inbox/${addressId}/${mailId}`;
 };
 
 const truncateInboxTitle = (value: string | null | undefined) => {
-  const normalizedValue = value?.replace(/\s+/g, " ").trim() || "No subject";
+  const normalizedValue = value?.replaceAll(/\s+/g, " ").trim() || "No subject";
   if (normalizedValue.length <= inboxTitleMaxLength) {
     return normalizedValue;
   }
@@ -73,7 +77,7 @@ export const InboxPage = () => {
     const nextValue = deferredEmailSearchInput
       .slice(0, INBOX_EMAIL_SEARCH_MAX_LENGTH)
       .trim()
-      .replace(/\s+/g, " ");
+      .replaceAll(/\s+/g, " ");
     emailSearchDebounceTimerRef.current = window.setTimeout(() => {
       emailSearchDebounceTimerRef.current = null;
       setEmailSearch(current => (current === nextValue ? current : nextValue));
@@ -122,9 +126,15 @@ export const InboxPage = () => {
   ]);
 
   React.useEffect(() => {
-    if (addressesQuery.isLoading) return;
-    if (isRouteAddressRefreshing) return;
-    if (preferredAddressId === resolvedSelectedAddressId) return;
+    if (addressesQuery.isLoading) {
+      return;
+    }
+    if (isRouteAddressRefreshing) {
+      return;
+    }
+    if (preferredAddressId === resolvedSelectedAddressId) {
+      return;
+    }
     setPreferredAddressId(resolvedSelectedAddressId);
   }, [
     addressesQuery.isLoading,
@@ -176,8 +186,12 @@ export const InboxPage = () => {
   );
 
   const nextInboxPath = React.useMemo(() => {
-    if (addressesQuery.isLoading) return;
-    if (isRouteAddressRefreshing) return;
+    if (addressesQuery.isLoading) {
+      return;
+    }
+    if (isRouteAddressRefreshing) {
+      return;
+    }
 
     if (!resolvedSelectedAddressId) {
       return currentInboxPath === "/inbox" ? null : "/inbox";
@@ -187,9 +201,15 @@ export const InboxPage = () => {
       return null;
     }
 
-    if (!routeMailId && emailsQuery.isLoading) return;
-    if (emailsQuery.isFetching && emailsQuery.isPlaceholderData) return;
-    if (isRouteEmailRefreshing) return;
+    if (!routeMailId && emailsQuery.isLoading) {
+      return;
+    }
+    if (emailsQuery.isFetching && emailsQuery.isPlaceholderData) {
+      return;
+    }
+    if (isRouteEmailRefreshing) {
+      return;
+    }
 
     const nextPath = buildInboxPath(
       resolvedSelectedAddressId,
@@ -290,7 +310,9 @@ export const InboxPage = () => {
             }
           }}
           onSelectEmail={emailId => {
-            if (!resolvedSelectedAddressId) return;
+            if (!resolvedSelectedAddressId) {
+              return;
+            }
             const nextPath = buildInboxPath(resolvedSelectedAddressId, emailId);
             if (nextPath !== currentInboxPath) {
               void navigate(nextPath);

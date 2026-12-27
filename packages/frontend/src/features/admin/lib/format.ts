@@ -1,9 +1,13 @@
 export const formatNumber = (value: number) => value.toLocaleString();
 
 export const formatDate = (value: string | Date | null | undefined) => {
-  if (!value) return "Never";
+  if (!value) {
+    return "Never";
+  }
   const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unknown";
+  if (Number.isNaN(date.getTime())) {
+    return "Unknown";
+  }
   return new Intl.DateTimeFormat(undefined, {
     month: "short",
     day: "numeric",

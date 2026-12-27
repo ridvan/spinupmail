@@ -105,29 +105,33 @@ export function Nav() {
     window.addEventListener("resize", resolveActiveSection);
     window.addEventListener("hashchange", resolveActiveSection);
 
-    const observers = ids
-      .map(id => document.getElementById(id))
-      .filter((node): node is HTMLElement => Boolean(node))
-      .map(node => {
-        const observer = new IntersectionObserver(
-          entries => {
-            for (const entry of entries) {
-              if (entry.isIntersecting) {
-                setActiveSection(`#${entry.target.id}`);
-              }
+    const observers = ids.flatMap(id => {
+      const node = document.getElementById(id);
+      if (!node) {
+        return [];
+      }
+
+      const observer = new IntersectionObserver(
+        entries => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              setActiveSection(`#${entry.target.id}`);
             }
-          },
-          { rootMargin: "-35% 0px -55% 0px", threshold: 0.01 }
-        );
-        observer.observe(node);
-        return observer;
-      });
+          }
+        },
+        { rootMargin: "-35% 0px -55% 0px", threshold: 0.01 }
+      );
+      observer.observe(node);
+      return [observer];
+    });
 
     return () => {
       window.removeEventListener("scroll", resolveActiveSection);
       window.removeEventListener("resize", resolveActiveSection);
       window.removeEventListener("hashchange", resolveActiveSection);
-      for (const observer of observers) observer.disconnect();
+      for (const observer of observers) {
+        observer.disconnect();
+      }
     };
   }, []);
 

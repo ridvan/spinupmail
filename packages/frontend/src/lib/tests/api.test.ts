@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   createOrganization,
   downloadEmailAttachment,
@@ -125,9 +125,7 @@ describe("api client helpers", () => {
       expect(url.searchParams.get("pageSize")).toBe("50");
       expect(url.searchParams.get("sortBy")).toBe("createdAt");
       expect(url.searchParams.get("sortDirection")).toBe("desc");
-      expect((init?.headers as Record<string, string>)["X-Org-Id"]).toBe(
-        "org-1"
-      );
+      expect(new Headers(init?.headers).get("X-Org-Id")).toBe("org-1");
     }
   });
 
@@ -234,14 +232,14 @@ describe("api client helpers", () => {
       style: { display: "" },
       click,
     };
-    const appendChild = vi.fn();
+    const append = vi.fn();
     const removeChild = vi.fn();
     vi.stubGlobal("window", {
       URL: { createObjectURL, revokeObjectURL },
     });
     vi.stubGlobal("document", {
       createElement: vi.fn(() => anchor),
-      body: { appendChild, removeChild },
+      body: { append, removeChild },
     });
 
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
@@ -267,7 +265,7 @@ describe("api client helpers", () => {
     expect((init.headers as Record<string, string>)["X-Org-Id"]).toBe("org-1");
     expect(anchor.download).toBe("café.txt");
     expect(click).toHaveBeenCalledTimes(1);
-    expect(appendChild).toHaveBeenCalledWith(anchor);
+    expect(append).toHaveBeenCalledWith(anchor);
     expect(removeChild).toHaveBeenCalledWith(anchor);
 
     vi.advanceTimersByTime(100);
@@ -291,7 +289,7 @@ describe("api client helpers", () => {
     });
     vi.stubGlobal("document", {
       createElement: vi.fn(() => anchor),
-      body: { appendChild: vi.fn(), removeChild: vi.fn() },
+      body: { append: vi.fn(), removeChild: vi.fn() },
     });
 
     vi.spyOn(globalThis, "fetch")

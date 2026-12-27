@@ -20,10 +20,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import {
-  ChevronsUpDownIcon,
-  type ChevronsUpDownIconHandle,
-} from "@/components/ui/chevrons-up-down";
+import { ChevronsUpDownIcon } from "@/components/ui/chevrons-up-down";
+import type { ChevronsUpDownIconHandle } from "@/components/ui/chevrons-up-down";
 import {
   Collapsible,
   CollapsibleContent,
@@ -39,7 +37,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PlusIcon, type PlusIconHandle } from "@/components/ui/plus";
+import { PlusIcon } from "@/components/ui/plus";
+import type { PlusIconHandle } from "@/components/ui/plus";
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -53,17 +52,18 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { XIcon, type XIconHandle } from "@/components/ui/x";
+import { XIcon } from "@/components/ui/x";
+import type { XIconHandle } from "@/components/ui/x";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { OrganizationAvatar } from "@/features/organization/components/organization-avatar";
 import {
-  type OrganizationItem,
   useCreateOrganizationMutation,
   useOrganizationsQuery,
   useOrganizationStatsQuery,
   useSetActiveOrganizationMutation,
   useUserInvitationsQuery,
 } from "@/features/organization/hooks/use-organizations";
+import type { OrganizationItem } from "@/features/organization/hooks/use-organizations";
 import { cn } from "@/lib/utils";
 
 const MAX_ORGANIZATIONS = 3;
@@ -93,7 +93,7 @@ export const OrganizationSwitcher = () => {
   const cancelCreateIconRef = React.useRef<XIconHandle | null>(null);
   const confirmCreateIconRef = React.useRef<PlusIconHandle | null>(null);
 
-  const organizations: OrganizationItem[] = organizationsQuery.data ?? [];
+  const organizations: Array<OrganizationItem> = organizationsQuery.data ?? [];
   const activeOrganization =
     organizations.find(org => org.id === activeOrganizationId) ??
     organizations[0];
@@ -131,7 +131,9 @@ export const OrganizationSwitcher = () => {
     if (typeof value === "number") {
       return `${value.toLocaleString()} ${value === 1 ? singular : plural}`;
     }
-    if (hasLoadedStats) return `0 ${plural}`;
+    if (hasLoadedStats) {
+      return `0 ${plural}`;
+    }
     return `Loading ${plural}`;
   };
 
@@ -152,7 +154,9 @@ export const OrganizationSwitcher = () => {
       : "bottom";
 
   const handleSwitch = async (organizationId: string) => {
-    if (organizationId === activeOrganizationId) return;
+    if (organizationId === activeOrganizationId) {
+      return;
+    }
     setErrorMessage(null);
 
     try {
@@ -168,7 +172,9 @@ export const OrganizationSwitcher = () => {
   };
 
   const handleCreateDialogOpenChange = (open: boolean) => {
-    if (!open && createMutation.isPending) return;
+    if (!open && createMutation.isPending) {
+      return;
+    }
 
     setIsCreateDialogOpen(open);
 
@@ -181,7 +187,9 @@ export const OrganizationSwitcher = () => {
   };
 
   const handleCreateDialogTrigger = () => {
-    if (isCreateDisabled) return;
+    if (isCreateDisabled) {
+      return;
+    }
 
     handleOpenChange(false);
     setCreateErrorMessage(null);
@@ -191,7 +199,9 @@ export const OrganizationSwitcher = () => {
   const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (isCreateDisabled || trimmedOrganizationName.length < 2) return;
+    if (isCreateDisabled || trimmedOrganizationName.length < 2) {
+      return;
+    }
 
     setCreateErrorMessage(null);
     const createOrganizationToast = toast.promise(
@@ -217,12 +227,16 @@ export const OrganizationSwitcher = () => {
   };
 
   const handleTriggerMouseEnter = () => {
-    if (isDropdownOpen) return;
+    if (isDropdownOpen) {
+      return;
+    }
     chevronsRef.current?.startAnimation();
   };
 
   const handleTriggerMouseLeave = () => {
-    if (isDropdownOpen) return;
+    if (isDropdownOpen) {
+      return;
+    }
     chevronsRef.current?.stopAnimation();
   };
 

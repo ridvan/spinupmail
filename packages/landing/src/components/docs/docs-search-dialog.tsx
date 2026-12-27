@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AddressBookIcon,
@@ -38,11 +38,13 @@ export function DocsSearchDialog({ open, onClose }: DocsSearchDialogProps) {
 
   const results = useMemo(() => searchDocs(query), [query]);
 
-  useEffect(() => {
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (!open) {
       setQuery("");
     }
-  }, [open]);
+  }
 
   const navigateToResult = (resultHref: string) => {
     const [path, hash] = resultHref.split("#");
@@ -61,7 +63,9 @@ export function DocsSearchDialog({ open, onClose }: DocsSearchDialogProps) {
     <CommandDialog
       open={open}
       onOpenChange={nextOpen => {
-        if (!nextOpen) onClose();
+        if (!nextOpen) {
+          onClose();
+        }
       }}
       title="Search documentation"
       description="Search docs, endpoints, and environment variables."
@@ -172,11 +176,11 @@ function displayHref(href: string): string {
     return path;
   }
 
-  return `${path} · ${hash.replace(/-/g, " ")}`;
+  return `${path} · ${hash.replaceAll("-", " ")}`;
 }
 
 function readableSnippet(snippet: string, maxChars = 120): string {
-  const normalized = snippet.replace(/\s+/g, " ").trim();
+  const normalized = snippet.replaceAll(/\s+/g, " ").trim();
   if (normalized.length <= maxChars) {
     return normalized;
   }

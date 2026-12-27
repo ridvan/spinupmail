@@ -5,8 +5,8 @@ import {
   sanitizeCssStylesheet,
   sanitizeSrcset,
   URL_ATTRIBUTES,
-  type UrlPolicy,
 } from "@spinupmail/email-html";
+import type { UrlPolicy } from "@spinupmail/email-html";
 import render from "dom-serializer";
 import { parseDocument } from "htmlparser2";
 
@@ -46,7 +46,7 @@ type InlineAttachment = {
 
 type HtmlNode = {
   attribs?: Record<string, string>;
-  children?: HtmlNode[];
+  children?: Array<HtmlNode>;
   data?: string;
   name?: string;
   type: string;
@@ -54,12 +54,12 @@ type HtmlNode = {
 
 type HtmlElement = HtmlNode & {
   attribs: Record<string, string>;
-  children: HtmlNode[];
+  children: Array<HtmlNode>;
   name: string;
 };
 
 type HtmlDocument = {
-  children: HtmlNode[];
+  children: Array<HtmlNode>;
 };
 
 type SanitizeHtmlFn = (
@@ -109,7 +109,9 @@ const sanitizeStyleAttribute = (
   applyUrlPolicy: UrlPolicy
 ) => {
   const styleValue = element.attribs.style;
-  if (!styleValue) return;
+  if (!styleValue) {
+    return;
+  }
 
   const sanitizedStyle = sanitizeCssDeclarationBlock(
     styleValue,
@@ -124,9 +126,7 @@ const sanitizeStyleAttribute = (
 };
 
 const buildStyleTextNodes = (css: string) => {
-  const document = parseDocument(
-    `<style>${css}</style>`
-  ) as unknown as HtmlDocument;
+  const document = parseDocument(`<style>${css}</style>`) as HtmlDocument;
   const styleNode = document.children.find(
     node => isElementNode(node) && node.name === "style"
   );
@@ -146,7 +146,9 @@ const sanitizeStyleElement = (
     )
     .join("");
   const sanitizedCss = sanitizeCssStylesheet(css, applyUrlPolicy);
-  if (!sanitizedCss) return false;
+  if (!sanitizedCss) {
+    return false;
+  }
   element.children = buildStyleTextNodes(sanitizedCss);
   return true;
 };
@@ -157,7 +159,9 @@ const applyUrlPolicyToAttribute = (
   applyUrlPolicy: UrlPolicy
 ) => {
   const value = element.attribs[attributeName];
-  if (!value) return;
+  if (!value) {
+    return;
+  }
 
   const url = applyUrlPolicy(value);
   if (url) {
@@ -172,7 +176,9 @@ const rewriteHtmlSrcsetAttribute = (
   applyUrlPolicy: UrlPolicy
 ) => {
   const attributeValue = element.attribs.srcset;
-  if (!attributeValue) return;
+  if (!attributeValue) {
+    return;
+  }
 
   const sanitized = sanitizeSrcset(attributeValue, applyUrlPolicy);
   if (sanitized) {
@@ -184,10 +190,10 @@ const rewriteHtmlSrcsetAttribute = (
 };
 
 const transformHtmlChildren = (
-  nodes: HtmlNode[],
+  nodes: Array<HtmlNode>,
   applyUrlPolicy: UrlPolicy
-): HtmlNode[] => {
-  const nextChildren: HtmlNode[] = [];
+): Array<HtmlNode> => {
+  const nextChildren: Array<HtmlNode> = [];
 
   for (const node of nodes) {
     if (!isElementNode(node)) {
@@ -215,6 +221,7 @@ const transformHtmlChildren = (
 };
 
 const serializeHtmlDocument = (document: HtmlDocument) =>
+  // oxlint-disable-next-line quality/no-chained-type-assertions -- HtmlNode is a looser view of the same parsed nodes
   render(document.children as unknown as Parameters<typeof render>[0], {
     decodeEntities: false,
     encodeEntities: "utf8",
@@ -226,7 +233,7 @@ const transformHtmlDocument = (html: string, applyUrlPolicy: UrlPolicy) => {
     lowerCaseAttributeNames: false,
     lowerCaseTags: true,
     recognizeSelfClosing: true,
-  }) as unknown as HtmlDocument;
+  }) as HtmlDocument;
 
   document.children = transformHtmlChildren(document.children, applyUrlPolicy);
   return serializeHtmlDocument(document);
@@ -235,7 +242,9 @@ const transformHtmlDocument = (html: string, applyUrlPolicy: UrlPolicy) => {
 export const isSafeInlineImageContentType = (
   contentType: string | null | undefined
 ) => {
-  if (!contentType) return false;
+  if (!contentType) {
+    return false;
+  }
   return SAFE_INLINE_IMAGE_CONTENT_TYPES.has(contentType.trim().toLowerCase());
 };
 
@@ -281,13 +290,17 @@ export const sanitizeEmailHtml = async (html: string) => {
 
 export const rewriteEmailHtmlForRendering = (
   html: string,
-  attachments: InlineAttachment[]
+  attachments: Array<InlineAttachment>
 ) => {
   const inlinePathByContentId = new Map<string, string>();
 
   for (const attachment of attachments) {
-    if (!attachment.contentId) continue;
-    if (!isSafeInlineImageContentType(attachment.contentType)) continue;
+    if (!attachment.contentId) {
+      continue;
+    }
+    if (!isSafeInlineImageContentType(attachment.contentType)) {
+      continue;
+    }
     inlinePathByContentId.set(
       normalizeContentId(attachment.contentId),
       attachment.inlinePath
@@ -296,7 +309,9 @@ export const rewriteEmailHtmlForRendering = (
 
   return transformHtmlDocument(html, value => {
     const url = value.trim();
-    if (classifyUrl(url) !== "cid") return keepLoadableUrl(url);
+    if (classifyUrl(url) !== "cid") {
+      return keepLoadableUrl(url);
+    }
 
     return inlinePathByContentId.get(normalizeContentId(url.slice(4))) ?? null;
   });

@@ -40,7 +40,9 @@ const formatBytes = (bytes: number | bigint) => {
   const normalizedBytes =
     typeof bytes === "bigint" ? bytes : BigInt(Math.trunc(bytes));
 
-  if (normalizedBytes <= 0n) return "0 B";
+  if (normalizedBytes <= 0n) {
+    return "0 B";
+  }
 
   let unitIndex = 0;
   let whole = normalizedBytes;
@@ -74,7 +76,9 @@ const getAddressLocalPart = (address: string) =>
   address.includes("@") ? address.split("@")[0] : address;
 
 const formatDormantCreatedAt = (createdAt: string | null, timeZone: string) => {
-  if (!createdAt) return "Created date unavailable";
+  if (!createdAt) {
+    return "Created date unavailable";
+  }
   return `Created: ${formatDateTimeInTimeZone({
     value: createdAt,
     timeZone,
@@ -91,7 +95,9 @@ const buildInboxAddressPath = (addressId: string) =>
   addressId ? `/inbox/${encodeURIComponent(addressId)}` : "/inbox";
 
 const getAttachmentUsageRatio = (usedBytes: number, limitBytes: number) => {
-  if (limitBytes <= 0) return 0;
+  if (limitBytes <= 0) {
+    return 0;
+  }
   return Math.min(usedBytes / limitBytes, 1);
 };
 

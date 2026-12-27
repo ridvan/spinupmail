@@ -77,7 +77,7 @@ export function OnboardingPage() {
       <div className="space-y-2">
         <Badge variant="outline">Workspace setup</Badge>
         <h1 className="text-[1.4rem] leading-tight font-medium tracking-tight">
-          You're signed in. Now give the extension a workspace to live in.
+          You&apos;re signed in. Now give the extension a workspace to live in.
         </h1>
       </div>
 
@@ -85,7 +85,7 @@ export function OnboardingPage() {
         <div className="mb-3 space-y-1">
           <div className="font-medium">Create a workspace</div>
           <div className="text-muted-foreground text-sm">
-            One calm inbox surface per organization. That's the whole idea.
+            One calm inbox surface per organization. That&apos;s the whole idea.
           </div>
         </div>
         <div className="space-y-2">

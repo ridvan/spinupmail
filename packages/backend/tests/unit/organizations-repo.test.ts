@@ -14,8 +14,8 @@ const renderSql = (fragment: unknown) =>
 const createPromiseLikeChain = <T>(result: T) => {
   const state: {
     where?: unknown;
-    orderBy?: unknown[];
-    groupBy?: unknown[];
+    orderBy?: Array<unknown>;
+    groupBy?: Array<unknown>;
     limit?: number;
   } = {};
 
@@ -26,11 +26,11 @@ const createPromiseLikeChain = <T>(result: T) => {
       state.where = value;
       return chain;
     }),
-    groupBy: vi.fn((...values: unknown[]) => {
+    groupBy: vi.fn((...values: Array<unknown>) => {
       state.groupBy = values;
       return chain;
     }),
-    orderBy: vi.fn((...values: unknown[]) => {
+    orderBy: vi.fn((...values: Array<unknown>) => {
       state.orderBy = values;
       return chain;
     }),

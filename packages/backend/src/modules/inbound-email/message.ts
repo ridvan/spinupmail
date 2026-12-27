@@ -23,12 +23,14 @@ import type { ParsedEmailAttachment } from "./types";
  * it would be stored as a corrupt file that looks valid, so drop it.
  */
 const dropCutOffAttachment = (
-  attachments: ParsedEmailAttachment[],
+  attachments: Array<ParsedEmailAttachment>,
   maxBytes: number,
   report: InboundReporter
 ) => {
   const cutOff = attachments.at(-1);
-  if (!cutOff) return attachments;
+  if (!cutOff) {
+    return attachments;
+  }
 
   report.event({
     severity: "warning",
@@ -47,7 +49,9 @@ const sanitizeHtml = async (
   html: string | undefined,
   report: InboundReporter
 ) => {
-  if (!html) return undefined;
+  if (!html) {
+    return undefined;
+  }
 
   try {
     return await sanitizeEmailHtml(html);

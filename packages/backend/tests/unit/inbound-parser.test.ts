@@ -7,7 +7,7 @@ import {
   sanitizeEmailHtml,
 } from "@/modules/inbound-email/parser";
 
-const streamFromChunks = (chunks: string[]) => {
+const streamFromChunks = (chunks: Array<string>) => {
   const encoded = chunks.map(chunk => new TextEncoder().encode(chunk));
   return new ReadableStream<Uint8Array>({
     pull(controller) {

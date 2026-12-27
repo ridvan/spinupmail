@@ -8,7 +8,7 @@
     "deploy": "pnpm run db:migrate:prod && pnpm exec wrangler deploy --minify",
     "cf-typegen": "pnpm exec wrangler types --env-interface CloudflareBindings",
     "auth:generate": "npx --yes @better-auth/cli@latest generate --config src/auth/cli.ts --output src/db/auth.schema.ts -y",
-    "auth:format": "npx --yes prettier --write src/db/auth.schema.ts",
+    "auth:format": "vp fmt src/db/auth.schema.ts",
     "auth:update": "pnpm run auth:generate && pnpm run auth:format",
     "db:generate": "drizzle-kit generate",
     "db:migrate:dev": "pnpm exec wrangler d1 migrations apply SUM_DB --local",
@@ -16,9 +16,9 @@
     "db:migrate:prod": "CI=1 pnpm exec wrangler d1 migrations apply SUM_DB --remote",
     "db:studio:dev": "drizzle-kit studio",
     "db:studio:prod": "NODE_ENV=production drizzle-kit studio",
-    "test:unit": "pnpm exec vitest run --config vitest.unit.config.ts",
-    "test:integration": "pnpm exec vitest run --config vitest.integration.config.ts",
-    "test:integration:workers": "pnpm exec vitest run --config vitest.workers.config.ts"
+    "test:unit": "vp test run --config vitest.unit.config.ts",
+    "test:integration": "vp test run --config vitest.integration.config.ts",
+    "test:integration:workers": "vp test run --config vitest.workers.config.ts"
   },
   "dependencies": {
     "@better-auth/api-key": "1.7.32",
@@ -41,11 +41,12 @@
     "@types/node": "^26.6.12",
     "@types/sanitize-html": "^2.16.2",
     "@typescript/native": "npm:typescript@^7.1.2",
-    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "drizzle-kit": "^0.31.11",
     "fast-check": "^5.0.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "^5.1.2",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:",
     "wrangler": "^4.177.0"
   }
 }

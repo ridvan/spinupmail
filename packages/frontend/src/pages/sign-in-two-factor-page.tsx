@@ -7,9 +7,15 @@ import {
 import { TwoFactorForm } from "@/features/auth/components/two-factor-form";
 
 const safeNextPath = (value: string | null) => {
-  if (!value) return "/";
-  if (!value.startsWith("/")) return "/";
-  if (value.startsWith("//")) return "/";
+  if (!value) {
+    return "/";
+  }
+  if (!value.startsWith("/")) {
+    return "/";
+  }
+  if (value.startsWith("//")) {
+    return "/";
+  }
   return value;
 };
 

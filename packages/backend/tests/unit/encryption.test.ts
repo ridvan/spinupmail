@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { decryptSecret } from "@/shared/utils/encryption";
 
 describe("encryption utils", () => {
@@ -6,14 +6,14 @@ describe("encryption utils", () => {
     await expect(
       decryptSecret({
         encrypted: "null",
-        encodedKey: Buffer.alloc(32).toString("base64"),
+        encodedKey: btoa("\0".repeat(32)),
       })
     ).rejects.toThrow("Encrypted payload is invalid");
 
     await expect(
       decryptSecret({
         encrypted: JSON.stringify("not-an-object"),
-        encodedKey: Buffer.alloc(32).toString("base64"),
+        encodedKey: btoa("\0".repeat(32)),
       })
     ).rejects.toThrow("Encrypted payload is invalid");
   });

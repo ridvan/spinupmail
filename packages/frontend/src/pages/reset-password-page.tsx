@@ -57,7 +57,9 @@ export const ResetPasswordPage = () => {
       onSubmit: resetPasswordSchema,
     },
     onSubmit: async ({ value }) => {
-      if (!token) return;
+      if (!token) {
+        return;
+      }
       await mutation.mutateAsync({
         token,
         newPassword: value.newPassword,
@@ -103,9 +105,8 @@ export const ResetPasswordPage = () => {
             }}
           >
             <FieldGroup className="gap-6">
-              <form.Field
-                name="newPassword"
-                children={field => {
+              <form.Field name="newPassword">
+                {field => {
                   const isInvalid =
                     field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -132,11 +133,10 @@ export const ResetPasswordPage = () => {
                     </Field>
                   );
                 }}
-              />
+              </form.Field>
 
-              <form.Field
-                name="confirmPassword"
-                children={field => {
+              <form.Field name="confirmPassword">
+                {field => {
                   const isInvalid =
                     field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -165,7 +165,7 @@ export const ResetPasswordPage = () => {
                     </Field>
                   );
                 }}
-              />
+              </form.Field>
             </FieldGroup>
 
             {mutation.error ? (

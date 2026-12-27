@@ -86,7 +86,9 @@ function TechLogo({
     return renderLogo();
   }
 
-  if (!logo) return null;
+  if (!logo) {
+    return null;
+  }
 
   return (
     <img

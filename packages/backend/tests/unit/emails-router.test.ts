@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { AppHonoEnv } from "@/app/types";
 import { createEmailsRouter } from "@/modules/emails/router";
 

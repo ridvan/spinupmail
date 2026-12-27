@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toast } from "sonner";
 import { EmailPreview } from "@/features/inbox/components/email-preview";
 import { useAuth } from "@/features/auth/hooks/use-auth";
@@ -52,10 +52,9 @@ describe("EmailPreview", () => {
     } as unknown as ReturnType<typeof useTimezone>);
 
     mockedToastPromise.mockImplementation(
-      ((promise: Parameters<typeof toast.promise>[0]) =>
-        ({
-          unwrap: () => resolveToastPromise(promise),
-        }) as ReturnType<typeof toast.promise>) as typeof toast.promise
+      (promise: Parameters<typeof toast.promise>[0]) => ({
+        unwrap: () => resolveToastPromise(promise),
+      })
     );
 
     mockedUseDeleteEmailMutation.mockReturnValue({
@@ -86,7 +85,7 @@ describe("EmailPreview", () => {
           rawDownloadPath: undefined,
           attachments: [],
           receivedAt: "2026-03-09T00:00:00.000Z",
-          receivedAtMs: 1741478400000,
+          receivedAtMs: 1_741_478_400_000,
         }}
       />
     );
@@ -134,7 +133,7 @@ describe("EmailPreview", () => {
           rawDownloadPath: undefined,
           attachments: [],
           receivedAt: "2026-03-09T00:00:00.000Z",
-          receivedAtMs: 1741478400000,
+          receivedAtMs: 1_741_478_400_000,
         }}
       />
     );
@@ -166,7 +165,7 @@ describe("EmailPreview", () => {
           rawDownloadPath: undefined,
           attachments: [],
           receivedAt: "2026-03-09T00:00:00.000Z",
-          receivedAtMs: 1741478400000,
+          receivedAtMs: 1_741_478_400_000,
         }}
       />
     );
@@ -198,7 +197,7 @@ describe("EmailPreview", () => {
           rawDownloadPath: undefined,
           attachments: [],
           receivedAt: "2026-03-09T00:00:00.000Z",
-          receivedAtMs: 1741478400000,
+          receivedAtMs: 1_741_478_400_000,
         }}
       />
     );
@@ -239,7 +238,7 @@ describe("EmailPreview", () => {
           rawDownloadPath: undefined,
           attachments: [],
           receivedAt: "2026-03-09T00:00:00.000Z",
-          receivedAtMs: 1741478400000,
+          receivedAtMs: 1_741_478_400_000,
         }}
       />
     );
@@ -297,7 +296,7 @@ describe("EmailPreview", () => {
               },
             ],
             receivedAt: "2026-03-09T00:00:00.000Z",
-            receivedAtMs: 1741478400000,
+            receivedAtMs: 1_741_478_400_000,
           }}
         />
       </div>
@@ -337,7 +336,7 @@ describe("EmailPreview", () => {
           rawDownloadPath: undefined,
           attachments: [],
           receivedAt: "2026-03-09T00:00:00.000Z",
-          receivedAtMs: 1741478400000,
+          receivedAtMs: 1_741_478_400_000,
         }}
       />
     );

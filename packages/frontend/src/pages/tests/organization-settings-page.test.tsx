@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { OrganizationSettingsPage } from "@/pages/organization-settings-page";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import {
@@ -602,9 +602,9 @@ describe("OrganizationSettingsPage", () => {
 
     await user.click(screen.getByRole("button", { name: "Delete" }));
     await screen.findByRole("alertdialog");
-    const confirmButton = screen.getByRole("button", {
+    const confirmButton = screen.getByRole<HTMLButtonElement>("button", {
       name: "Delete organization",
-    }) as HTMLButtonElement;
+    });
 
     expect(confirmButton.disabled).toBe(true);
 

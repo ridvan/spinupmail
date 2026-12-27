@@ -13,10 +13,8 @@ import { TimezonePickerField } from "@/features/settings/components/timezone-pic
 import { UserProfileTimezoneSection } from "@/features/settings/components/user-profile-timezone-section";
 import { toFieldErrors } from "@/lib/forms/to-field-errors";
 import { useTimezone } from "@/features/timezone/hooks/use-timezone";
-import {
-  normalizeTimeZone,
-  type TimeZoneSource,
-} from "@/features/timezone/lib/resolve-timezone";
+import { normalizeTimeZone } from "@/features/timezone/lib/resolve-timezone";
+import type { TimeZoneSource } from "@/features/timezone/lib/resolve-timezone";
 import { authClient } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { TextMorph } from "torph/react";
@@ -32,8 +30,12 @@ const userProfileSchema = z
     timezone: z.string(),
   })
   .superRefine((value, context) => {
-    if (!value.manualTimezone) return;
-    if (normalizeTimeZone(value.timezone)) return;
+    if (!value.manualTimezone) {
+      return;
+    }
+    if (normalizeTimeZone(value.timezone)) {
+      return;
+    }
 
     context.addIssue({
       code: z.ZodIssueCode.custom,
@@ -46,13 +48,15 @@ const changeEmailSchema = z.object({
   newEmail: z.string().email("Enter a valid email address."),
 });
 
-const updateUserProfile = authClient.updateUser as unknown as (payload: {
+const updateUserProfile = authClient.updateUser as (payload: {
   name?: string;
   timezone?: string | null;
 }) => Promise<{ error: { message?: string } | null }>;
 
 const getChangeEmailCallbackURL = () => {
-  if (typeof window === "undefined") return undefined;
+  if (typeof window === "undefined") {
+    return undefined;
+  }
   return new URL("/settings", window.location.origin).toString();
 };
 
@@ -60,7 +64,9 @@ const CHANGE_EMAIL_RETRY_LATER_MESSAGE =
   "Unable to send verification email right now. Please try again later.";
 
 const getErrorStatusCode = (error: unknown) => {
-  if (typeof error !== "object" || !error) return null;
+  if (typeof error !== "object" || !error) {
+    return null;
+  }
 
   const directStatus =
     (error as { status?: unknown }).status ??
@@ -93,7 +99,9 @@ const getChangeEmailErrorMessage = (error: unknown) => {
       ? (error as { message: string }).message.trim()
       : "";
 
-  if (!message) return "Unable to change email";
+  if (!message) {
+    return "Unable to change email";
+  }
 
   const normalizedMessage = message.toLowerCase();
   if (
@@ -154,14 +162,18 @@ const UserProfilePanelBody = ({
       onSubmit: userProfileSchema,
     },
     onSubmit: async ({ value }) => {
-      if (!isAuthenticated) return;
+      if (!isAuthenticated) {
+        return;
+      }
 
       const nextName = value.name.trim();
       const normalizedTimeZone = normalizeTimeZone(value.timezone);
       const nextTimezone = value.manualTimezone ? normalizedTimeZone : null;
       const hasNameChanges = nextName !== currentName;
       const hasTimezoneChanges = nextTimezone !== currentTimezone;
-      if (!hasNameChanges && !hasTimezoneChanges) return;
+      if (!hasNameChanges && !hasTimezoneChanges) {
+        return;
+      }
 
       const payload: { name?: string; timezone?: string | null } = {};
       if (hasNameChanges) {
@@ -172,7 +184,7 @@ const UserProfilePanelBody = ({
       }
 
       const savePromise = updateProfileMutation.mutateAsync(payload);
-      await toast.promise(savePromise, {
+      toast.promise(savePromise, {
         loading: "Saving profile...",
         success: "Profile saved.",
         error: error =>
@@ -211,9 +223,8 @@ const UserProfilePanelBody = ({
               void form.handleSubmit();
             }}
           >
-            <form.Field
-              name="name"
-              children={field => {
+            <form.Field name="name">
+              {field => {
                 const isInvalid =
                   field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -243,7 +254,7 @@ const UserProfilePanelBody = ({
                   </Field>
                 );
               }}
-            />
+            </form.Field>
 
             {emailSection ? (
               <div className="space-y-2">{emailSection}</div>
@@ -254,9 +265,8 @@ const UserProfilePanelBody = ({
               previewTimeZone={selectedPreviewTimeZone}
               source={source}
               manualTimezoneField={
-                <form.Field
-                  name="manualTimezone"
-                  children={field => (
+                <form.Field name="manualTimezone">
+                  {field => (
                     <label className="flex items-start gap-3 text-sm">
                       <Checkbox
                         className="mt-0.5"
@@ -279,13 +289,12 @@ const UserProfilePanelBody = ({
                       </span>
                     </label>
                   )}
-                />
+                </form.Field>
               }
               timezoneField={
                 values.manualTimezone ? (
-                  <form.Field
-                    name="timezone"
-                    children={field => {
+                  <form.Field name="timezone">
+                    {field => {
                       const isInvalid =
                         field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -301,7 +310,7 @@ const UserProfilePanelBody = ({
                         />
                       );
                     }}
-                  />
+                  </form.Field>
                 ) : null
               }
             />
@@ -373,11 +382,13 @@ export const UserProfilePanel = ({
       onSubmit: changeEmailSchema,
     },
     onSubmit: async ({ value }) => {
-      if (!user) return;
+      if (!user) {
+        return;
+      }
       const nextEmail = value.newEmail.trim().toLowerCase();
 
       const savePromise = changeEmailMutation.mutateAsync(nextEmail);
-      await toast.promise(savePromise, {
+      toast.promise(savePromise, {
         loading: "Requesting email change...",
         success: "Check your new email address to verify the change.",
         error: error =>
@@ -414,9 +425,8 @@ export const UserProfilePanel = ({
               refreshSession={refreshSession}
               emailSection={
                 <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
-                  <emailForm.Field
-                    name="newEmail"
-                    children={field => {
+                  <emailForm.Field name="newEmail">
+                    {field => {
                       const isInvalid =
                         field.state.meta.isTouched && !field.state.meta.isValid;
                       const isReadOnly = !isEditingEmail;
@@ -446,15 +456,18 @@ export const UserProfilePanel = ({
                             readOnly={isReadOnly}
                             disabled={!user || changeEmailMutation.isPending}
                             onBlur={() => {
-                              if (!isEditingEmail) return;
+                              if (!isEditingEmail) {
+                                return;
+                              }
                               field.handleBlur();
                             }}
                             onChange={event =>
                               field.handleChange(event.target.value)
                             }
                             onKeyDown={event => {
-                              if (event.key !== "Enter" || !isEditingEmail)
+                              if (event.key !== "Enter" || !isEditingEmail) {
                                 return;
+                              }
                               event.preventDefault();
                               void emailForm.handleSubmit();
                             }}
@@ -467,7 +480,7 @@ export const UserProfilePanel = ({
                         </div>
                       );
                     }}
-                  />
+                  </emailForm.Field>
 
                   <Button
                     type="button"

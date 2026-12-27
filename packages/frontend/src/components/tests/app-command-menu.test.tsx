@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AppCommandMenu } from "@/components/app-command-menu";
 import { useTheme } from "@/components/theme-provider";
 import { useAllAddressesQuery } from "@/features/addresses/hooks/use-addresses";

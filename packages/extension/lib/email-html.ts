@@ -2,12 +2,10 @@ import {
   formatSrcset,
   parseSrcset,
   URL_ATTRIBUTES,
-  type SrcsetCandidate,
 } from "@spinupmail/email-html";
-import {
-  prepareEmailHtmlForRender as prepareEmailHtml,
-  type PrepareEmailHtmlOptions,
-} from "@spinupmail/email-html/browser";
+import type { SrcsetCandidate } from "@spinupmail/email-html";
+import { prepareEmailHtmlForRender as prepareEmailHtml } from "@spinupmail/email-html/browser";
+import type { PrepareEmailHtmlOptions } from "@spinupmail/email-html/browser";
 import type { ExtensionConnection } from "@/lib/types";
 import { extensionApi, normalizeBaseUrl } from "@/lib/api";
 
@@ -84,7 +82,7 @@ const collectInternalAssetTargets = (document: Document) => {
         path: string;
       }
     | {
-        candidates: SrcsetCandidate[];
+        candidates: Array<SrcsetCandidate>;
         element: Element;
         kind: "srcset";
       }
@@ -93,7 +91,9 @@ const collectInternalAssetTargets = (document: Document) => {
   document.querySelectorAll<HTMLElement>("*").forEach(element => {
     for (const attribute of URL_ATTRIBUTES) {
       const value = element.getAttribute(attribute);
-      if (!value) continue;
+      if (!value) {
+        continue;
+      }
 
       const normalized = value.trim();
       if (isInternalApiPath(normalized)) {
@@ -109,7 +109,9 @@ const collectInternalAssetTargets = (document: Document) => {
 
   document.querySelectorAll<HTMLElement>("[srcset]").forEach(element => {
     const srcset = element.getAttribute("srcset");
-    if (!srcset) return;
+    if (!srcset) {
+      return;
+    }
 
     const candidates = parseSrcset(srcset);
     if (!candidates?.some(candidate => isInternalApiPath(candidate.url))) {
@@ -154,7 +156,7 @@ export const hydrateEmailHtmlAssets = async ({
 }) => {
   const document = new DOMParser().parseFromString(html, "text/html");
   const targets = collectInternalAssetTargets(document);
-  const objectUrls: string[] = [];
+  const objectUrls: Array<string> = [];
   const assetCache = new Map<string, string>();
 
   await Promise.all(

@@ -4,26 +4,20 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { NuqsAdapter } from "nuqs/adapters/react-router/v7";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  type ColumnDef,
-  coreFeatures,
-  flexRender,
-  useTable,
-} from "@tanstack/react-table";
+import { coreFeatures, flexRender, useTable } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  ChevronLeftIcon,
-  type ChevronLeftIconHandle,
-} from "@/components/ui/chevron-left";
-import {
-  ChevronRightIcon,
-  type ChevronRightIconHandle,
-} from "@/components/ui/chevron-right";
+import { ChevronLeftIcon } from "@/components/ui/chevron-left";
+import type { ChevronLeftIconHandle } from "@/components/ui/chevron-left";
+import { ChevronRightIcon } from "@/components/ui/chevron-right";
+import type { ChevronRightIconHandle } from "@/components/ui/chevron-right";
 import { Input } from "@/components/ui/input";
-import { SearchIcon, type SearchIconHandle } from "@/components/ui/search";
+import { SearchIcon } from "@/components/ui/search";
+import type { SearchIconHandle } from "@/components/ui/search";
 import { Skeleton } from "@/components/ui/skeleton";
-import { XIcon, type XIconHandle } from "@/components/ui/x";
+import { XIcon } from "@/components/ui/x";
+import type { XIconHandle } from "@/components/ui/x";
 import {
   Table,
   TableBody,
@@ -46,10 +40,10 @@ import {
   UpdatingIndicator,
 } from "@/features/dashboard/components/recent-activity-cells";
 import {
-  type ActivityRow,
   formatDateTime,
   formatRelativeTimestamp,
 } from "@/features/dashboard/lib/recent-activity";
+import type { ActivityRow } from "@/features/dashboard/lib/recent-activity";
 import { getLifecycleBadge } from "@/features/dashboard/lib/lifecycle-badge";
 
 const RECENT_ACTIVITY_PAGE_SIZE = 10;
@@ -66,8 +60,12 @@ type RecentAddressActivityPage = {
 type RecentActivitySortColumn = "recentActivityMs" | "createdAtMs";
 
 const toTimestamp = (value: string | null, fallback: number | null) => {
-  if (fallback !== null && !Number.isNaN(fallback)) return fallback;
-  if (!value) return null;
+  if (fallback !== null && !Number.isNaN(fallback)) {
+    return fallback;
+  }
+  if (!value) {
+    return null;
+  }
   const parsed = Date.parse(value);
   return Number.isNaN(parsed) ? null : parsed;
 };
@@ -123,7 +121,7 @@ const RecentAddressActivityCardContent = ({
 
   React.useEffect(() => {
     // Synchronize the debounced draft when URL navigation changes the filter.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setSearchInputValue(addressFilterValue);
   }, [addressFilterValue]);
 
@@ -146,7 +144,7 @@ const RecentAddressActivityCardContent = ({
 
   React.useEffect(() => {
     // A new query scope always starts from the first cursor page.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // oxlint-disable-next-line react-hooks/set-state-in-effect
     setCursor(null);
     setCursorHistory([]);
   }, [
@@ -173,7 +171,7 @@ const RecentAddressActivityCardContent = ({
   const pageNumber = cursorHistory.length + 1;
   const canGoPrevious = cursorHistory.length > 0;
 
-  const recentRows = React.useMemo<ActivityRow[]>(() => {
+  const recentRows = React.useMemo<Array<ActivityRow>>(() => {
     return (addresses ?? []).map(address => {
       const createdAtMs = toTimestamp(address.createdAt, address.createdAtMs);
       const lastReceivedAtMs = toTimestamp(
@@ -226,7 +224,9 @@ const RecentAddressActivityCardContent = ({
     [sortColumn, sortDirection]
   );
 
-  const columns = React.useMemo<ColumnDef<typeof coreFeatures, ActivityRow>[]>(
+  const columns = React.useMemo<
+    Array<ColumnDef<typeof coreFeatures, ActivityRow>>
+  >(
     () => [
       {
         accessorKey: "address",
@@ -369,30 +369,40 @@ const RecentAddressActivityCardContent = ({
   );
 
   const handleNextPage = React.useCallback(() => {
-    if (!nextCursor || isFetching) return;
+    if (!nextCursor || isFetching) {
+      return;
+    }
     setCursorHistory(previous => [...previous, cursor]);
     setCursor(nextCursor);
   }, [cursor, isFetching, nextCursor]);
 
   const handlePreviousPage = React.useCallback(() => {
-    if (!canGoPrevious || isFetching) return;
-    const previousCursor = cursorHistory[cursorHistory.length - 1] ?? null;
+    if (!canGoPrevious || isFetching) {
+      return;
+    }
+    const previousCursor = cursorHistory.at(-1) ?? null;
     setCursorHistory(previous => previous.slice(0, -1));
     setCursor(previousCursor);
   }, [canGoPrevious, cursorHistory, isFetching]);
 
   const handlePageChange = React.useCallback(
     (targetPageNumber: number) => {
-      if (isFetching || targetPageNumber === pageNumber) return;
+      if (isFetching || targetPageNumber === pageNumber) {
+        return;
+      }
 
       if (targetPageNumber === pageNumber + 1) {
-        if (!nextCursor) return;
+        if (!nextCursor) {
+          return;
+        }
         setCursorHistory(previous => [...previous, cursor]);
         setCursor(nextCursor);
         return;
       }
 
-      if (targetPageNumber < 1 || targetPageNumber > pageNumber) return;
+      if (targetPageNumber < 1 || targetPageNumber > pageNumber) {
+        return;
+      }
 
       const nextHistory = cursorHistory.slice(0, targetPageNumber - 1);
       const targetCursor =
@@ -558,7 +568,7 @@ const RecentAddressActivityCardContent = ({
                           <p>
                             No addresses match{" "}
                             <span className="font-medium text-foreground">
-                              "{addressFilterValue}"
+                              &quot;{addressFilterValue}&quot;
                             </span>
                             .
                           </p>

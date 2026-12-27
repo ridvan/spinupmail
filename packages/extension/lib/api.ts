@@ -43,7 +43,9 @@ const apiFetch = async <TSchema>(
   connection: ExtensionConnection,
   path: string,
   parse: (value: unknown) => TSchema,
-  init?: RequestInit & {
+  // Headers are merged by key, which only works on a plain object.
+  init?: Omit<RequestInit, "headers"> & {
+    headers?: Record<string, string>;
     organizationId?: string | null;
   }
 ) => {
@@ -53,8 +55,8 @@ const apiFetch = async <TSchema>(
     headers: {
       "Content-Type": "application/json",
       "X-API-Key": connection.apiKey,
-      ...(init?.organizationId ? { "X-Org-Id": init.organizationId } : {}),
-      ...(init?.headers ?? {}),
+      ...(init?.organizationId ? { "X-Org-Id": init.organizationId } : null),
+      ...init?.headers,
     },
   });
 
@@ -121,7 +123,9 @@ export const extensionApi = {
     const params = new URLSearchParams();
     params.set("addressId", options.addressId);
     params.set("limit", String(query.limit));
-    if (query.order) params.set("order", query.order);
+    if (query.order) {
+      params.set("order", query.order);
+    }
 
     return apiFetch(
       connection,

@@ -7,9 +7,9 @@ import { getClientIp } from "@/shared/http";
 import { hashForRateLimitKey } from "@/shared/utils/crypto";
 import { isValidEmail, normalizeAddress } from "@/shared/validation";
 import type { AppHonoEnv } from "@/app/types";
-import {
-  type RequestPasswordSetupLinkInput,
-  type ResendVerificationInput,
+import type {
+  RequestPasswordSetupLinkInput,
+  ResendVerificationInput,
 } from "./schemas";
 import type { Context } from "hono";
 
@@ -86,7 +86,7 @@ export const resendVerificationEmail = async (
     await auth.api.sendVerificationEmail({
       body: {
         email,
-        ...(callbackURL ? { callbackURL } : {}),
+        ...(callbackURL ? { callbackURL } : null),
       },
       headers: c.req.raw.headers,
     });
@@ -124,7 +124,7 @@ export const requestPasswordSetupLink = async (
     await auth.api.requestPasswordReset({
       body: {
         email,
-        ...(callbackURL ? { redirectTo: callbackURL } : {}),
+        ...(callbackURL ? { redirectTo: callbackURL } : null),
       },
       headers: c.req.raw.headers,
     });

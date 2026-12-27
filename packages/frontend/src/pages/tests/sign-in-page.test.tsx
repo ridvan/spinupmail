@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vite-plus/test";
 import { SignInPage } from "@/pages/sign-in-page";
 import { renderWithRouter } from "@/test/router-utils";
 

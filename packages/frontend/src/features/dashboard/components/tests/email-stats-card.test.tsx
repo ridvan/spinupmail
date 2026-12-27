@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { EmailStatsCard } from "@/features/dashboard/components/email-stats-card";
 import { useEmailSummaryQuery } from "@/features/dashboard/hooks/use-email-summary";
 import { useTimezone } from "@/features/timezone/hooks/use-timezone";
@@ -123,8 +123,8 @@ describe("EmailStatsCard", () => {
     } as ReturnType<typeof useTimezone>);
     mockedUseEmailSummaryQuery.mockReturnValue(
       createEmailSummaryQueryResult({
-        attachmentSizeTotal: 1099511627776,
-        attachmentSizeLimit: 2 * 1099511627776,
+        attachmentSizeTotal: 1_099_511_627_776,
+        attachmentSizeLimit: 2 * 1_099_511_627_776,
       })
     );
 

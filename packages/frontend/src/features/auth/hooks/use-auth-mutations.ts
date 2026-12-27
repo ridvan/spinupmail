@@ -1,26 +1,36 @@
 import { useMutation } from "@tanstack/react-query";
-import {
-  type SignInFormValues,
-  type SignUpFormValues,
+import type {
+  SignInFormValues,
+  SignUpFormValues,
 } from "@/features/auth/types/auth.types";
 import { authClient } from "@/lib/auth";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
 const safeNextPath = (value: string | null) => {
-  if (!value) return "/";
-  if (!value.startsWith("/")) return "/";
-  if (value.startsWith("//")) return "/";
+  if (!value) {
+    return "/";
+  }
+  if (!value.startsWith("/")) {
+    return "/";
+  }
+  if (value.startsWith("//")) {
+    return "/";
+  }
   return value;
 };
 
 const getAuthErrorMessage = (error: unknown, fallback: string) => {
-  if (typeof error !== "object" || !error) return fallback;
+  if (typeof error !== "object" || !error) {
+    return fallback;
+  }
   const message = (error as { message?: unknown }).message;
   return typeof message === "string" && message.length > 0 ? message : fallback;
 };
 
 const getAuthErrorCode = (error: unknown) => {
-  if (typeof error !== "object" || !error) return undefined;
+  if (typeof error !== "object" || !error) {
+    return undefined;
+  }
   const code = (error as { code?: unknown }).code;
   return typeof code === "string" && code.length > 0 ? code : undefined;
 };
@@ -41,21 +51,27 @@ export class AuthMutationError extends Error {
 }
 
 const getPostVerificationCallbackURL = () => {
-  if (typeof window === "undefined") return undefined;
+  if (typeof window === "undefined") {
+    return undefined;
+  }
   const currentUrl = new URL(window.location.href);
   const nextPath = safeNextPath(currentUrl.searchParams.get("next"));
   return new URL(nextPath, window.location.origin).toString();
 };
 
 const getSocialAuthCallbackURL = () => {
-  if (typeof window === "undefined") return undefined;
+  if (typeof window === "undefined") {
+    return undefined;
+  }
   const currentUrl = new URL(window.location.href);
   const nextPath = safeNextPath(currentUrl.searchParams.get("next"));
   return new URL(nextPath, window.location.origin).toString();
 };
 
 const getSocialAuthErrorCallbackURL = () => {
-  if (typeof window === "undefined") return undefined;
+  if (typeof window === "undefined") {
+    return undefined;
+  }
   return window.location.href;
 };
 
@@ -64,7 +80,9 @@ const getResendVerificationCallbackURL = () => {
 };
 
 const getResetPasswordRedirectURL = () => {
-  if (typeof window === "undefined") return undefined;
+  if (typeof window === "undefined") {
+    return undefined;
+  }
   return new URL("/reset-password", window.location.origin).toString();
 };
 

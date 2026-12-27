@@ -38,8 +38,8 @@ export type OrganizationInvitation = {
 };
 
 export type ActiveOrganization = OrganizationItem & {
-  members: OrganizationMember[];
-  invitations: OrganizationInvitation[];
+  members: Array<OrganizationMember>;
+  invitations: Array<OrganizationInvitation>;
 };
 
 const organizationQueryKeys = {
@@ -79,7 +79,7 @@ export const useOrganizationsQuery = () => {
       if (result.error) {
         throw toError(result.error.message, "Unable to load organizations");
       }
-      return (result.data ?? []) as OrganizationItem[];
+      return result.data ?? [];
     },
     enabled: isAuthenticated,
     staleTime: 15_000,
@@ -111,7 +111,7 @@ export const useActiveOrganizationQuery = () => {
           "Unable to load active organization"
         );
       }
-      return (result.data ?? null) as ActiveOrganization | null;
+      return result.data ?? null;
     },
     enabled: Boolean(activeOrganizationId),
     staleTime: 10_000,
@@ -122,7 +122,9 @@ export const useOrganizationInvitationQuery = (invitationId: string | null) => {
   return useQuery({
     queryKey: organizationQueryKeys.invitation(invitationId),
     queryFn: async () => {
-      if (!invitationId) return null;
+      if (!invitationId) {
+        return null;
+      }
       const result = await authClient.organization.getInvitation({
         query: {
           id: invitationId,
@@ -131,12 +133,7 @@ export const useOrganizationInvitationQuery = (invitationId: string | null) => {
       if (result.error) {
         throw toError(result.error.message, "Unable to load invitation");
       }
-      return (result.data ?? null) as
-        | (OrganizationInvitation & {
-            organizationName: string;
-            inviterEmail: string;
-          })
-        | null;
+      return result.data ?? null;
     },
     enabled: Boolean(invitationId),
     staleTime: 10_000,
@@ -153,7 +150,7 @@ export const useOrganizationMembersQuery = (enabled = true) => {
       if (result.error) {
         throw toError(result.error.message, "Unable to load members");
       }
-      return (result.data?.members ?? []) as OrganizationMember[];
+      return result.data?.members ?? [];
     },
     enabled: Boolean(activeOrganizationId && enabled),
     staleTime: 10_000,
@@ -170,7 +167,7 @@ export const useOrganizationInvitationsQuery = (enabled = true) => {
       if (result.error) {
         throw toError(result.error.message, "Unable to load invitations");
       }
-      return (result.data ?? []) as OrganizationInvitation[];
+      return result.data ?? [];
     },
     enabled: Boolean(activeOrganizationId && enabled),
     staleTime: 10_000,
@@ -185,7 +182,7 @@ export const useUserInvitationsQuery = () => {
       if (result.error) {
         throw toError(result.error.message, "Unable to load your invitations");
       }
-      return (result.data ?? []) as OrganizationInvitation[];
+      return result.data ?? [];
     },
     staleTime: 10_000,
   });

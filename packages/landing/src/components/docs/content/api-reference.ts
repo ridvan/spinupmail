@@ -1,4 +1,4 @@
-/* eslint-disable no-useless-escape */
+/* oxlint-disable no-useless-escape */
 export type ApiFieldSpec = {
   name: string;
   type: string;

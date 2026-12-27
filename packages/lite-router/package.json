@@ -30,10 +30,10 @@
     "directory": "packages/lite-router"
   },
   "scripts": {
-    "build": "tsdown --config tsdown.config.ts",
+    "build": "vp pack",
     "deploy": "pnpm exec wrangler deploy --minify",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run --config vitest.config.ts",
+    "test": "vp test run --config vitest.config.ts",
     "test:package": "node ./scripts/smoke-package.mjs"
   },
   "dependencies": {
@@ -43,9 +43,9 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@typescript/native": "npm:typescript@^7.1.2",
-    "tsdown": "^0.23.12",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "^5.1.2",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:",
     "wrangler": "^4.177.0"
   }
 }

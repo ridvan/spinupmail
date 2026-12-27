@@ -59,7 +59,7 @@ export function useStorageItem<TValue>(item: StorageItem<TValue>) {
     };
   }, [item]);
 
-  const setStoredValue = React.useEffectEvent(
+  const setStoredValue = React.useCallback(
     async (nextValueOrUpdater: StorageValueUpdater<TValue>) => {
       const nextValue =
         typeof nextValueOrUpdater === "function"
@@ -71,7 +71,8 @@ export function useStorageItem<TValue>(item: StorageItem<TValue>) {
       valueRef.current = nextValue;
       setValue(nextValue);
       await item.setValue(nextValue);
-    }
+    },
+    [item]
   );
 
   return [value, setStoredValue] as const;

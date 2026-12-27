@@ -51,7 +51,9 @@ const ArrowUpRightIcon = forwardRef<
 
   const handleMouseEnter = useCallback(
     (e: MouseEvent<HTMLDivElement>) => {
-      if (!isControlledRef.current) controls.start("animate");
+      if (!isControlledRef.current) {
+        void controls.start("animate");
+      }
       onMouseEnter?.(e);
     },
     [controls, onMouseEnter]
@@ -59,7 +61,9 @@ const ArrowUpRightIcon = forwardRef<
 
   const handleMouseLeave = useCallback(
     (e: MouseEvent<HTMLDivElement>) => {
-      if (!isControlledRef.current) controls.start("normal");
+      if (!isControlledRef.current) {
+        void controls.start("normal");
+      }
       onMouseLeave?.(e);
     },
     [controls, onMouseLeave]

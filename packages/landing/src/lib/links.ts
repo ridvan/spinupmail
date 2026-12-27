@@ -4,7 +4,9 @@ const FALLBACK_APP_URL = "https://app.spinupmail.com";
 
 const normalizeUrl = (value: string | undefined) => {
   const trimmed = value?.trim();
-  if (!trimmed) return null;
+  if (!trimmed) {
+    return null;
+  }
   return trimmed;
 };
 

@@ -21,10 +21,12 @@ export const cleanMetadataString = (
   maxLength: number
 ) => {
   const cleaned = value
-    ? stripControlCharacters(value).replace(WHITESPACE_RUN, " ").trim()
+    ? stripControlCharacters(value).replaceAll(WHITESPACE_RUN, " ").trim()
     : null;
 
-  if (!cleaned) return null;
+  if (!cleaned) {
+    return null;
+  }
   return Array.from(cleaned).slice(0, maxLength).join("");
 };
 
@@ -33,7 +35,7 @@ export const sanitizeAttachmentFilename = (
   maxLength = 180
 ) => {
   const cleaned = cleanMetadataString(
-    value?.replace(PATH_SEPARATORS, "_"),
+    value?.replaceAll(PATH_SEPARATORS, "_"),
     maxLength
   );
   return cleaned || null;
@@ -46,11 +48,15 @@ export const sanitizeContentType = (value: string | null | undefined) => {
 
 export const parseWebhookUrl = (value: string | undefined) => {
   const cleaned = value?.trim();
-  if (!cleaned) return null;
+  if (!cleaned) {
+    return null;
+  }
 
   try {
     const url = new URL(cleaned);
-    if (url.protocol !== "https:" && !isLocalHttpUrl(url)) return null;
+    if (url.protocol !== "https:" && !isLocalHttpUrl(url)) {
+      return null;
+    }
     url.hash = "";
     return url.toString();
   } catch {
@@ -59,7 +65,9 @@ export const parseWebhookUrl = (value: string | undefined) => {
 };
 
 const isLocalHttpUrl = (url: URL) => {
-  if (url.protocol !== "http:") return false;
+  if (url.protocol !== "http:") {
+    return false;
+  }
   const hostname = url.hostname.toLowerCase();
   return (
     hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1"

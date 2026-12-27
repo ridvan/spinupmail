@@ -47,7 +47,7 @@ export const findOrganizationIdsForUser = async (db: AppDb, userId: string) => {
 
 export const findOrganizationCounts = async (
   db: AppDb,
-  organizationIds: string[]
+  organizationIds: Array<string>
 ) => {
   const [memberCountRows, addressCountRows, emailCountRows] = await Promise.all(
     [

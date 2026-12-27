@@ -1,7 +1,14 @@
 import * as React from "react";
 import { act, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { useHashNavigation } from "@/hooks/use-hash-navigation";
 
 const HashNavigationHarness = ({ mountDelay = 0 }: { mountDelay?: number }) => {
@@ -11,7 +18,7 @@ const HashNavigationHarness = ({ mountDelay = 0 }: { mountDelay?: number }) => {
     if (mountDelay === 0) {
       const target = document.createElement("div");
       target.id = "api-keys";
-      document.body.appendChild(target);
+      document.body.append(target);
 
       return () => {
         target.remove();
@@ -21,7 +28,7 @@ const HashNavigationHarness = ({ mountDelay = 0 }: { mountDelay?: number }) => {
     const timeoutId = window.setTimeout(() => {
       const target = document.createElement("div");
       target.id = "api-keys";
-      document.body.appendChild(target);
+      document.body.append(target);
     }, mountDelay);
 
     return () => {

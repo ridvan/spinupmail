@@ -9,7 +9,9 @@ const MIN_RELOAD_INTERVAL_MS = 60_000;
 export const reloadOnStaleChunk = (reload = () => window.location.reload()) => {
   window.addEventListener("vite:preloadError", event => {
     const reloadedAt = Number(sessionStorage.getItem(RELOADED_AT_KEY) ?? 0);
-    if (Date.now() - reloadedAt < MIN_RELOAD_INTERVAL_MS) return;
+    if (Date.now() - reloadedAt < MIN_RELOAD_INTERVAL_MS) {
+      return;
+    }
 
     event.preventDefault();
     sessionStorage.setItem(RELOADED_AT_KEY, String(Date.now()));

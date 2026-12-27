@@ -24,7 +24,7 @@ describe("worker fetch (workers pool)", () => {
     await waitOnExecutionContext(ctx);
 
     expect(response.status).toBe(200);
-    const payload = (await response.json()) as { status: string };
+    const payload = await response.json<{ status: string }>();
     expect(payload.status).toBe("ok");
   });
 

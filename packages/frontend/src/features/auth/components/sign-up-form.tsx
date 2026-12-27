@@ -11,10 +11,8 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  TurnstileWidget,
-  type TurnstileWidgetHandle,
-} from "@/features/auth/components/turnstile-widget";
+import { TurnstileWidget } from "@/features/auth/components/turnstile-widget";
+import type { TurnstileWidgetHandle } from "@/features/auth/components/turnstile-widget";
 import {
   useGoogleSignUpMutation,
   useSignUpMutation,
@@ -115,9 +113,8 @@ export const SignUpForm = ({ onSuccess }: SignUpFormProps) => {
           Or continue with
         </FieldSeparator>
 
-        <form.Field
-          name="name"
-          children={field => {
+        <form.Field name="name">
+          {field => {
             const isInvalid =
               field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -140,11 +137,10 @@ export const SignUpForm = ({ onSuccess }: SignUpFormProps) => {
               </Field>
             );
           }}
-        />
+        </form.Field>
 
-        <form.Field
-          name="email"
-          children={field => {
+        <form.Field name="email">
+          {field => {
             const isInvalid =
               field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -168,11 +164,10 @@ export const SignUpForm = ({ onSuccess }: SignUpFormProps) => {
               </Field>
             );
           }}
-        />
+        </form.Field>
 
-        <form.Field
-          name="password"
-          children={field => {
+        <form.Field name="password">
+          {field => {
             const isInvalid =
               field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -195,7 +190,7 @@ export const SignUpForm = ({ onSuccess }: SignUpFormProps) => {
               </Field>
             );
           }}
-        />
+        </form.Field>
       </FieldGroup>
 
       {mutation.error ? (

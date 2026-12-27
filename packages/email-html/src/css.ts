@@ -11,7 +11,7 @@ const STRING_URL_FUNCTIONS = new Set([
   "src",
 ]);
 
-const toList = <TData>(items: TData[]) =>
+const toList = <TData>(items: Array<TData>) =>
   new csstree.List<TData>().fromArray(items);
 
 /** `u\72l` is another spelling of `url`, and browsers treat it as such. */
@@ -22,7 +22,9 @@ const isSafeValue = (
   applyUrlPolicy: UrlPolicy
 ) => {
   // css-tree could not parse it, so its URLs cannot be checked.
-  if (value.type === "Raw") return false;
+  if (value.type === "Raw") {
+    return false;
+  }
 
   let isSafe = true;
   const reject = () => {
@@ -34,18 +36,24 @@ const isSafeValue = (
     enter(this: csstree.WalkContext, node: csstree.CssNode) {
       if (node.type === "Url") {
         const url = applyUrlPolicy(node.value);
-        if (!url) return reject();
+        if (!url) {
+          return reject();
+        }
         node.value = url;
         return undefined;
       }
 
-      if (node.type === "Raw") return reject();
+      if (node.type === "Raw") {
+        return reject();
+      }
 
       if (node.type === "Function") {
         const name = decodeName(node.name);
         // url() with a quoted URL is a Url node. As a function it is an escaped
         // spelling, which no real email needs.
-        if (name === "expression" || name === "url") return reject();
+        if (name === "expression" || name === "url") {
+          return reject();
+        }
         return undefined;
       }
 
@@ -55,7 +63,9 @@ const isSafeValue = (
         STRING_URL_FUNCTIONS.has(decodeName(this.function.name))
       ) {
         const url = applyUrlPolicy(node.value);
-        if (!url) return reject();
+        if (!url) {
+          return reject();
+        }
         node.value = url;
       }
 
@@ -76,9 +86,9 @@ const isSafeDeclaration = (
 
 /** Keeps the safe declarations and rules, and drops blocks left empty. */
 const sanitizeChildren = (
-  children: csstree.CssNode[],
+  children: Array<csstree.CssNode>,
   applyUrlPolicy: UrlPolicy
-): csstree.CssNode[] =>
+): Array<csstree.CssNode> =>
   children.filter(node => {
     if (node.type === "Declaration") {
       return isSafeDeclaration(node, applyUrlPolicy);
@@ -119,7 +129,9 @@ const sanitizeCss = (
     ).filter(
       node => (node.type === "Declaration") === (context === "declarationList")
     );
-    if (children.length === 0) return "";
+    if (children.length === 0) {
+      return "";
+    }
 
     parsed.children = toList(children);
     return csstree.generate(parsed);

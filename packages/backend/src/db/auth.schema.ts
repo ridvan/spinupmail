@@ -185,7 +185,7 @@ export const apikeys = sqliteTable(
     rateLimitEnabled: integer("rate_limit_enabled", {
       mode: "boolean",
     }).default(true),
-    rateLimitTimeWindow: integer("rate_limit_time_window").default(60000),
+    rateLimitTimeWindow: integer("rate_limit_time_window").default(60_000),
     rateLimitMax: integer("rate_limit_max").default(120),
     requestCount: integer("request_count").default(0),
     remaining: integer("remaining"),

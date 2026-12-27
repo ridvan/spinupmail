@@ -23,13 +23,17 @@ export const assertAllowedAuthEmailDomain = (
   env?: Pick<CloudflareBindings, "AUTH_ALLOWED_EMAIL_DOMAIN">
 ) => {
   const allowedDomain = getAuthAllowedEmailDomain(env);
-  if (!allowedDomain) return;
+  if (!allowedDomain) {
+    return;
+  }
 
   const emailDomain = getEmailDomain(email);
   if (!emailDomain) {
     throw getInvalidAuthEmailError();
   }
-  if (emailDomain === allowedDomain) return;
+  if (emailDomain === allowedDomain) {
+    return;
+  }
 
   throw getAuthEmailDomainRestrictionError(allowedDomain);
 };

@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toast } from "sonner";
 import { useSendPasswordSetupEmailMutation } from "@/features/auth/hooks/use-auth-mutations";
 import { useAuth } from "@/features/auth/hooks/use-auth";
@@ -59,6 +59,12 @@ const renderChangePasswordPanel = (
 describe("ChangePasswordPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockedToastPromise.mockImplementation(
+      (promise: Parameters<typeof toast.promise>[0]) => ({
+        unwrap: async () =>
+          typeof promise === "function" ? promise() : promise,
+      })
+    );
     mockedListAccounts.mockResolvedValue({
       data: [{ providerId: "credential" }],
       error: null,
@@ -118,6 +124,59 @@ describe("ChangePasswordPanel", () => {
       })
     );
   });
+
+  it.each([
+    { outcome: "clears", error: null, expected: "" },
+    {
+      outcome: "keeps",
+      error: { message: "Invalid password" },
+      expected: "old-password-123",
+    },
+  ])(
+    "$outcome the entered passwords once the update settles",
+    async ({ error, expected }) => {
+      mockedUseAuth.mockReturnValue({
+        session: null,
+        user: buildMockUser(),
+        activeOrganizationId: null,
+        isAuthenticated: true,
+        hasActiveOrganization: false,
+        isSigningOut: false,
+        isOrganizationSwitching: false,
+        isLoading: false,
+        isRefetching: false,
+        refreshSession: vi.fn().mockResolvedValue(undefined),
+        beginOrganizationSwitch: vi.fn(),
+        completeOrganizationSwitch: vi.fn(),
+        cancelOrganizationSwitch: vi.fn(),
+        signOut: vi.fn(),
+      });
+      mockedChangePassword.mockResolvedValue({ error });
+
+      renderChangePasswordPanel();
+
+      const currentPassword =
+        await screen.findByLabelText<HTMLInputElement>("Current password");
+      fireEvent.change(currentPassword, {
+        target: { value: "old-password-123" },
+      });
+      fireEvent.change(screen.getByLabelText("New password"), {
+        target: { value: "new-password-123" },
+      });
+      fireEvent.change(screen.getByLabelText("Confirm new password"), {
+        target: { value: "new-password-123" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Update password" }));
+
+      await waitFor(() => expect(mockedToastPromise).toHaveBeenCalled());
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Update password" })
+        ).toBeTruthy()
+      );
+      await waitFor(() => expect(currentPassword.value).toBe(expected));
+    }
+  );
 
   it("disables submit when passwords do not match", async () => {
     mockedUseAuth.mockReturnValue({

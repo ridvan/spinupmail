@@ -25,7 +25,7 @@ const listResponse = (items: Array<{ id: string; subject: string }>) =>
         hasText: true,
         attachmentCount: 0,
         receivedAt: "2026-04-11T12:00:00.000Z",
-        receivedAtMs: 1775908800000,
+        receivedAtMs: 1_775_908_800_000,
       })),
       page: 1,
       pageSize: 50,
@@ -67,7 +67,7 @@ const detailResponse = (args: {
       rawDownloadPath: "/api/emails/raw",
       attachments: [],
       receivedAt: "2026-04-11T12:00:00.000Z",
-      receivedAtMs: 1775908800000,
+      receivedAtMs: 1_775_908_800_000,
     }),
     {
       status: 200,

@@ -6,7 +6,7 @@ import { requireAuth } from "@/app/middleware/require-auth";
 import { requirePlatformAdmin } from "@/app/middleware/require-platform-admin";
 import { requireOrganizationScope } from "@/app/middleware/require-organization-scope";
 import { registerErrorHandling } from "@/app/middleware/error-handler";
-import { createAuth } from "@/platform/auth/create-auth";
+import type { createAuth } from "@/platform/auth/create-auth";
 import { createAdminRouter } from "@/modules/admin/router";
 import { createAuthHttpRouter } from "@/modules/auth-http/router";
 import { createDomainsRouter } from "@/modules/domains/router";

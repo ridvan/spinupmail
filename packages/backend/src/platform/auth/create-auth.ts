@@ -1,7 +1,4 @@
-import type {
-  D1Database,
-  IncomingRequestCfProperties,
-} from "@cloudflare/workers-types";
+import type { IncomingRequestCfProperties } from "@cloudflare/workers-types";
 import type { WorkerExecutionContext } from "@/shared/worker-context";
 import { betterAuth } from "better-auth";
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
@@ -34,7 +31,7 @@ import {
 
 const PASSWORD_SALT_BYTES = 16;
 const PASSWORD_DERIVED_KEY_BYTES = 64;
-const SCRYPT_COST = 16384;
+const SCRYPT_COST = 16_384;
 const SCRYPT_BLOCK_SIZE = 16;
 const SCRYPT_PARALLELIZATION = 1;
 const SCRYPT_MAX_MEMORY = 128 * SCRYPT_COST * SCRYPT_BLOCK_SIZE * 2;
@@ -56,7 +53,7 @@ const scryptHash = (password: string, salt: string) =>
           reject(error);
           return;
         }
-        resolve(derivedKey as Buffer);
+        resolve(derivedKey);
       }
     );
   });
@@ -76,12 +73,18 @@ const verifyPasswordWithNodeCrypto = async ({
 }) => {
   try {
     const [salt, key] = hash.split(":");
-    if (!salt || !key) return false;
-    if (!/^[a-f0-9]+$/i.test(key) || key.length % 2 !== 0) return false;
+    if (!salt || !key) {
+      return false;
+    }
+    if (!/^[a-f0-9]+$/i.test(key) || key.length % 2 !== 0) {
+      return false;
+    }
 
     const expected = Buffer.from(key, "hex");
     const actual = await scryptHash(password, salt);
-    if (expected.length !== actual.length) return false;
+    if (expected.length !== actual.length) {
+      return false;
+    }
     return timingSafeEqual(expected, actual);
   } catch {
     return false;
@@ -108,7 +111,6 @@ function createAuth(
   const db = env ? drizzle(env.SUM_DB, { schema }) : undefined;
   const googleClientId = env?.GOOGLE_CLIENT_ID?.trim();
   const googleClientSecret = env?.GOOGLE_CLIENT_SECRET?.trim();
-  const hasGoogleOAuth = Boolean(googleClientId) && Boolean(googleClientSecret);
   const authAllowedEmailDomain = getAuthAllowedEmailDomain(env);
   const authRateLimit = getAuthRateLimitConfig(env);
   const apiKeyRateLimit = getApiKeyUsageRateLimitConfig(env);
@@ -144,11 +146,14 @@ function createAuth(
           usePlural: true,
           debugLogs: false,
         })
-      : drizzleAdapter({} as D1Database, {
-          provider: "sqlite",
-          usePlural: true,
-          debugLogs: false,
-        });
+      : drizzleAdapter(
+          {},
+          {
+            provider: "sqlite",
+            usePlural: true,
+            debugLogs: false,
+          }
+        );
 
   return betterAuth({
     secret: env?.BETTER_AUTH_SECRET,
@@ -184,24 +189,25 @@ function createAuth(
       sendOnSignUp: true,
       sendOnSignIn: false,
     },
-    socialProviders: hasGoogleOAuth
-      ? {
-          google: {
-            clientId: googleClientId!,
-            clientSecret: googleClientSecret!,
-            prompt: "select_account",
-            accessType: "offline",
-            hd: authAllowedEmailDomain,
-            mapProfileToUser: profile => {
-              if (typeof profile.email === "string") {
-                assertAllowedAuthEmailDomain(profile.email, env);
-              }
+    socialProviders:
+      googleClientId && googleClientSecret
+        ? {
+            google: {
+              clientId: googleClientId,
+              clientSecret: googleClientSecret,
+              prompt: "select_account",
+              accessType: "offline",
+              hd: authAllowedEmailDomain,
+              mapProfileToUser: profile => {
+                if (typeof profile.email === "string") {
+                  assertAllowedAuthEmailDomain(profile.email, env);
+                }
 
-              return {};
+                return {};
+              },
             },
-          },
-        }
-      : undefined,
+          }
+        : undefined,
     advanced: {
       ipAddress: {
         ipAddressHeaders: ["cf-connecting-ip", "x-real-ip"],
@@ -214,7 +220,7 @@ function createAuth(
               },
             },
           }
-        : {}),
+        : null),
     },
     session: {
       storeSessionInDatabase: true,
@@ -286,10 +292,12 @@ function createAuth(
           // A hook rather than our own route, so that deleting through Better
           // Auth's endpoint also removes the files.
           afterDeleteOrganization: async ({ organization: deleted }) => {
-            if (!env) return;
+            if (!env) {
+              return;
+            }
             const cleanup = deleteStoredEmailFiles(env, {
               organizationId: deleted.id,
-            }).catch(error => {
+            }).catch((error: unknown) => {
               // The organization is already gone, so the request succeeded.
               console.error("[auth] Failed to delete organization files", {
                 organizationId: deleted.id,
@@ -330,7 +338,7 @@ function createAuth(
       enabled: !enableE2ETestUtils,
       storage: "database",
       window: authRateLimit.window,
-      ...(authRateLimit.max !== undefined ? { max: authRateLimit.max } : {}),
+      ...(authRateLimit.max !== undefined ? { max: authRateLimit.max } : null),
       customRules: {
         // Keep sign-in limits aligned with the configured auth window.
         "/sign-in/email": signInRateLimitRule,

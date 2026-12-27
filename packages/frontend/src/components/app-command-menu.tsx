@@ -55,7 +55,7 @@ type CommandItemDefinition = {
   description: string;
   icon: typeof Search01Icon;
   group: CommandGroupName;
-  keywords: string[];
+  keywords: Array<string>;
   run: () => void;
 };
 
@@ -66,7 +66,9 @@ const shortcutModifierLabel =
     : "Ctrl";
 
 const isEditableTarget = (target: EventTarget | null) => {
-  if (!(target instanceof HTMLElement)) return false;
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
 
   return (
     target.isContentEditable ||
@@ -134,7 +136,7 @@ export function AppCommandMenu({ onSignOut }: AppCommandMenuProps) {
     [location.hash, location.pathname, navigate]
   );
 
-  const commands = React.useMemo<CommandItemDefinition[]>(
+  const commands = React.useMemo<Array<CommandItemDefinition>>(
     () => [
       {
         id: "overview",

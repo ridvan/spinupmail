@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const loadAgentDiscovery = async () => {
   vi.resetModules();
@@ -37,16 +37,16 @@ describe("agent discovery", () => {
   });
 });
 
-describe("acceptsMarkdown", () => {
-  const accepts = async (accept: string | null) => {
-    const { acceptsMarkdown } = await import("@/start");
-    return acceptsMarkdown(
-      new Request("https://spinupmail.com/", {
-        headers: accept === null ? undefined : { accept },
-      })
-    );
-  };
+const accepts = async (accept: string | null) => {
+  const { acceptsMarkdown } = await import("@/start");
+  return acceptsMarkdown(
+    new Request("https://spinupmail.com/", {
+      headers: accept === null ? undefined : { accept },
+    })
+  );
+};
 
+describe("acceptsMarkdown", () => {
   it("requires markdown to be explicitly preferred over html", async () => {
     await expect(accepts("text/markdown")).resolves.toBe(true);
     await expect(accepts("text/html, text/markdown;q=0")).resolves.toBe(false);

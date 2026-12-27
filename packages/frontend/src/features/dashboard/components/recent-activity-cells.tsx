@@ -1,12 +1,12 @@
 import * as React from "react";
-import { Calendar03Icon, Clock03Icon, Tick02Icon } from "@/lib/hugeicons";
+import type { Clock03Icon } from "@/lib/hugeicons";
+import { Tick02Icon } from "@/lib/hugeicons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
-import {
-  ChevronRightIcon,
-  type ChevronRightIconHandle,
-} from "@/components/ui/chevron-right";
-import { CopyIcon, type CopyIconHandle } from "@/components/ui/copy";
+import { ChevronRightIcon } from "@/components/ui/chevron-right";
+import type { ChevronRightIconHandle } from "@/components/ui/chevron-right";
+import { CopyIcon } from "@/components/ui/copy";
+import type { CopyIconHandle } from "@/components/ui/copy";
 import {
   Tooltip,
   TooltipContent,
@@ -17,15 +17,19 @@ import { cn } from "@/lib/utils";
 
 const highlightAddressMatch = (address: string, query: string) => {
   const normalizedQuery = query.trim();
-  if (!normalizedQuery) return address;
+  if (!normalizedQuery) {
+    return address;
+  }
 
   const lowerAddress = address.toLowerCase();
   const lowerQuery = normalizedQuery.toLowerCase();
   const firstMatchIndex = lowerAddress.indexOf(lowerQuery);
 
-  if (firstMatchIndex === -1) return address;
+  if (firstMatchIndex === -1) {
+    return address;
+  }
 
-  const segments: React.ReactNode[] = [];
+  const segments: Array<React.ReactNode> = [];
   let cursor = 0;
   let matchCount = 0;
 
@@ -78,7 +82,7 @@ export const TimestampCell = ({
   exactText,
   muted = false,
 }: {
-  icon: typeof Clock03Icon | typeof Calendar03Icon;
+  icon: typeof Clock03Icon;
   text: string;
   exactText?: string;
   muted?: boolean;
@@ -147,7 +151,9 @@ export const RecentAddressLinkCell = ({
   }, []);
 
   const handleCopyAddress = React.useCallback(async () => {
-    if (!navigator.clipboard?.writeText) return;
+    if (!navigator.clipboard?.writeText) {
+      return;
+    }
 
     try {
       await navigator.clipboard.writeText(address);

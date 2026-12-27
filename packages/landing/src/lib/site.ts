@@ -2,7 +2,9 @@ const FALLBACK_SITE_URL = "https://spinupmail.com";
 
 const normalizeUrl = (value: string | undefined) => {
   const trimmed = value?.trim();
-  if (!trimmed) return FALLBACK_SITE_URL;
+  if (!trimmed) {
+    return FALLBACK_SITE_URL;
+  }
   return trimmed.replace(/\/+$/, "");
 };
 

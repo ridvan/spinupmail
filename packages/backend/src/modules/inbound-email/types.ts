@@ -1,7 +1,7 @@
+import type { ReadableStream as WorkersReadableStream } from "@cloudflare/workers-types";
 import type { Attachment as PostalAttachment } from "postal-mime";
 
-export type CfReadableStream =
-  import("@cloudflare/workers-types").ReadableStream<Uint8Array>;
+export type CfReadableStream = WorkersReadableStream<Uint8Array>;
 
 export type ParsedEmailAttachment = {
   filename: string;

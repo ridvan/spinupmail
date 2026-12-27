@@ -1,4 +1,5 @@
-import { redirect, type RouteObject } from "react-router";
+import { redirect } from "react-router";
+import type { RouteObject } from "react-router";
 import { Spinner } from "@/components/ui/spinner";
 import {
   redirectIfAuthenticatedLoader,
@@ -24,7 +25,7 @@ const hydrationFallbackElement = (
  * Do not share a `lazy` object between routes. React Router empties it once
  * loaded, which leaves the other routes without a page.
  */
-export const routes: RouteObject[] = [
+export const routes: Array<RouteObject> = [
   {
     path: "/sign-in",
     loader: redirectIfAuthenticatedLoader,

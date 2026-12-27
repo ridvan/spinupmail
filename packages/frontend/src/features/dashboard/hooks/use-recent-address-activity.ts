@@ -1,10 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import {
-  listRecentAddressActivity,
-  type RecentAddressActivitySortBy,
-  type SortDirection,
-} from "@/lib/api";
+import { listRecentAddressActivity } from "@/lib/api";
+import type { RecentAddressActivitySortBy, SortDirection } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 
 type UseRecentAddressActivityQueryOptions = {

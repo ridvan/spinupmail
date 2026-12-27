@@ -1,15 +1,19 @@
 const getUnknownProperty = (value: unknown, key: string): unknown => {
-  if (typeof value !== "object" || !value) return undefined;
+  if (typeof value !== "object" || !value) {
+    return undefined;
+  }
   const record = value as Record<string, unknown>;
   return record[key];
 };
 
 const collectErrorMessages = (
   error: unknown,
-  messages: string[],
+  messages: Array<string>,
   depth = 0
 ) => {
-  if (depth > 5 || typeof error !== "object" || !error) return;
+  if (depth > 5 || typeof error !== "object" || !error) {
+    return;
+  }
 
   const messageRaw = getUnknownProperty(error, "message");
   if (typeof messageRaw === "string" && messageRaw.length > 0) {
@@ -24,7 +28,7 @@ const collectErrorMessages = (
 
 const hasNestedErrorMessage = (error: unknown, pattern: RegExp) =>
   (() => {
-    const messages: string[] = [];
+    const messages: Array<string> = [];
     collectErrorMessages(error, messages);
     return messages.some(message => pattern.test(message));
   })();
@@ -50,7 +54,9 @@ export const getAuthUserEmailConflictResponse = (
   status: 400;
   body: { code: "USER_ALREADY_EXISTS"; message: string };
 } | null => {
-  if (!isAuthUserEmailConflictError(error)) return null;
+  if (!isAuthUserEmailConflictError(error)) {
+    return null;
+  }
 
   return {
     status: 400,
@@ -95,7 +101,11 @@ export const getAuthFailureResponse = (
       normalized
     );
 
-  if (!isAuthFailure) return null;
-  if (status === 403) return { status: 403, error: "forbidden" };
+  if (!isAuthFailure) {
+    return null;
+  }
+  if (status === 403) {
+    return { status: 403, error: "forbidden" };
+  }
   return { status: 401, error: "unauthorized" };
 };

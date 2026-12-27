@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { FieldLabel } from "@/components/ui/field";
-import { type TimeZoneSource } from "@/features/timezone/lib/resolve-timezone";
+import type { TimeZoneSource } from "@/features/timezone/lib/resolve-timezone";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TimeZoneIcon } from "@/lib/hugeicons";
 

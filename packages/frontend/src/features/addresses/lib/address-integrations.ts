@@ -30,7 +30,7 @@ export const getIntegrationConnectionSummary = (
 
 /** The integrations an address can subscribe to, grouped for the forms. */
 export const useAvailableIntegrations = (
-  integrations: OrganizationIntegrationSummary[]
+  integrations: Array<OrganizationIntegrationSummary>
 ) => {
   const availableIntegrations = useMemo(
     () =>
@@ -44,7 +44,7 @@ export const useAvailableIntegrations = (
   const availableIntegrationsByProvider = useMemo(() => {
     const grouped = {} as Record<
       IntegrationProvider,
-      OrganizationIntegrationSummary[]
+      Array<OrganizationIntegrationSummary>
     >;
 
     for (const integration of availableIntegrations) {
@@ -55,7 +55,10 @@ export const useAvailableIntegrations = (
     return grouped;
   }, [availableIntegrations]);
   const availableIntegrationProviders = useMemo(
-    () => Object.keys(availableIntegrationsByProvider) as IntegrationProvider[],
+    () =>
+      Object.keys(
+        availableIntegrationsByProvider
+      ) as Array<IntegrationProvider>,
     [availableIntegrationsByProvider]
   );
   const availableIntegrationIds = useMemo(

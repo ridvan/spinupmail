@@ -16,16 +16,16 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import type { IntegrationProvider } from "@/lib/api";
+import type { useAvailableIntegrations } from "@/features/addresses/lib/address-integrations";
 import {
   getIntegrationConnectionSummary,
   getIntegrationProviderIcon,
   INTEGRATION_PROVIDER_LABELS,
-  useAvailableIntegrations,
 } from "@/features/addresses/lib/address-integrations";
 
 type EditAddressIntegrationsFieldProps = {
-  value: string[];
-  onChange: (integrationIds: string[]) => void;
+  value: Array<string>;
+  onChange: (integrationIds: Array<string>) => void;
   /** Empty while integrations are switched off. */
   provider: IntegrationProvider | "";
   onProviderChange: (provider: IntegrationProvider | "") => void;

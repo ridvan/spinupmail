@@ -45,7 +45,9 @@ const toHex = (bytes: Uint8Array) =>
   Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
 
 const fromHex = (value: string) => {
-  if (!/^[0-9a-f]+$/i.test(value) || value.length % 2 !== 0) return null;
+  if (!/^[0-9a-f]+$/i.test(value) || value.length % 2 !== 0) {
+    return null;
+  }
   const bytes = new Uint8Array(value.length / 2);
   for (let index = 0; index < value.length; index += 2) {
     bytes[index / 2] = Number.parseInt(value.slice(index, index + 2), 16);

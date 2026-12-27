@@ -7,14 +7,10 @@ import {
   Mailbox01Icon,
 } from "@/lib/hugeicons";
 import { Badge } from "@/components/ui/badge";
-import {
-  ChevronLeftIcon,
-  type ChevronLeftIconHandle,
-} from "@/components/ui/chevron-left";
-import {
-  ChevronRightIcon,
-  type ChevronRightIconHandle,
-} from "@/components/ui/chevron-right";
+import { ChevronLeftIcon } from "@/components/ui/chevron-left";
+import type { ChevronLeftIconHandle } from "@/components/ui/chevron-left";
+import { ChevronRightIcon } from "@/components/ui/chevron-right";
+import type { ChevronRightIconHandle } from "@/components/ui/chevron-right";
 import {
   Command,
   CommandEmpty,
@@ -46,11 +42,11 @@ import {
 import { useNavigate } from "react-router";
 
 type InboxViewProps = {
-  addresses: EmailAddress[];
+  addresses: Array<EmailAddress>;
   addressesLoading: boolean;
   selectedAddressId: string | null;
   onSelectAddress: (addressId: string) => void;
-  emails: EmailListItem[];
+  emails: Array<EmailListItem>;
   emailsLoading: boolean;
   emailsFetching?: boolean;
   emailSearch: string;
@@ -69,7 +65,9 @@ type InboxViewProps = {
 };
 
 const formatRelativeDate = (value: string | null, timeZone: string) => {
-  if (!value) return "";
+  if (!value) {
+    return "";
+  }
 
   const calendarDayDiff = getCalendarDayDiff({
     value,
@@ -90,7 +88,9 @@ const formatRelativeDate = (value: string | null, timeZone: string) => {
     return `Today, ${formattedTime}`;
   }
 
-  if (calendarDayDiff === 1) return `Yesterday, ${formattedTime}`;
+  if (calendarDayDiff === 1) {
+    return `Yesterday, ${formattedTime}`;
+  }
 
   if ((calendarDayDiff ?? -1) > 1 && (calendarDayDiff ?? 0) < 7) {
     const weekday = formatDateTimeInTimeZone({
@@ -137,7 +137,9 @@ const formatRelativeDate = (value: string | null, timeZone: string) => {
 };
 
 const formatAddressLastReceived = (value: string | null, timeZone: string) => {
-  if (!value) return "N/A";
+  if (!value) {
+    return "N/A";
+  }
 
   const calendarDayDiff = getCalendarDayDiff({
     value,
@@ -277,7 +279,9 @@ export const InboxView = ({
   const endItem = totalItems === 0 ? 0 : startItem + emails.length - 1;
 
   React.useEffect(() => {
-    if (!addressCommandOpen) return;
+    if (!addressCommandOpen) {
+      return;
+    }
 
     const handleClickOutside = (e: MouseEvent) => {
       if (

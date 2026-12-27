@@ -15,6 +15,19 @@ import { sendRuntimeMessage } from "@/lib/runtime";
 import { toErrorMessage } from "@/lib/utils";
 import { usePopupSession } from "@/entrypoints/popup/hooks/use-popup-session";
 
+const handleHostedSignIn = async () => {
+  const response = await sendRuntimeMessage({
+    type: "auth:sign-in-hosted",
+  });
+
+  if (!response.ok) {
+    toast.error(response.error);
+    return;
+  }
+
+  toast.success("Connected to SpinupMail");
+};
+
 export function AuthPage() {
   const { persistConnectedState } = usePopupSession();
   const [baseUrl, setBaseUrl] = React.useState(HOSTED_API_BASE_URL);
@@ -51,19 +64,6 @@ export function AuthPage() {
       toast.success("Connected to custom service");
     },
   });
-
-  const handleHostedSignIn = async () => {
-    const response = await sendRuntimeMessage({
-      type: "auth:sign-in-hosted",
-    });
-
-    if (!response.ok) {
-      toast.error(response.error);
-      return;
-    }
-
-    toast.success("Connected to SpinupMail");
-  };
 
   return (
     <div className="surface-subtle flex min-h-180 flex-col justify-between overflow-y-auto px-5 py-5">

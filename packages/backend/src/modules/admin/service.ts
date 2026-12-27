@@ -84,15 +84,21 @@ const getSystemStatus = ({
   failedIntegrations: number;
   retryScheduled: number;
 }): AdminOverviewResponse["system"]["status"] => {
-  if (errorsLast24h > 0 || failedIntegrations > 0) return "critical";
-  if (warningsLast24h > 0 || retryScheduled > 0) return "warning";
+  if (errorsLast24h > 0 || failedIntegrations > 0) {
+    return "critical";
+  }
+  if (warningsLast24h > 0 || retryScheduled > 0) {
+    return "warning";
+  }
   return "healthy";
 };
 
 const parseMetadata = (
   value: string | null
 ): Record<string, unknown> | null => {
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
   try {
     const parsed = JSON.parse(value) as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -105,11 +111,15 @@ const parseMetadata = (
 };
 
 const parseRecord = (value: unknown): Record<string, unknown> | null => {
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
   if (typeof value === "object" && !Array.isArray(value)) {
     return value as Record<string, unknown>;
   }
-  if (typeof value !== "string") return null;
+  if (typeof value !== "string") {
+    return null;
+  }
   try {
     const parsed = JSON.parse(value) as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -296,7 +306,7 @@ export const getAdminOrganizations = async ({
     ])
   );
 
-  const items: AdminOrganizationItem[] = page.items.map(item => {
+  const items: Array<AdminOrganizationItem> = page.items.map(item => {
     const addressRollup = addressRollupByOrgId.get(item.id);
     const emailRollup = emailRollupByOrgId.get(item.id);
     const integrationRollup = integrationRollupByOrgId.get(item.id);
@@ -354,7 +364,8 @@ export const getAdminOperationalEvents = async ({
     from,
     to,
   });
-  const items: AdminOperationalEvent[] = page.items.map(mapOperationalEvent);
+  const items: Array<AdminOperationalEvent> =
+    page.items.map(mapOperationalEvent);
 
   return {
     items,
@@ -376,7 +387,9 @@ export const getAdminUserDetail = async ({
   | { status: 404; body: { error: string } }
 > => {
   const detail = await findAdminUserDetail(getDb(env), userId);
-  if (!detail.user) return { status: 404, body: { error: "user not found" } };
+  if (!detail.user) {
+    return { status: 404, body: { error: "user not found" } };
+  }
 
   return {
     status: 200,
@@ -603,7 +616,9 @@ const roleIncludes = (role: unknown, expected: PlatformRole) => {
   if (Array.isArray(role)) {
     return role.some(value => String(value).trim() === expected);
   }
-  if (typeof role !== "string") return false;
+  if (typeof role !== "string") {
+    return false;
+  }
   return role.split(",").some(part => part.trim() === expected);
 };
 
@@ -612,7 +627,9 @@ const requireAdminActionPermission = ({
 }: {
   actorRole: unknown;
 }) => {
-  if (roleIncludes(actorRole, "admin")) return;
+  if (roleIncludes(actorRole, "admin")) {
+    return;
+  }
 
   throw new AdminActionError(403, "forbidden");
 };
@@ -637,13 +654,21 @@ const getAdminActionMessage = (
   targetEmail: string | null
 ) => {
   const label = targetEmail ?? "user";
-  if (input.action === "set-role") return `Set ${label} role to ${input.role}.`;
-  if (input.action === "ban") return `Banned ${label}.`;
-  if (input.action === "unban") return `Unbanned ${label}.`;
-  if (input.action === "impersonate")
+  if (input.action === "set-role") {
+    return `Set ${label} role to ${input.role}.`;
+  }
+  if (input.action === "ban") {
+    return `Banned ${label}.`;
+  }
+  if (input.action === "unban") {
+    return `Unbanned ${label}.`;
+  }
+  if (input.action === "impersonate") {
     return `Started impersonation for ${label}.`;
-  if (input.action === "revoke-session")
+  }
+  if (input.action === "revoke-session") {
     return `Revoked one session for ${label}.`;
+  }
   return `Revoked sessions for ${label}.`;
 };
 
@@ -687,7 +712,9 @@ export const performAdminUserAction = async ({
     .where(eq(users.id, input.userId))
     .get();
 
-  if (!targetUser) throw new AdminActionError(404, "user not found");
+  if (!targetUser) {
+    throw new AdminActionError(404, "user not found");
+  }
 
   let actionResponse: Response | null = null;
 
@@ -748,7 +775,7 @@ export const performAdminUserAction = async ({
     type: getAdminActionEventType(input),
     message: getAdminActionMessage(input, targetUser.email),
     metadata: {
-      ...(input.action === "set-role" ? { role: input.role } : {}),
+      ...(input.action === "set-role" ? { role: input.role } : null),
       actorUserId,
       actorEmail: actorEmail ?? null,
       action: input.action,

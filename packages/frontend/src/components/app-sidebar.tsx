@@ -34,10 +34,8 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import {
-  ChevronsUpDownIcon,
-  type ChevronsUpDownIconHandle,
-} from "@/components/ui/chevrons-up-down";
+import { ChevronsUpDownIcon } from "@/components/ui/chevrons-up-down";
+import type { ChevronsUpDownIconHandle } from "@/components/ui/chevrons-up-down";
 import { MemberAvatar } from "@/features/organization/components/members/member-avatar";
 import type { AuthUser } from "@/lib/auth";
 import { isPlatformAdminRole } from "@spinupmail/contracts";
@@ -55,7 +53,7 @@ type NavItem = {
   icon: typeof DashboardSquare01Icon;
 };
 
-const navItems: NavItem[] = [
+const navItems: Array<NavItem> = [
   {
     title: "Overview",
     to: "/",
@@ -97,7 +95,9 @@ export const AppSidebar = ({
     React.useState(!onRefreshSession);
   const navigateIfNeeded = React.useCallback(
     (to: string) => {
-      if (location.pathname === to) return;
+      if (location.pathname === to) {
+        return;
+      }
       void navigate(to);
     },
     [location.pathname, navigate]
@@ -105,11 +105,15 @@ export const AppSidebar = ({
   const userAvatarSeed = user?.id ?? user?.email ?? user?.name ?? "guest";
 
   React.useEffect(() => {
-    if (!onRefreshSession) return;
+    if (!onRefreshSession) {
+      return;
+    }
     let isMounted = true;
 
     void onRefreshSession().finally(() => {
-      if (isMounted) setHasRefreshedSession(true);
+      if (isMounted) {
+        setHasRefreshedSession(true);
+      }
     });
 
     return () => {
@@ -136,12 +140,16 @@ export const AppSidebar = ({
   const userChevronsRef = React.useRef<ChevronsUpDownIconHandle | null>(null);
 
   const handleUserTriggerMouseEnter = () => {
-    if (isUserDropdownOpen) return;
+    if (isUserDropdownOpen) {
+      return;
+    }
     userChevronsRef.current?.startAnimation();
   };
 
   const handleUserTriggerMouseLeave = () => {
-    if (isUserDropdownOpen) return;
+    if (isUserDropdownOpen) {
+      return;
+    }
     userChevronsRef.current?.stopAnimation();
   };
 

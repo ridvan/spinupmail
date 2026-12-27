@@ -9,6 +9,10 @@ export function Footer() {
   const isInternalDocs = !landingLinks.docs.startsWith("http");
   const isInternalApiDocs = !landingLinks.apiDocs.startsWith("http");
 
+  // Workers freeze the clock at module scope, so the year is read per render.
+  // oxlint-disable-next-line react/purity -- it changes once a year
+  const year = new Date().getFullYear();
+
   return (
     <motion.footer
       className="border-t border-border/60 py-8"
@@ -23,7 +27,7 @@ export function Footer() {
     >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6">
         <span className="text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Spinupmail
+          © {year} Spinupmail
         </span>
 
         <div className="flex items-center gap-4">

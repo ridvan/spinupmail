@@ -1,6 +1,6 @@
 import { apiKeyClient } from "@better-auth/api-key/client";
-import { adminClient } from "better-auth/client/plugins";
 import {
+  adminClient,
   organizationClient,
   twoFactorClient,
 } from "better-auth/client/plugins";

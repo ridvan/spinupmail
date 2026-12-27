@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { listIntegrationDispatchesParamsSchema } from "@spinupmail/contracts";
 import type { AppHonoEnv } from "@/app/types";
 import { createIntegrationsRouter } from "@/modules/integrations/router";

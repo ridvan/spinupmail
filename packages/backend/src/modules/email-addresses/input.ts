@@ -27,8 +27,8 @@ import {
   normalizeBlockedSenderDomains,
   normalizeInboundRatePolicy,
   sanitizeLocalPart,
-  type AddressMaxReceivedEmailAction,
 } from "@/shared/validation";
+import type { AddressMaxReceivedEmailAction } from "@/shared/validation";
 import type { UpdateEmailAddressBody } from "./schemas";
 
 /** Input the API answers with a 400 and this message. */
@@ -106,7 +106,7 @@ export const resolveExpiry = (ttlMinutes: number) => {
 };
 
 const assertDomainList = (
-  domains: string[],
+  domains: Array<string>,
   maxItems: number,
   label: "allowedFromDomains" | "blockedSenderDomains"
 ) => {
@@ -130,8 +130,12 @@ const assertDomainList = (
 };
 
 const resolveInboundRatePolicy = (value: unknown) => {
-  if (value === undefined) return undefined;
-  if (value === null) return null;
+  if (value === undefined) {
+    return undefined;
+  }
+  if (value === null) {
+    return null;
+  }
 
   const policy = normalizeInboundRatePolicy(value);
   if (!policy) {

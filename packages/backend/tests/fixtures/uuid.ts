@@ -1,9 +1,9 @@
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 
 type Uuid = ReturnType<typeof crypto.randomUUID>;
 
 export const withMockedUuids = async <T>(
-  uuids: Uuid[],
+  uuids: Array<Uuid>,
   fn: () => T | Promise<T>
 ) => {
   const queue = [...uuids];

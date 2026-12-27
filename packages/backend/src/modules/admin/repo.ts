@@ -30,7 +30,7 @@ const ADMIN_AUDIT_EVENT_TYPES = [
   "admin_user_action",
   "admin_session_action",
   "admin_impersonation_started",
-] as const satisfies readonly AdminOperationalEventType[];
+] as const satisfies ReadonlyArray<AdminOperationalEventType>;
 
 export const findAdminUserDetail = async (db: AppDb, userId: string) => {
   const [user, accountRows, membershipRows, apiKeyRows, recentEventRows] =
@@ -536,7 +536,7 @@ export const findAdminOrganizationsPage = async (
 
 export const findAdminOrganizationRollups = async (
   db: AppDb,
-  organizationIds: string[]
+  organizationIds: Array<string>
 ) => {
   if (organizationIds.length === 0) {
     return {

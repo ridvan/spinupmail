@@ -18,7 +18,9 @@ export const normalizeAddress = (address: string) =>
   address.trim().toLowerCase();
 
 const stripWrappingQuotes = (value: string) => {
-  if (value.length < 2) return value;
+  if (value.length < 2) {
+    return value;
+  }
 
   const startsWithQuote = value.startsWith('"');
   const endsWithQuote = value.endsWith('"');
@@ -33,7 +35,9 @@ const findAngleAddress = (value: string) => {
 
   while (searchFrom < value.length) {
     const openIndex = value.indexOf("<", searchFrom);
-    if (openIndex === -1) return null;
+    if (openIndex === -1) {
+      return null;
+    }
 
     let contentStart = openIndex + 1;
     while (
@@ -45,7 +49,9 @@ const findAngleAddress = (value: string) => {
     ) {
       contentStart += 1;
     }
-    if (contentStart >= value.length) return null;
+    if (contentStart >= value.length) {
+      return null;
+    }
 
     for (let index = contentStart; index < value.length; index += 1) {
       const character = value[index];
@@ -61,7 +67,9 @@ const findAngleAddress = (value: string) => {
         };
       }
 
-      if (index === value.length - 1) return null;
+      if (index === value.length - 1) {
+        return null;
+      }
     }
   }
 
@@ -85,7 +93,7 @@ export const isValidDomain = (value: string) =>
 const FORCED_LOCAL_PART_SEPARATOR = "-";
 
 const normalizeForcedLocalPartPrefix = (value: string) =>
-  sanitizeLocalPart(value).replace(/[._+-]+$/g, "");
+  sanitizeLocalPart(value).replaceAll(/[._+-]+$/g, "");
 
 export const applyForcedLocalPartPrefix = (
   localPart: string,
@@ -108,7 +116,9 @@ export const applyForcedLocalPartPrefix = (
 };
 
 export const parseAddressMeta = (meta: string | null | undefined): unknown => {
-  if (!meta) return null;
+  if (!meta) {
+    return null;
+  }
   try {
     return JSON.parse(meta);
   } catch {
@@ -136,12 +146,16 @@ export const normalizeAllowedFromDomains = (value: unknown) => {
 export const normalizeBlockedSenderDomains = normalizeAllowedFromDomains;
 
 export const getAllowedFromDomainsFromMeta = (meta: unknown) => {
-  if (!isRecord(meta)) return [];
+  if (!isRecord(meta)) {
+    return [];
+  }
   return normalizeAllowedFromDomains(meta.allowedFromDomains);
 };
 
 export const getBlockedSenderDomainsFromMeta = (meta: unknown) => {
-  if (!isRecord(meta)) return [];
+  if (!isRecord(meta)) {
+    return [];
+  }
   return normalizeBlockedSenderDomains(meta.blockedSenderDomains);
 };
 
@@ -165,15 +179,21 @@ export type InboundRatePolicy = {
 const INBOUND_RATE_POLICY_INT_MAX = 864_000;
 
 const normalizeInboundRatePolicyNumber = (value: unknown) => {
-  if (typeof value !== "number") return undefined;
-  if (!Number.isInteger(value) || value <= 0) return undefined;
+  if (typeof value !== "number") {
+    return undefined;
+  }
+  if (!Number.isInteger(value) || value <= 0) {
+    return undefined;
+  }
   return Math.min(value, INBOUND_RATE_POLICY_INT_MAX);
 };
 
 export const normalizeInboundRatePolicy = (
   value: unknown
 ): InboundRatePolicy | null => {
-  if (!isRecord(value)) return null;
+  if (!isRecord(value)) {
+    return null;
+  }
 
   const policy: InboundRatePolicy = {};
 
@@ -206,7 +226,9 @@ export const normalizeInboundRatePolicy = (
 };
 
 export const getInboundRatePolicyFromMeta = (meta: unknown) => {
-  if (!isRecord(meta)) return null;
+  if (!isRecord(meta)) {
+    return null;
+  }
   return normalizeInboundRatePolicy(meta.inboundRatePolicy);
 };
 
@@ -214,10 +236,12 @@ const isAddressMaxReceivedEmailAction = (
   value: unknown
 ): value is AddressMaxReceivedEmailAction =>
   typeof value === "string" &&
-  (ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS as readonly string[]).includes(value);
+  (ADDRESS_MAX_RECEIVED_EMAIL_ACTIONS as ReadonlyArray<string>).includes(value);
 
 export const getMaxReceivedEmailCountFromMeta = (meta: unknown) => {
-  if (!isRecord(meta)) return null;
+  if (!isRecord(meta)) {
+    return null;
+  }
 
   const raw = meta.maxReceivedEmailCount;
   if (
@@ -235,7 +259,9 @@ export const getMaxReceivedEmailCountFromMeta = (meta: unknown) => {
 export const getMaxReceivedEmailActionFromMeta = (
   meta: unknown
 ): AddressMaxReceivedEmailAction => {
-  if (!isRecord(meta)) return "cleanAll";
+  if (!isRecord(meta)) {
+    return "cleanAll";
+  }
 
   const raw = meta.maxReceivedEmailAction;
   return isAddressMaxReceivedEmailAction(raw) ? raw : "cleanAll";
@@ -251,11 +277,15 @@ export const applyMaxReceivedEmailLimitToMeta = ({
   maxReceivedEmailAction?: AddressMaxReceivedEmailAction | null;
 }) => {
   if (maxReceivedEmailCount === null) {
-    if (!meta) return meta;
+    if (!meta) {
+      return meta;
+    }
 
     try {
-      const parsed = JSON.parse(meta);
-      if (!isRecord(parsed)) return meta;
+      const parsed: unknown = JSON.parse(meta);
+      if (!isRecord(parsed)) {
+        return meta;
+      }
 
       const next = { ...parsed };
       delete next.maxReceivedEmailCount;
@@ -276,8 +306,10 @@ export const applyMaxReceivedEmailLimitToMeta = ({
   }
 
   try {
-    const parsed = JSON.parse(meta);
-    if (!isRecord(parsed)) return null;
+    const parsed: unknown = JSON.parse(meta);
+    if (!isRecord(parsed)) {
+      return null;
+    }
     return JSON.stringify({
       ...parsed,
       maxReceivedEmailCount,
@@ -291,20 +323,20 @@ export const applyMaxReceivedEmailLimitToMeta = ({
 export const buildAddressMetaForStorage = (
   meta: unknown,
   options: {
-    allowedFromDomains?: string[];
-    blockedSenderDomains?: string[];
+    allowedFromDomains?: Array<string>;
+    blockedSenderDomains?: Array<string>;
     inboundRatePolicy?: InboundRatePolicy | null;
   } = {}
 ): string | undefined | null => {
-  const hasAllowedFromDomainsOverlay = Object.prototype.hasOwnProperty.call(
+  const hasAllowedFromDomainsOverlay = Object.hasOwn(
     options,
     "allowedFromDomains"
   );
-  const hasBlockedSenderDomainsOverlay = Object.prototype.hasOwnProperty.call(
+  const hasBlockedSenderDomainsOverlay = Object.hasOwn(
     options,
     "blockedSenderDomains"
   );
-  const hasInboundRatePolicyOverlay = Object.prototype.hasOwnProperty.call(
+  const hasInboundRatePolicyOverlay = Object.hasOwn(
     options,
     "inboundRatePolicy"
   );
@@ -318,8 +350,12 @@ export const buildAddressMetaForStorage = (
     !hasInboundRatePolicyOverlay;
 
   if (noOverlays) {
-    if (meta === undefined) return undefined;
-    if (typeof meta === "string") return meta;
+    if (meta === undefined) {
+      return undefined;
+    }
+    if (typeof meta === "string") {
+      return meta;
+    }
     try {
       return JSON.stringify(meta);
     } catch {
@@ -335,14 +371,18 @@ export const buildAddressMetaForStorage = (
     record = {};
   } else if (typeof meta === "string") {
     try {
-      const parsed = JSON.parse(meta);
-      if (!isRecord(parsed)) return null;
+      const parsed: unknown = JSON.parse(meta);
+      if (!isRecord(parsed)) {
+        return null;
+      }
       record = { ...parsed };
     } catch {
       return null;
     }
   } else {
-    if (!isRecord(meta)) return null;
+    if (!isRecord(meta)) {
+      return null;
+    }
     record = { ...meta };
   }
 
@@ -381,10 +421,14 @@ export const buildAddressMetaForStorage = (
 export const extractSenderDomain = (value: string | null | undefined) => {
   const parsed = parseSenderIdentity(value);
   const candidate = parsed?.address ?? null;
-  if (!candidate) return null;
+  if (!candidate) {
+    return null;
+  }
 
   const atIndex = candidate.lastIndexOf("@");
-  if (atIndex === -1 || atIndex === candidate.length - 1) return null;
+  if (atIndex === -1 || atIndex === candidate.length - 1) {
+    return null;
+  }
 
   const domain = normalizeDomain(candidate.slice(atIndex + 1));
   return domain.length > 0 ? domain : null;
@@ -393,10 +437,14 @@ export const extractSenderDomain = (value: string | null | undefined) => {
 export const parseSenderIdentity = (
   value: string | null | undefined
 ): ParsedSenderIdentity | null => {
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
 
   const raw = value.trim();
-  if (!raw) return null;
+  if (!raw) {
+    return null;
+  }
 
   const angleAddress = findAngleAddress(raw);
   const addressCandidate = cleanAddressValue(
@@ -429,7 +477,7 @@ export const parseSenderIdentity = (
 
 export const isSenderDomainAllowed = (
   senderDomain: string,
-  allowedDomains: string[]
+  allowedDomains: Array<string>
 ) =>
   allowedDomains.some(
     allowed => senderDomain === allowed || senderDomain.endsWith(`.${allowed}`)

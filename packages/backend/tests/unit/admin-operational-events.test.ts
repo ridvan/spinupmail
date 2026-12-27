@@ -113,13 +113,13 @@ describe("admin operational events", () => {
       } as CloudflareBindings,
       severity: "error",
       type: "system_error",
-      message: "x".repeat(2_000),
+      message: "x".repeat(2000),
       metadata: {
         reason: "large_payload",
         ...Object.fromEntries(
           Array.from({ length: 60 }, (_, index) => [
             `detail${index}`,
-            "y".repeat(2_000),
+            "y".repeat(2000),
           ])
         ),
       },
@@ -146,7 +146,7 @@ describe("admin operational events", () => {
     await recordOperationalEvent({
       env: {
         FIXED_WINDOW_RATE_LIMITERS: {
-          idFromName: vi.fn(value => value),
+          idFromName: vi.fn((value: unknown) => value),
           get: vi.fn(() => ({ consume })),
         },
       } as unknown as CloudflareBindings,

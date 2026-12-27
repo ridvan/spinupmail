@@ -8,7 +8,9 @@ const SEARCH_MIGRATION = "0015_search_index_triggers.sql";
 const applyMigration = (db: DatabaseSync, filename: string) => {
   const sql = fs.readFileSync(path.join(migrationsDir, filename), "utf8");
   for (const statement of sql.split("--> statement-breakpoint")) {
-    if (statement.trim()) db.exec(statement);
+    if (statement.trim()) {
+      db.exec(statement);
+    }
   }
 };
 

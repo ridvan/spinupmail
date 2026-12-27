@@ -1,14 +1,11 @@
 import {
   getMaxTotalAttachmentStoragePerOrganization,
   isEmailAttachmentsEnabled,
+  getAllowedDomains,
 } from "@/shared/env";
-import {
-  type CreateOrganizationBody,
-  type DeleteOrganizationBody,
-} from "./schemas";
+import type { CreateOrganizationBody, DeleteOrganizationBody } from "./schemas";
 import { clampNumber } from "@/shared/utils/dates";
 import { getDb } from "@/platform/db/client";
-import { getAllowedDomains } from "@/shared/env";
 import {
   clearActiveOrganizationSessions,
   findEmailActivity,
@@ -44,10 +41,10 @@ export const slugifyOrganizationName = (value: string) => {
   const normalized = value
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replaceAll(/[^a-z0-9\s-]/g, "")
+    .replaceAll(/\s+/g, "-")
+    .replaceAll(/-+/g, "-")
+    .replaceAll(/^-|-$/g, "");
 
   if (normalized.length === 0) {
     return `org-${randomSlugSuffix()}`;
@@ -66,7 +63,9 @@ const SLUG_COLLISION_PATTERNS = [
 ];
 
 const isSlugCollisionError = (message: string | undefined) => {
-  if (!message) return false;
+  if (!message) {
+    return false;
+  }
   return SLUG_COLLISION_PATTERNS.some(pattern => pattern.test(message));
 };
 
@@ -100,6 +99,20 @@ const getErrorStatus = (error: unknown, fallback: number) => {
   return fallback;
 };
 
+const toOrganizationBody = (organization: {
+  id: string | number;
+  name: string | number;
+  slug: string | number;
+  logo?: unknown;
+}) => ({
+  organization: {
+    id: String(organization.id),
+    name: String(organization.name),
+    slug: String(organization.slug),
+    logo: typeof organization.logo === "string" ? organization.logo : null,
+  },
+});
+
 export const createOrganization = async ({
   env,
   auth,
@@ -123,20 +136,6 @@ export const createOrganization = async ({
   }
 
   const baseSlug = slugifyOrganizationName(name);
-
-  const toOrganizationBody = (organization: {
-    id: string | number;
-    name: string | number;
-    slug: string | number;
-    logo?: unknown;
-  }) => ({
-    organization: {
-      id: String(organization.id),
-      name: String(organization.name),
-      slug: String(organization.slug),
-      logo: typeof organization.logo === "string" ? organization.logo : null,
-    },
-  });
 
   for (
     let attempt = 0;
@@ -343,7 +342,9 @@ export const deleteOrganization = async ({
 
 const getDayKeyFormatter = (timeZone: string) => {
   const cached = dayKeyFormatters.get(timeZone);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
 
   const formatter = new Intl.DateTimeFormat(DAY_KEY_FORMATTER_LOCALE, {
     timeZone,
@@ -405,7 +406,7 @@ export const getRecentDayKeys = ({
   now: Date;
   timeZone: string;
 }) => {
-  const keysDescending: string[] = [];
+  const keysDescending: Array<string> = [];
   const seen = new Set<string>();
   let cursorMs = now.getTime();
   let attempts = 0;
@@ -429,7 +430,7 @@ export const buildTimeZonedDailyCounts = ({
   minuteRows,
   timeZone,
 }: {
-  dayKeys: string[];
+  dayKeys: Array<string>;
   minuteRows: Array<{ minuteStartMs: number; count: number }>;
   timeZone: string;
 }) => {
@@ -441,9 +442,13 @@ export const buildTimeZonedDailyCounts = ({
 
   for (const row of minuteRows) {
     const minuteStartMs = Number(row.minuteStartMs);
-    if (!Number.isFinite(minuteStartMs)) continue;
+    if (!Number.isFinite(minuteStartMs)) {
+      continue;
+    }
     const dayKey = getDayKeyInTimeZone(minuteStartMs, timeZone);
-    if (!dayKeySet.has(dayKey)) continue;
+    if (!dayKeySet.has(dayKey)) {
+      continue;
+    }
     countByDay.set(dayKey, (countByDay.get(dayKey) ?? 0) + (row.count || 0));
   }
 
@@ -481,7 +486,9 @@ export const getOrganizationStats = async (
 
   const addressCountByOrganizationId = new Map<string, number>();
   for (const row of addressCountRows) {
-    if (!row.organizationId) continue;
+    if (!row.organizationId) {
+      continue;
+    }
     addressCountByOrganizationId.set(
       row.organizationId,
       Number(row.count) || 0
@@ -490,7 +497,9 @@ export const getOrganizationStats = async (
 
   const emailCountByOrganizationId = new Map<string, number>();
   for (const row of emailCountRows) {
-    if (!row.organizationId) continue;
+    if (!row.organizationId) {
+      continue;
+    }
     emailCountByOrganizationId.set(row.organizationId, Number(row.count) || 0);
   }
 
@@ -603,7 +612,9 @@ export const getEmailSummaryStats = async ({
 
   const dormantInboxes = dormantInboxesRows
     .filter(row => {
-      if (!row.createdAt) return false;
+      if (!row.createdAt) {
+        return false;
+      }
       return row.createdAt.getTime() <= dormantInboxCreatedBefore.getTime();
     })
     .map(row => ({

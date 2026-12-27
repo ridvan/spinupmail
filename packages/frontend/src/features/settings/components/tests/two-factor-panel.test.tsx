@@ -14,7 +14,7 @@ import {
   expect,
   it,
   vi,
-} from "vitest";
+} from "vite-plus/test";
 import { toast } from "sonner";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { TwoFactorPanel } from "@/features/settings/components/two-factor-panel";
@@ -191,7 +191,9 @@ describe("TwoFactorPanel", () => {
     const disableButton = screen.getByRole("button", { name: "Disable 2FA" });
     const disableForm = disableButton.closest("form");
     expect(disableForm).toBeTruthy();
-    if (!disableForm) throw new Error("Disable 2FA form not found");
+    if (!disableForm) {
+      throw new Error("Disable 2FA form not found");
+    }
 
     fireEvent.change(within(disableForm).getByLabelText("Current password"), {
       target: { value: "password-456" },

@@ -32,7 +32,9 @@ const readRateLimitRecord = (
   nowMs: number
 ) => {
   const record = storage.get<RateLimitRecord>(key);
-  if (!isRateLimitRecord(record)) return null;
+  if (!isRateLimitRecord(record)) {
+    return null;
+  }
 
   if (record.expiresAtMs <= nowMs) {
     storage.delete(key);

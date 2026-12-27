@@ -52,6 +52,8 @@ Versioning for tagged releases.
 - Deleting an organization reliably deletes its stored files.
 - `INTEGRATION_QUEUE_JITTER_SECONDS = "0"` turns jitter off.
 - The create address form keeps a username typed while the page is loading.
+- The change password form keeps what was typed when the update fails, and the
+  revoke API key dialog stays open until the key is revoked.
 
 ## [0.3.0](https://github.com/ridvan/spinupmail/releases/tag/v0.3.0) - 2026-04-25
 

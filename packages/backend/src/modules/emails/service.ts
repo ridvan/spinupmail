@@ -18,11 +18,11 @@ import { clampNumber, parseOptionalTimestamp } from "@/shared/utils/dates";
 import { deleteR2Objects, getRawEmailR2Key } from "@/shared/utils/r2";
 import { normalizeAddress, parseSenderIdentity } from "@/shared/validation";
 import { getDb } from "@/platform/db/client";
-import {
-  EMAIL_SEARCH_MAX_LENGTH,
-  type EmailAttachmentQuery,
-  type EmailDetailQuery,
-  type ListEmailsQuery,
+import { EMAIL_SEARCH_MAX_LENGTH } from "./schemas";
+import type {
+  EmailAttachmentQuery,
+  EmailDetailQuery,
+  ListEmailsQuery,
 } from "./schemas";
 import {
   buildDecrementAddressEmailCountStatement,
@@ -45,7 +45,8 @@ import { toAttachmentResponse } from "./dto";
 
 const normalizeEmailSearch = (value: string | undefined) => {
   const normalized =
-    value?.slice(0, EMAIL_SEARCH_MAX_LENGTH).trim().replace(/\s+/g, " ") ?? "";
+    value?.slice(0, EMAIL_SEARCH_MAX_LENGTH).trim().replaceAll(/\s+/g, " ") ??
+    "";
   return normalized.length > 0 ? normalized : undefined;
 };
 
@@ -364,7 +365,7 @@ export const getEmailDetail = async ({
     rawSize: row.rawSize,
     rawTruncated: row.rawTruncated,
     isSample: Boolean(row.isSample),
-    ...(rawDownloadPath ? { rawDownloadPath } : {}),
+    ...(rawDownloadPath ? { rawDownloadPath } : null),
     attachments,
     receivedAt: row.receivedAt ? row.receivedAt.toISOString() : null,
     receivedAtMs: row.receivedAt ? row.receivedAt.getTime() : null,
@@ -432,7 +433,7 @@ export const getEmailRaw = async ({
     });
   }
 
-  return new Response(object.body as unknown as BodyInit, {
+  return new Response(object.body, {
     headers: {
       "Content-Type":
         object.httpMetadata?.contentType ?? EMAIL_RAW_R2_CONTENT_TYPE,
@@ -515,7 +516,7 @@ export const getEmailAttachment = async ({
 
   const filename = sanitizeFilename(attachmentRow.filename);
 
-  return new Response(object.body as unknown as BodyInit, {
+  return new Response(object.body, {
     headers: buildAttachmentHeaders({
       contentDisposition: isInlineRequest
         ? buildInlineContentDisposition(filename)

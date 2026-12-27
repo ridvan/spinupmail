@@ -28,12 +28,12 @@ pnpm -C packages/backend deploy
 If you want automatic deployments in Cloudflare, connect the Worker to your Git
 repository with these settings from the README:
 
-| Setting | Value |
-| --- | --- |
-| Root directory | `packages/backend` |
-| Build command | Leave empty |
-| Deploy command | `pnpm run deploy` |
-| Non-production branch builds | Optional |
+| Setting                      | Value              |
+| ---------------------------- | ------------------ |
+| Root directory               | `packages/backend` |
+| Build command                | Leave empty        |
+| Deploy command               | `pnpm run deploy`  |
+| Non-production branch builds | Optional           |
 
 After the Worker is live, add a custom API domain in the Worker dashboard, for
 example `api.spinupmail.com`.
@@ -42,12 +42,12 @@ example `api.spinupmail.com`.
 
 Deploy the UI as a Cloudflare Pages project, not as a Worker.
 
-| Setting | Value |
-| --- | --- |
-| Root directory | `packages/frontend` |
-| Framework preset | `None` |
-| Build command | `pnpm run build` |
-| Output directory | `dist` |
+| Setting          | Value               |
+| ---------------- | ------------------- |
+| Root directory   | `packages/frontend` |
+| Framework preset | `None`              |
+| Build command    | `pnpm run build`    |
+| Output directory | `dist`              |
 
 Set the required frontend environment variables in Pages:
 
@@ -69,10 +69,10 @@ Spinupmail works best with a dedicated API hostname such as
 `api.spinupmail.com`. A same-host setup where the Worker handles `/api/*` is
 still possible, but it should be treated as a fallback.
 
-| Topology | When to use it | Example values |
-| --- | --- | --- |
-| Dedicated API domain | Default and recommended for production | `VITE_API_BASE_URL=https://api.spinupmail.com`, `VITE_AUTH_BASE_URL=https://api.spinupmail.com/api/auth` |
-| Same host with `/api/*` routing | Optional fallback when you intentionally want one public host | `VITE_API_BASE_URL=/api`, `VITE_AUTH_BASE_URL=/api/auth` |
+| Topology                        | When to use it                                                | Example values                                                                                           |
+| ------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Dedicated API domain            | Default and recommended for production                        | `VITE_API_BASE_URL=https://api.spinupmail.com`, `VITE_AUTH_BASE_URL=https://api.spinupmail.com/api/auth` |
+| Same host with `/api/*` routing | Optional fallback when you intentionally want one public host | `VITE_API_BASE_URL=/api`, `VITE_AUTH_BASE_URL=/api/auth`                                                 |
 
 <Callout tone="success" title="Recommended topology">
   Use a dedicated API subdomain first. It keeps the frontend and API routing

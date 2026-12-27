@@ -6,17 +6,12 @@ import { Button } from "@/components/ui/button";
 import { getAdjacentDocPages } from "./content/docs-content";
 import { expandApiEndpointReferencesInMarkdown } from "./content/api-reference-markdown";
 import { docsMdxComponents } from "./docs-mdx-components";
-import type { ComponentType } from "react";
 import type { DocPage } from "./content/docs-content";
 
 export function DocsContentRenderer({ page }: { page: DocPage }) {
   const adjacent = getAdjacentDocPages(page.slug);
   const Content = page.Content;
   const [copied, setCopied] = useState(false);
-  const mdxComponents = docsMdxComponents as unknown as Record<
-    string,
-    ComponentType<Record<string, unknown>>
-  >;
 
   const onCopyMarkdown = async () => {
     try {
@@ -63,7 +58,7 @@ export function DocsContentRenderer({ page }: { page: DocPage }) {
       </header>
 
       <div className="docs-mdx mt-10 space-y-6">
-        <Content components={mdxComponents} />
+        <Content components={docsMdxComponents} />
       </div>
 
       <footer className="mt-14 grid gap-3 border-t border-border/60 pt-6 sm:grid-cols-2">

@@ -4,7 +4,11 @@ export const formatRole = (role: string) =>
 export const roleBadgeVariant = (
   role: string
 ): "outline" | "secondary" | "default" => {
-  if (role === "owner") return "secondary";
-  if (role === "admin") return "default";
+  if (role === "owner") {
+    return "secondary";
+  }
+  if (role === "admin") {
+    return "default";
+  }
   return "outline";
 };

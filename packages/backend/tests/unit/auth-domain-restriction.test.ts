@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   assertAllowedAuthEmailDomain,
   AUTH_EMAIL_DOMAIN_NOT_ALLOWED_CODE,

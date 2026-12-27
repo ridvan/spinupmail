@@ -1,4 +1,4 @@
-import type { Mock } from "vitest";
+import type { Mock } from "vite-plus/test";
 import { Hono } from "hono";
 import { resendVerificationEmail } from "@/modules/auth-http/service";
 import type { AppHonoEnv } from "@/app/types";
@@ -27,7 +27,7 @@ const buildApp = (
   });
 
   app.post("/api/auth/resend-verification", async c => {
-    const payload = (await c.req.json()) as { email?: string };
+    const payload = await c.req.json<{ email?: string }>();
     return resendVerificationEmail(c, payload);
   });
 
@@ -51,7 +51,7 @@ describe("resend verification service", () => {
       },
       {
         SUM_KV: kv,
-      } as unknown as CloudflareBindings
+      }
     );
 
     expect(response.status).toBe(400);
@@ -95,7 +95,7 @@ describe("resend verification service", () => {
       );
 
       expect(second.status).toBe(429);
-      const payload = (await second.json()) as { retryAfterSeconds: number };
+      const payload = await second.json<{ retryAfterSeconds: number }>();
       expect(payload.retryAfterSeconds).toBeGreaterThan(0);
       expect(sendMock).toHaveBeenCalledTimes(1);
     });

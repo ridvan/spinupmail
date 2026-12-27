@@ -1,4 +1,5 @@
-import { getDb, type AppDb } from "@/platform/db/client";
+import { getDb } from "@/platform/db/client";
+import type { AppDb } from "@/platform/db/client";
 import {
   getIntegrationQueueRetryConfig,
   getIntegrationSecretEncryptionKey,
@@ -21,13 +22,13 @@ import {
   listEnabledSubscriptionsForAddressAndEvent,
   markDispatchFailed,
   postponeDispatchForQuota,
-  type DispatchFailure,
 } from "./repo";
-import {
-  EMAIL_RECEIVED_EVENT_TYPE,
-  type EmailReceivedPayload,
-  type IntegrationDispatchQueueMessage,
-  type IntegrationProvider,
+import type { DispatchFailure } from "./repo";
+import { EMAIL_RECEIVED_EVENT_TYPE } from "./types";
+import type {
+  EmailReceivedPayload,
+  IntegrationDispatchQueueMessage,
+  IntegrationProvider,
 } from "./types";
 
 const CLAIMABLE_STATUSES = new Set(["pending", "retry_scheduled"]);
@@ -62,7 +63,9 @@ const getCryptoRandomInt = (upperBoundExclusive: number) => {
     throw new Error("upperBoundExclusive must be a positive safe integer");
   }
 
-  if (upperBoundExclusive === 1) return 0;
+  if (upperBoundExclusive === 1) {
+    return 0;
+  }
 
   const upperBound = BigInt(upperBoundExclusive);
   const bitLength = Math.ceil(Math.log2(upperBoundExclusive));
@@ -71,7 +74,7 @@ const getCryptoRandomInt = (upperBoundExclusive: number) => {
 
   while (true) {
     const bytes = crypto.getRandomValues(new Uint8Array(byteLength));
-    bytes[0] = bytes[0]! & leadingBitMask;
+    bytes[0] = bytes[0] & leadingBitMask;
 
     let candidate = 0n;
     for (const byte of bytes) {
@@ -85,9 +88,13 @@ const getCryptoRandomInt = (upperBoundExclusive: number) => {
 };
 
 const buildPreview = (value: string | null | undefined) => {
-  const normalized = value?.replace(/\s+/g, " ").trim();
-  if (!normalized) return "No preview available.";
-  if (normalized.length <= 280) return normalized;
+  const normalized = value?.replaceAll(/\s+/g, " ").trim();
+  if (!normalized) {
+    return "No preview available.";
+  }
+  if (normalized.length <= 280) {
+    return normalized;
+  }
   return `${normalized.slice(0, 279).trimEnd()}…`;
 };
 
@@ -102,7 +109,7 @@ export const enqueueDispatch = async (
 
   await env.INTEGRATION_DISPATCH_QUEUE.send(
     { dispatchId } satisfies IntegrationDispatchQueueMessage,
-    { contentType: "json", ...(delaySeconds ? { delaySeconds } : {}) }
+    { contentType: "json", ...(delaySeconds ? { delaySeconds } : null) }
   );
 };
 
@@ -218,7 +225,9 @@ export const dispatchEmailReceivedEvent = async ({
 const parseQueueMessage = (
   value: unknown
 ): IntegrationDispatchQueueMessage | null => {
-  if (!value || typeof value !== "object") return null;
+  if (!value || typeof value !== "object") {
+    return null;
+  }
   const { dispatchId } = value as Record<string, unknown>;
 
   return typeof dispatchId === "string" ? { dispatchId } : null;
@@ -377,7 +386,9 @@ const processDispatch = async (
 ) => {
   const db = getDb(env);
   const dispatch = await findDispatchById({ db, id: dispatchId });
-  if (!dispatch || !CLAIMABLE_STATUSES.has(dispatch.status)) return;
+  if (!dispatch || !CLAIMABLE_STATUSES.has(dispatch.status)) {
+    return;
+  }
 
   let delivery: Awaited<ReturnType<typeof prepareDelivery>>;
   try {
@@ -389,7 +400,9 @@ const processDispatch = async (
     }
     delivery = await prepareDelivery(db, env, dispatch);
   } catch (error) {
-    if (!(error instanceof DispatchPreparationError)) throw error;
+    if (!(error instanceof DispatchPreparationError)) {
+      throw error;
+    }
     await markDispatchFailed({
       db,
       id: dispatch.id,
@@ -415,7 +428,9 @@ const processDispatch = async (
     await waitForQuota(db, env, dispatch, startedAt, quotaWindowStart);
     return;
   }
-  if (claim.status === "unavailable") return;
+  if (claim.status === "unavailable") {
+    return;
+  }
 
   const finish = (
     result: Parameters<typeof finishDispatchAttempt>[0]["result"]
@@ -461,7 +476,9 @@ export const handleIntegrationDispatchQueueBatch = async ({
   for (const message of batch.messages) {
     const body = parseQueueMessage(message.body);
     try {
-      if (body) await processDispatch(env, body.dispatchId, message.id);
+      if (body) {
+        await processDispatch(env, body.dispatchId, message.id);
+      }
       message.ack();
     } catch (error) {
       console.error("[integrations] Failed to process dispatch", {

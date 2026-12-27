@@ -17,7 +17,7 @@ export const AdminTableShell = ({
   loading,
   children,
 }: {
-  columns: string[];
+  columns: Array<string>;
   loading: boolean;
   children: React.ReactNode;
 }) => (

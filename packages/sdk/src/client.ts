@@ -25,33 +25,35 @@ import {
   organizationIntegrationSchema,
   emailAddressListResponseSchema,
   emailAddressSchema,
-  type CreateEmailAddressRequest,
-  type CreateEmailAddressResponse,
-  type CreateIntegrationRequest,
-  type DeleteEmailAddressResponse,
-  type DeleteEmailResponse,
-  type DeleteIntegrationResponse,
-  type DomainConfig,
-  type EmailActivityResponse,
-  type EmailAddress,
-  type EmailAddressListResponse,
-  type EmailDetail,
-  type EmailListItem,
-  type EmailListResponse,
-  type EmailSummaryResponse,
-  type ListIntegrationDispatchesParams,
-  type ListIntegrationDispatchesResponse,
-  type ListIntegrationsResponse,
-  type ListEmailAddressesParams,
-  type ListEmailsParams,
-  type ListRecentAddressActivityParams,
-  type OrganizationIntegration,
-  type RecentAddressActivityResponse,
-  type ReplayIntegrationDispatchResponse,
-  type UpdateEmailAddressRequest,
   createIntegrationRequestSchema,
-  type ValidateIntegrationConnectionRequest,
-  type ValidateIntegrationConnectionResponse,
+} from "@/contracts";
+import type {
+  CreateEmailAddressRequest,
+  CreateEmailAddressResponse,
+  CreateIntegrationRequest,
+  DeleteEmailAddressResponse,
+  DeleteEmailResponse,
+  DeleteIntegrationResponse,
+  DomainConfig,
+  EmailActivityResponse,
+  EmailAddress,
+  EmailAddressListResponse,
+  EmailDetail,
+  EmailListItem,
+  EmailListResponse,
+  EmailSummaryResponse,
+  ListIntegrationDispatchesParams,
+  ListIntegrationDispatchesResponse,
+  ListIntegrationsResponse,
+  ListEmailAddressesParams,
+  ListEmailsParams,
+  ListRecentAddressActivityParams,
+  OrganizationIntegration,
+  RecentAddressActivityResponse,
+  ReplayIntegrationDispatchResponse,
+  UpdateEmailAddressRequest,
+  ValidateIntegrationConnectionRequest,
+  ValidateIntegrationConnectionResponse,
 } from "@/contracts";
 import {
   SpinupMailApiError,
@@ -214,8 +216,8 @@ export type WaitForEmailOptions = InboxPollOptions & {
 /** Result returned by `inboxes.poll()`. */
 export type InboxPollResult = {
   response: EmailListResponse;
-  items: EmailListItem[];
-  freshItems: EmailListItem[];
+  items: Array<EmailListItem>;
+  freshItems: Array<EmailListItem>;
   matchedEmail: EmailListItem | null;
   timedOut: boolean;
   attempts: number;
@@ -240,7 +242,7 @@ export interface SpinupMailAddressesApi {
   /** Lists inbox addresses in the current organization. */
   list(options?: ListEmailAddressesOptions): Promise<EmailAddressListResponse>;
   /** Fetches all inbox addresses by following all pages. */
-  listAll(options?: ListEmailAddressesOptions): Promise<EmailAddress[]>;
+  listAll(options?: ListEmailAddressesOptions): Promise<Array<EmailAddress>>;
   /** Lists inboxes ordered by recent activity using cursor pagination. */
   listRecentActivity(
     options?: ListRecentAddressActivityOptions
@@ -358,7 +360,7 @@ export interface SpinupMailClient {
 const DEFAULT_LIST_ALL_PAGE_SIZE = 50;
 const MAX_LIST_ALL_PAGES = 200;
 const DEFAULT_WAIT_TIMEOUT_MS = 30_000;
-const DEFAULT_POLL_INTERVAL_MS = 1_000;
+const DEFAULT_POLL_INTERVAL_MS = 1000;
 const DEFAULT_SPINUPMAIL_BASE_URL = "https://api.spinupmail.com";
 const RANDOM_LOCAL_PART_PREFIX = "sum";
 const RANDOM_LOCAL_PART_SIZE = 12;
@@ -366,11 +368,11 @@ const RANDOM_LOCAL_PART_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 const RANDOM_LOCAL_PART_BYTE_LIMIT =
   256 - (256 % RANDOM_LOCAL_PART_ALPHABET.length);
 
-const issuePathToString = (path: PropertyKey[]) =>
+const issuePathToString = (path: Array<PropertyKey>) =>
   path.length === 0 ? "<root>" : path.map(String).join(".");
 
 const formatSchemaIssues = (
-  issues: Array<{ path: PropertyKey[]; message: string }>
+  issues: Array<{ path: Array<PropertyKey>; message: string }>
 ) => issues.map(issue => `${issuePathToString(issue.path)}: ${issue.message}`);
 
 const validateWithSchema = <T>(
@@ -411,10 +413,12 @@ const trimTrailingSlashes = (value: string) => {
   return end === value.length ? value : value.slice(0, end);
 };
 
-const resolveFetch = (candidate?: FetchLike) => {
-  if (candidate) return candidate;
+const resolveFetch = (candidate?: FetchLike): FetchLike => {
+  if (candidate) {
+    return candidate;
+  }
   if (typeof globalThis.fetch === "function") {
-    return globalThis.fetch.bind(globalThis) as FetchLike;
+    return globalThis.fetch.bind(globalThis);
   }
 
   throw new SpinupMailValidationError({
@@ -438,13 +442,17 @@ const getProcessEnv = () => {
   return undefined;
 };
 
-const readEnvValue = (keys: string[]) => {
+const readEnvValue = (keys: Array<string>) => {
   const env = getProcessEnv();
-  if (!env) return undefined;
+  if (!env) {
+    return undefined;
+  }
 
   for (const key of keys) {
     const value = env[key]?.trim();
-    if (value) return value;
+    if (value) {
+      return value;
+    }
   }
 
   return undefined;
@@ -470,11 +478,15 @@ const generateRandomLocalPart = () => {
     const bytes = createRandomBytes(RANDOM_LOCAL_PART_SIZE - suffix.length);
 
     for (const byte of bytes) {
-      if (byte >= RANDOM_LOCAL_PART_BYTE_LIMIT) continue;
+      if (byte >= RANDOM_LOCAL_PART_BYTE_LIMIT) {
+        continue;
+      }
 
       const alphabetIndex = byte % RANDOM_LOCAL_PART_ALPHABET.length;
       suffix += RANDOM_LOCAL_PART_ALPHABET[alphabetIndex];
-      if (suffix.length === RANDOM_LOCAL_PART_SIZE) break;
+      if (suffix.length === RANDOM_LOCAL_PART_SIZE) {
+        break;
+      }
     }
   }
 
@@ -486,7 +498,9 @@ const resolveOrganizationId = (
   organizationId: string | undefined,
   orgScoped: boolean
 ) => {
-  if (!orgScoped) return undefined;
+  if (!orgScoped) {
+    return undefined;
+  }
 
   const resolved = organizationId ?? context.organizationId;
   if (!resolved?.trim()) {
@@ -501,7 +515,9 @@ const resolveOrganizationId = (
 };
 
 const normalizeTimestamp = (value: EmailTimestampFilter | undefined) => {
-  if (value === undefined) return undefined;
+  if (value === undefined) {
+    return undefined;
+  }
 
   if (typeof value === "number") {
     if (!Number.isFinite(value)) {
@@ -529,13 +545,15 @@ const normalizeTimestamp = (value: EmailTimestampFilter | undefined) => {
 };
 
 const normalizeText = (value: string | null | undefined) =>
-  (value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+  (value ?? "").replaceAll(/\s+/g, " ").trim().toLowerCase();
 
 const matchesText = (
   value: string | null | undefined,
   expected: string | undefined
 ) => {
-  if (!expected?.trim()) return true;
+  if (!expected?.trim()) {
+    return true;
+  }
   return normalizeText(value).includes(normalizeText(expected));
 };
 
@@ -543,7 +561,9 @@ const matchesAnyText = (
   values: Array<string | null | undefined>,
   expected: string | undefined
 ) => {
-  if (!expected?.trim()) return true;
+  if (!expected?.trim()) {
+    return true;
+  }
   return values.some(value => matchesText(value, expected));
 };
 
@@ -553,7 +573,9 @@ const createQueryString = (
   const query = new URLSearchParams();
 
   for (const [key, value] of Object.entries(values)) {
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     query.set(key, String(value));
   }
 
@@ -563,9 +585,11 @@ const createQueryString = (
 
 const parseErrorPayload = async (response: Response) => {
   try {
-    const payload = await response.clone().json();
+    const payload: unknown = await response.clone().json();
     const parsed = apiErrorSchema.safeParse(payload);
-    if (parsed.success) return parsed.data;
+    if (parsed.success) {
+      return parsed.data;
+    }
     return payload;
   } catch {
     const text = await response.clone().text();
@@ -766,8 +790,12 @@ const matchesListItemFilters = (
   item: EmailListItem,
   options: InboxPollOptions
 ) => {
-  if (!matchesText(item.subject, options.subjectIncludes)) return false;
-  if (!matchesText(item.to, options.toIncludes)) return false;
+  if (!matchesText(item.subject, options.subjectIncludes)) {
+    return false;
+  }
+  if (!matchesText(item.to, options.toIncludes)) {
+    return false;
+  }
   if (
     !matchesAnyText(
       [item.from, item.sender, item.senderLabel],
@@ -786,7 +814,9 @@ const matchesDetailFilters = (
 ) => {
   const bodyText = `${detail.html ?? ""}\n${detail.text ?? ""}`;
 
-  if (!matchesText(bodyText, options.bodyIncludes)) return false;
+  if (!matchesText(bodyText, options.bodyIncludes)) {
+    return false;
+  }
   return options.matchDetail ? options.matchDetail(detail) : true;
 };
 
@@ -844,7 +874,7 @@ const runPollingLoop = async (
   const seenEmailIds = new Set<string>();
   let attempts = 0;
   let lastResponse!: EmailListResponse;
-  let lastFreshItems!: EmailListItem[];
+  let lastFreshItems!: Array<EmailListItem>;
 
   while (true) {
     attempts += 1;
@@ -862,7 +892,9 @@ const runPollingLoop = async (
     });
 
     lastFreshItems = lastResponse.items.filter(item => {
-      if (seenEmailIds.has(item.id)) return false;
+      if (seenEmailIds.has(item.id)) {
+        return false;
+      }
       seenEmailIds.add(item.id);
       return true;
     });
@@ -888,7 +920,9 @@ const runPollingLoop = async (
     }
 
     const remainingMs = deadline - Date.now();
-    if (remainingMs <= 0) break;
+    if (remainingMs <= 0) {
+      break;
+    }
 
     await sleep(
       Math.min(options.intervalMs ?? DEFAULT_POLL_INTERVAL_MS, remainingMs),
@@ -955,7 +989,9 @@ const waitForEmailDetail = async (
     });
 
     const freshCandidates = response.items.filter(item => {
-      if (seenEmailIds.has(item.id)) return false;
+      if (seenEmailIds.has(item.id)) {
+        return false;
+      }
       seenEmailIds.add(item.id);
       return matchesListItemFilters(item, options);
     });
@@ -985,7 +1021,9 @@ const waitForEmailDetail = async (
     }
 
     const remainingMs = deadline - Date.now();
-    if (remainingMs <= 0) break;
+    if (remainingMs <= 0) {
+      break;
+    }
 
     await sleep(
       Math.min(options.intervalMs ?? DEFAULT_POLL_INTERVAL_MS, remainingMs),
@@ -1034,7 +1072,7 @@ const createSpinupMailClient = (
       });
     },
     listAll: async (options: ListEmailAddressesOptions = {}) => {
-      const items: EmailAddress[] = [];
+      const items: Array<EmailAddress> = [];
       let page = 1;
       let totalPages = 1;
 

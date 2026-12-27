@@ -1,7 +1,7 @@
-import path from "path";
+import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, lazyPlugins } from "vite-plus";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
     env.BACKEND_PROXY_TARGET ?? "http://127.0.0.1:8787";
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: lazyPlugins(() => [react(), tailwindcss()]),
     resolve: {
       alias: {
         "@": path.resolve(import.meta.dirname, "./src"),

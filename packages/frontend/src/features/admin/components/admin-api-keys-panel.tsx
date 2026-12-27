@@ -2,7 +2,8 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { type AdminApiKeysResponse, listAdminApiKeys } from "@/lib/api";
+import { listAdminApiKeys } from "@/lib/api";
+import type { AdminApiKeysResponse } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import {
   AdminTableShell,

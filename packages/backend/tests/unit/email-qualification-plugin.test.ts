@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createEmailQualificationPlugin } from "@/platform/auth/email-qualification-plugin";
 
 const { mocks, MockAPIError } = vi.hoisted(() => {

@@ -20,12 +20,12 @@ import {
   getIntegrationConnectionSummary,
   getIntegrationProviderIcon,
   INTEGRATION_PROVIDER_LABELS,
-  type useAvailableIntegrations,
 } from "@/features/addresses/lib/address-integrations";
+import type { useAvailableIntegrations } from "@/features/addresses/lib/address-integrations";
 
 type CreateAddressIntegrationsFieldProps = {
-  value: string[];
-  onChange: (integrationIds: string[]) => void;
+  value: Array<string>;
+  onChange: (integrationIds: Array<string>) => void;
   /** Empty while integrations are switched off. */
   provider: IntegrationProvider | "";
   onProviderChange: (provider: IntegrationProvider | "") => void;

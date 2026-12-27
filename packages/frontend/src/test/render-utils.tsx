@@ -1,4 +1,4 @@
-/* eslint-disable react-refresh/only-export-components */
+/* oxlint-disable react-refresh/only-export-components */
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
@@ -36,7 +36,7 @@ export const TestRouterProvider = ({
   initialEntries = ["/"],
 }: {
   children: React.ReactNode;
-  initialEntries?: string[];
+  initialEntries?: Array<string>;
 }) => {
   return (
     <MemoryRouter initialEntries={initialEntries}>{children}</MemoryRouter>

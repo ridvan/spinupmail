@@ -15,7 +15,7 @@ const getHandle = (match: MatchWithHandle): RouteHandle | undefined => {
   return match.handle as RouteHandle | undefined;
 };
 
-export const resolveRouteTitle = (matches: MatchWithHandle[]) => {
+export const resolveRouteTitle = (matches: Array<MatchWithHandle>) => {
   for (const match of [...matches].reverse()) {
     const handle = getHandle(match);
     if (handle?.title) {
@@ -26,11 +26,11 @@ export const resolveRouteTitle = (matches: MatchWithHandle[]) => {
   return "Workspace";
 };
 
-export const matchesManageDocumentTitle = (matches: MatchWithHandle[]) =>
+export const matchesManageDocumentTitle = (matches: Array<MatchWithHandle>) =>
   matches.some(match => getHandle(match)?.managesDocumentTitle);
 
 export const resolveDocumentTitle = (
-  matches: MatchWithHandle[],
+  matches: Array<MatchWithHandle>,
   appName: string
 ) => {
   for (const match of [...matches].reverse()) {

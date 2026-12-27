@@ -12,7 +12,9 @@ export const deleteStoredEmailFiles = async (
   { organizationId, addressId }: { organizationId: string; addressId?: string }
 ) => {
   const bucket = env.R2_BUCKET;
-  if (!bucket) return;
+  if (!bucket) {
+    return;
+  }
 
   const scope = addressId ? `${organizationId}/${addressId}` : organizationId;
   await Promise.all(

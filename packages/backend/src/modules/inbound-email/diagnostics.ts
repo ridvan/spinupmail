@@ -15,8 +15,12 @@ type RawSizeNormalizationResult =
 const CIRCULAR_REFERENCE_LABEL = "[Circular]";
 
 const describeValueType = (value: unknown) => {
-  if (value === null) return "null";
-  if (Array.isArray(value)) return "array";
+  if (value === null) {
+    return "null";
+  }
+  if (Array.isArray(value)) {
+    return "array";
+  }
   return typeof value;
 };
 
@@ -35,7 +39,9 @@ const serializeError = (error: Error, seen: WeakSet<object>) => {
   }
 
   for (const [key, value] of Object.entries(error)) {
-    if (key in details) continue;
+    if (key in details) {
+      continue;
+    }
     details[key] = toLogValue(value, seen);
   }
 

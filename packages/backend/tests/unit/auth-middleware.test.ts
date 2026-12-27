@@ -168,7 +168,7 @@ describe("organization scope middleware", () => {
           id: "user-1",
           emailVerified: true,
         },
-      } as never
+      }
     );
 
     const response = await app.request("/scoped");
@@ -192,7 +192,7 @@ describe("organization scope middleware", () => {
           id: "user-1",
           emailVerified: true,
         },
-      } as never
+      }
     );
 
     const response = await app.request("/scoped", {
@@ -222,7 +222,7 @@ describe("organization scope middleware", () => {
         id: "user-1",
         emailVerified: true,
       },
-    } as never);
+    });
 
     const response = await app.request("/scoped");
 
@@ -250,7 +250,7 @@ describe("organization scope middleware", () => {
           id: "user-1",
           emailVerified: true,
         },
-      } as never
+      }
     );
 
     const response = await app.request("/scoped");

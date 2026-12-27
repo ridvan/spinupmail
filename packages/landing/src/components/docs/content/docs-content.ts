@@ -30,7 +30,7 @@ export type DocPage = DocMeta & {
   codeText: string;
   markdown: string;
   Content: ComponentType<{
-    components?: Record<string, ComponentType<Record<string, unknown>>>;
+    components?: Record<string, ComponentType<never>>;
   }>;
 };
 
@@ -43,7 +43,7 @@ export type DocNavGroup = {
 
 type DocMdxModule = {
   default: ComponentType<{
-    components?: Record<string, ComponentType<Record<string, unknown>>>;
+    components?: Record<string, ComponentType<never>>;
   }>;
   meta: DocMeta;
 };

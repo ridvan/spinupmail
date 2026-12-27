@@ -11,7 +11,7 @@ import type { LiteRouterEnv, LiteRouterOptions } from "./types";
 
 const DEFAULT_MAX_BYTES = 524_288;
 const DEFAULT_BODY_MAX_BYTES = 65_536;
-const DEFAULT_DELIVERY_TIMEOUT_MS = 8_000;
+const DEFAULT_DELIVERY_TIMEOUT_MS = 8000;
 
 type LiteConfig = {
   webhookUrl: string;
@@ -26,16 +26,26 @@ type LiteConfig = {
 };
 
 const parsePositiveInteger = (value: string | undefined, fallback: number) => {
-  if (!value?.trim()) return fallback;
+  if (!value?.trim()) {
+    return fallback;
+  }
   const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed <= 0) return fallback;
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+    return fallback;
+  }
   return parsed;
 };
 
 const parseBoolean = (value: string | undefined, fallback: boolean) => {
-  if (!value?.trim()) return fallback;
-  if (/^(true|1|yes|on)$/i.test(value)) return true;
-  if (/^(false|0|no|off)$/i.test(value)) return false;
+  if (!value?.trim()) {
+    return fallback;
+  }
+  if (/^(true|1|yes|on)$/i.test(value)) {
+    return true;
+  }
+  if (/^(false|0|no|off)$/i.test(value)) {
+    return false;
+  }
   return fallback;
 };
 
@@ -51,7 +61,9 @@ const readConfig = (env: LiteRouterEnv): LiteConfig | null => {
   const webhookUrl = parseWebhookUrl(env.LITE_WEBHOOK_URL);
   const webhookSecret = env.LITE_WEBHOOK_SECRET?.trim();
 
-  if (!webhookUrl || !webhookSecret) return null;
+  if (!webhookUrl || !webhookSecret) {
+    return null;
+  }
 
   return {
     webhookUrl,
@@ -85,7 +97,9 @@ const rejectOrDrop = (
 const normalizeRecipient = (value: string) => value.trim().toLowerCase();
 
 const validateRawSize = (value: unknown) => {
-  if (!Number.isSafeInteger(value) || (value as number) < 0) return null;
+  if (!Number.isSafeInteger(value) || (value as number) < 0) {
+    return null;
+  }
   return value as number;
 };
 

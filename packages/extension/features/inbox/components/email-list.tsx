@@ -7,15 +7,15 @@ export function EmailList({
   seenEmailIds,
   selectedEmailId,
 }: {
-  emails: EmailListItem[];
+  emails: Array<EmailListItem>;
   onSelect: (emailId: string) => void;
-  seenEmailIds: string[];
+  seenEmailIds: Array<string>;
   selectedEmailId: string | null;
 }) {
   if (emails.length === 0) {
     return (
       <div className="flex flex-1 items-center justify-center px-8 text-center text-sm text-muted-foreground">
-        Send an email to this address and it'll land here.
+        Send an email to this address and it&apos;ll land here.
       </div>
     );
   }

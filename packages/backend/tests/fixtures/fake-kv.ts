@@ -8,7 +8,9 @@ export class FakeKvNamespace {
 
   async get(key: string): Promise<string | null> {
     const item = this.store.get(key);
-    if (!item) return null;
+    if (!item) {
+      return null;
+    }
 
     if (item.expiresAtMs !== null && item.expiresAtMs <= Date.now()) {
       this.store.delete(key);

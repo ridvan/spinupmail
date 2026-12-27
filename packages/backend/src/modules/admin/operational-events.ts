@@ -41,7 +41,7 @@ const NOISY_EVENT_TYPES = new Set<AdminOperationalEventType>([
 ]);
 
 const normalizeMetadataKey = (key: string) =>
-  key.replace(/([a-z0-9])([A-Z])/g, "$1_$2");
+  key.replaceAll(/([a-z0-9])([A-Z])/g, "$1_$2");
 
 const clampInteger = ({
   value,
@@ -54,7 +54,9 @@ const clampInteger = ({
   min: number;
   max: number;
 }) => {
-  if (!value) return fallback;
+  if (!value) {
+    return fallback;
+  }
   return Math.max(min, Math.min(value, max));
 };
 
@@ -104,22 +106,32 @@ const getNoisyEventRateLimitMax = (
   });
 
 const truncateString = (value: string, maxLength: number) => {
-  if (value.length <= maxLength) return value;
+  if (value.length <= maxLength) {
+    return value;
+  }
   const suffix = "...[truncated]";
   return `${value.slice(0, Math.max(0, maxLength - suffix.length))}${suffix}`;
 };
 
 const sanitizeMetadataValue = (value: unknown, depth = 0): unknown => {
-  if (depth > 4) return "[truncated]";
-  if (value === null) return null;
+  if (depth > 4) {
+    return "[truncated]";
+  }
+  if (value === null) {
+    return null;
+  }
   if (typeof value === "number" || typeof value === "boolean") {
     return value;
   }
   if (typeof value === "string") {
     return truncateString(value, MAX_OPERATIONAL_EVENT_STRING_LENGTH);
   }
-  if (value instanceof Date) return value.toISOString();
-  if (typeof value === "bigint") return value.toString();
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+  if (typeof value === "bigint") {
+    return value.toString();
+  }
   if (Array.isArray(value)) {
     const sanitized = value
       .slice(0, MAX_OPERATIONAL_EVENT_ARRAY_ITEMS)
@@ -131,7 +143,9 @@ const sanitizeMetadataValue = (value: unknown, depth = 0): unknown => {
     }
     return sanitized;
   }
-  if (typeof value !== "object") return String(value);
+  if (typeof value !== "object") {
+    return String(value);
+  }
 
   const output: Record<string, unknown> = {};
   const entries = Object.entries(value);
@@ -152,7 +166,9 @@ const sanitizeMetadataValue = (value: unknown, depth = 0): unknown => {
 };
 
 const sanitizeMetadata = (metadata?: Record<string, unknown> | null) => {
-  if (!metadata) return null;
+  if (!metadata) {
+    return null;
+  }
   return sanitizeMetadataValue(metadata) as Record<string, unknown>;
 };
 
@@ -160,9 +176,13 @@ const serializeMetadata = (
   metadata: Record<string, unknown> | null,
   maxBytes: number
 ) => {
-  if (!metadata) return null;
+  if (!metadata) {
+    return null;
+  }
   const serialized = JSON.stringify(metadata);
-  if (serialized.length <= maxBytes) return serialized;
+  if (serialized.length <= maxBytes) {
+    return serialized;
+  }
 
   const fallback = {
     truncated: true,
@@ -211,8 +231,12 @@ const shouldRecordOperationalEvent = async (
     metadata: Record<string, unknown> | null;
   }
 ) => {
-  if (!NOISY_EVENT_TYPES.has(input.type)) return true;
-  if (!input.env.FIXED_WINDOW_RATE_LIMITERS) return false;
+  if (!NOISY_EVENT_TYPES.has(input.type)) {
+    return true;
+  }
+  if (!input.env.FIXED_WINDOW_RATE_LIMITERS) {
+    return false;
+  }
 
   try {
     const rateLimit = await consumeFixedWindowRateLimit({

@@ -43,7 +43,7 @@ export default defineConfig({
         ? {
             key: CHROMIUM_EXTENSION_KEY,
           }
-        : {}),
+        : null),
       icons: {
         16: "/icon.png",
         32: "/icon.png",

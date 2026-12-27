@@ -8,9 +8,11 @@ import {
   listAllEmailAddresses,
   listEmailAddresses,
   updateEmailAddress,
-  type EmailAddress,
-  type EmailAddressSortBy,
-  type SortDirection,
+} from "@/lib/api";
+import type {
+  EmailAddress,
+  EmailAddressSortBy,
+  SortDirection,
 } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 

@@ -122,8 +122,8 @@ const ensureTurnstileScript = (): Promise<void> => {
       { once: true }
     );
     script.addEventListener("error", onError, { once: true });
-    document.head.appendChild(script);
-  }).catch(error => {
+    document.head.append(script);
+  }).catch((error: unknown) => {
     turnstileScriptPromise = null;
     throw error;
   });
@@ -138,19 +138,19 @@ export const TurnstileWidget = React.forwardRef<
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const widgetIdRef = React.useRef<string | null>(null);
   const onTokenChangeRef = React.useRef(onTokenChange);
-  const errorStoreRef = React.useRef(createValueStore<string | null>(null));
+  const [errorStore] = React.useState(() =>
+    createValueStore<string | null>(null)
+  );
   const error = React.useSyncExternalStore(
-    errorStoreRef.current.subscribe,
-    errorStoreRef.current.getSnapshot,
+    errorStore.subscribe,
+    errorStore.getSnapshot,
     () => null
   );
   const isDarkMode =
     typeof document !== "undefined" &&
     document.documentElement.classList.contains("dark");
 
-  const setError = React.useCallback((nextError: string | null) => {
-    errorStoreRef.current.setValue(nextError);
-  }, []);
+  const setError = errorStore.setValue;
 
   React.useEffect(() => {
     onTokenChangeRef.current = onTokenChange;
@@ -189,10 +189,14 @@ export const TurnstileWidget = React.forwardRef<
     };
 
     const renderWidget = () => {
-      if (isCancelled) return;
+      if (isCancelled) {
+        return;
+      }
       const api = getTurnstileApi();
       const container = containerRef.current;
-      if (!api || !container || widgetIdRef.current) return;
+      if (!api || !container || widgetIdRef.current) {
+        return;
+      }
 
       widgetIdRef.current = api.render(container, {
         sitekey: siteKey,
@@ -221,7 +225,9 @@ export const TurnstileWidget = React.forwardRef<
     void ensureTurnstileScript()
       .then(renderWidget)
       .catch(() => {
-        if (isCancelled) return;
+        if (isCancelled) {
+          return;
+        }
         setError("Captcha failed to load. Refresh and try again.");
       });
 

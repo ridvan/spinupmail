@@ -10,8 +10,8 @@ import {
 
 type DomainTagsInputProps = {
   id: string;
-  value: string[];
-  onChange: (next: string[]) => void;
+  value: Array<string>;
+  onChange: (next: Array<string>) => void;
   onBlur: () => void;
   isInvalid: boolean;
   placeholder?: string;
@@ -35,7 +35,9 @@ export const DomainTagsInput = ({
         .filter(Boolean)
         .filter(domain => domain.length <= ALLOWED_FROM_DOMAIN_MAX_LENGTH)
         .filter(domain => domainRegex.test(domain));
-      if (parsed.length === 0) return;
+      if (parsed.length === 0) {
+        return;
+      }
       onChange(
         uniqueDomains([...value, ...parsed]).slice(
           0,
@@ -47,7 +49,9 @@ export const DomainTagsInput = ({
   );
 
   const commitDraft = React.useCallback(() => {
-    if (!draft.trim()) return;
+    if (!draft.trim()) {
+      return;
+    }
     addDomains(draft);
     setDraft("");
   }, [addDomains, draft]);
@@ -106,7 +110,9 @@ export const DomainTagsInput = ({
             .filter(Boolean)
             .filter(domain => domain.length <= ALLOWED_FROM_DOMAIN_MAX_LENGTH)
             .filter(domain => domainRegex.test(domain));
-          if (parsed.length === 0) return;
+          if (parsed.length === 0) {
+            return;
+          }
 
           event.preventDefault();
           addDomains(pasted);

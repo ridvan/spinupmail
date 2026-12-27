@@ -1,4 +1,5 @@
-import PostalMime, { type Attachment } from "postal-mime";
+import PostalMime from "postal-mime";
+import type { Attachment } from "postal-mime";
 import type { LiteEmailAttachmentMetadata } from "./types";
 import {
   cleanMetadataString,
@@ -17,7 +18,7 @@ export type ParsedLiteEmail = {
   subject: string | null;
   text: string | null;
   html: string | null;
-  attachments: LiteEmailAttachmentMetadata[];
+  attachments: Array<LiteEmailAttachmentMetadata>;
 };
 
 const textDecoder = new TextDecoder();
@@ -28,14 +29,18 @@ export const readRawWithLimit = async (
   maxBytes: number
 ): Promise<ReadRawResult> => {
   const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
+  const chunks: Array<Uint8Array> = [];
   let readBytes = 0;
   let truncated = false;
 
   while (true) {
     const { value, done } = await reader.read();
-    if (done) break;
-    if (!value || value.byteLength === 0) continue;
+    if (done) {
+      break;
+    }
+    if (!value || value.byteLength === 0) {
+      continue;
+    }
 
     if (readBytes + value.byteLength > maxBytes) {
       const remaining = Math.max(0, maxBytes - readBytes);
@@ -70,19 +75,24 @@ export const readRawWithLimit = async (
 
 const contentSize = (attachment: Attachment) => {
   const { content } = attachment;
-  if (typeof content === "string")
+  if (typeof content === "string") {
     return textEncoder.encode(content).byteLength;
+  }
   return content.byteLength;
 };
 
 const capBody = (value: string | undefined, maxBytes: number) => {
-  if (!value || value.trim().length === 0) return null;
+  if (!value || value.trim().length === 0) {
+    return null;
+  }
 
   let bytes = 0;
   let output = "";
   for (const character of value) {
     const size = textEncoder.encode(character).byteLength;
-    if (bytes + size > maxBytes) break;
+    if (bytes + size > maxBytes) {
+      break;
+    }
     bytes += size;
     output += character;
   }

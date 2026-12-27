@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, vi } from "vite-plus/test";
 import { server } from "@/test/msw/server";
 
 class ResizeObserverMock {

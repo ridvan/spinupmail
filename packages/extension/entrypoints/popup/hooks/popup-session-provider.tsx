@@ -16,10 +16,8 @@ import { sendRuntimeMessage } from "@/lib/runtime";
 import type { AuthState } from "@/lib/types";
 import { queryKeys } from "@/entrypoints/popup/lib/query-keys";
 import { useStorageItem } from "@/entrypoints/popup/hooks/use-storage-item";
-import {
-  PopupSessionContext,
-  type PopupSessionValue,
-} from "@/entrypoints/popup/hooks/use-popup-session";
+import { PopupSessionContext } from "@/entrypoints/popup/hooks/use-popup-session";
+import type { PopupSessionValue } from "@/entrypoints/popup/hooks/use-popup-session";
 
 export function PopupSessionProvider({
   children,
@@ -104,47 +102,53 @@ export function PopupSessionProvider({
     setSelectedAddressIds,
   ]);
 
-  const persistConnectedState = React.useEffectEvent(
+  const persistConnectedState = React.useCallback(
     async (nextState: AuthState) => {
       await persistAuthState(nextState);
-    }
+    },
+    []
   );
 
-  const persistBootstrappedState = React.useEffectEvent(
+  const persistBootstrappedState = React.useCallback(
     async (nextState: AuthState) => {
       await persistAuthState(nextState);
-    }
+    },
+    []
   );
 
-  const setSelectedAddressForOrganization = React.useEffectEvent(
+  const setSelectedAddressForOrganization = React.useCallback(
     async (organizationId: string, addressId: string) => {
       await setSelectedAddressIds(previousSelectedAddressIds => ({
         ...(previousSelectedAddressIds ?? {}),
         [organizationId]: addressId,
       }));
-    }
+    },
+    [setSelectedAddressIds]
   );
 
-  const markEmailSeen = React.useEffectEvent(async (emailId: string) => {
-    if (!pollState) {
-      return;
-    }
-
-    await setPollState(previousPollState => {
-      const currentPollState = previousPollState ?? pollState;
-
-      if (currentPollState.seenEmailIds.includes(emailId)) {
-        return currentPollState;
+  const markEmailSeen = React.useCallback(
+    async (emailId: string) => {
+      if (!pollState || pollState.seenEmailIds.includes(emailId)) {
+        return;
       }
 
-      return {
-        ...currentPollState,
-        seenEmailIds: [...currentPollState.seenEmailIds, emailId].slice(-500),
-      };
-    });
-  });
+      await setPollState(previousPollState => {
+        const currentPollState = previousPollState ?? pollState;
 
-  const signOut = React.useEffectEvent(async () => {
+        if (currentPollState.seenEmailIds.includes(emailId)) {
+          return currentPollState;
+        }
+
+        return {
+          ...currentPollState,
+          seenEmailIds: [...currentPollState.seenEmailIds, emailId].slice(-500),
+        };
+      });
+    },
+    [pollState, setPollState]
+  );
+
+  const signOut = React.useCallback(async () => {
     const result = await sendRuntimeMessage({
       type: "auth:sign-out",
     });
@@ -156,9 +160,9 @@ export function PopupSessionProvider({
 
     queryClient.clear();
     void setFocusIntent(null);
-  });
+  }, [queryClient, setFocusIntent]);
 
-  const toggleNotifications = React.useEffectEvent(async () => {
+  const toggleNotifications = React.useCallback(async () => {
     if (!notificationSettings) {
       return;
     }
@@ -166,11 +170,11 @@ export function PopupSessionProvider({
     await setNotificationSettings({
       enabled: !notificationSettings.enabled,
     });
-  });
+  }, [notificationSettings, setNotificationSettings]);
 
-  const clearFocusedEmailId = React.useEffectEvent(() => {
+  const clearFocusedEmailId = React.useCallback(() => {
     void setFocusIntent(null);
-  });
+  }, [setFocusIntent]);
 
   const value: PopupSessionValue = {
     activeOrganizationId,

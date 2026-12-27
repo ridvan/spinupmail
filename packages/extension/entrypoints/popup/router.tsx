@@ -1,4 +1,5 @@
-import { Navigate, createMemoryRouter, type RouteObject } from "react-router";
+import { Navigate, createMemoryRouter } from "react-router";
+import type { RouteObject } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { AuthPage } from "@/features/auth/pages/auth-page";
 import { InboxPage } from "@/features/inbox/pages/inbox-page";
@@ -94,7 +95,7 @@ function SettingsRoute() {
   return <SettingsPage />;
 }
 
-const routes: RouteObject[] = [
+const routes: Array<RouteObject> = [
   {
     path: "/",
     element: <RootRedirect />,

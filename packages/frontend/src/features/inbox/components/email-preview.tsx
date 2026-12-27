@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DeleteIcon, type DeleteIconHandle } from "@/components/ui/delete";
+import { DeleteIcon } from "@/components/ui/delete";
+import type { DeleteIconHandle } from "@/components/ui/delete";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Tooltip,
@@ -20,16 +21,14 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { XIcon, type XIconHandle } from "@/components/ui/x";
+import { XIcon } from "@/components/ui/x";
+import type { XIconHandle } from "@/components/ui/x";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useTimezone } from "@/features/timezone/hooks/use-timezone";
 import { useDeleteEmailMutation } from "@/features/inbox/hooks/use-inbox";
 import { EmailHtmlRenderer } from "@/features/inbox/components/email-html-renderer";
-import {
-  downloadEmailAttachment,
-  type EmailAttachment,
-  type EmailDetail,
-} from "@/lib/api";
+import { downloadEmailAttachment } from "@/lib/api";
+import type { EmailAttachment, EmailDetail } from "@/lib/api";
 import { formatDateTimeInTimeZone } from "@/features/timezone/lib/date-format";
 
 type EmailPreviewProps = {
@@ -47,7 +46,9 @@ const EMAIL_PREVIEW_SCROLLBAR_CLASS =
   "[scrollbar-color:var(--color-border)_transparent] [scrollbar-width:thin] [scrollbar-gutter:stable] [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar]:w-2.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-thumb:hover]:bg-muted-foreground/45";
 
 const formatDate = (value: string | null, timeZone: string) => {
-  if (!value) return "Unknown time";
+  if (!value) {
+    return "Unknown time";
+  }
 
   return formatDateTimeInTimeZone({
     value,
@@ -67,8 +68,12 @@ const formatDate = (value: string | null, timeZone: string) => {
 };
 
 const formatBytes = (bytes: number) => {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
@@ -112,7 +117,9 @@ export const EmailPreview = ({
   const currentEmailId = email?.id ?? null;
 
   const handleAllowRemoteContent = React.useCallback(() => {
-    if (!currentEmailId) return;
+    if (!currentEmailId) {
+      return;
+    }
 
     setRemoteContentState({
       allowRemoteContent: true,
@@ -123,7 +130,9 @@ export const EmailPreview = ({
 
   const handleRemoteContentBlockedChange = React.useCallback(
     (blocked: boolean) => {
-      if (!currentEmailId) return;
+      if (!currentEmailId) {
+        return;
+      }
 
       setRemoteContentState(current => {
         const nextState = {
@@ -360,7 +369,9 @@ export const EmailPreview = ({
       <AlertDialog
         open={pendingDeleteEmailId === email.id}
         onOpenChange={isOpen => {
-          if (deleteMutation.isPending) return;
+          if (deleteMutation.isPending) {
+            return;
+          }
           setPendingDeleteEmailId(isOpen ? email.id : null);
         }}
       >

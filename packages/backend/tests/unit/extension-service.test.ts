@@ -1,3 +1,4 @@
+import type { AuthInstance } from "@/app/types";
 import {
   acceptExtensionInvitation,
   buildExtensionBootstrap,
@@ -90,7 +91,7 @@ const buildAuth = () =>
         status: 200,
       })),
     },
-  }) as unknown as import("@/app/types").AuthInstance;
+  }) as unknown as AuthInstance;
 
 describe("extension auth service", () => {
   it("builds bootstrap payloads with pending invitations", async () => {
@@ -117,10 +118,7 @@ describe("extension auth service", () => {
       env: {
         BETTER_AUTH_BASE_URL: "https://api.spinupmail.com/api/auth",
         EXTENSION_REDIRECT_ORIGINS: allowedRedirectOrigin,
-      } as Pick<
-        CloudflareBindings,
-        "BETTER_AUTH_BASE_URL" | "EXTENSION_REDIRECT_ORIGINS"
-      >,
+      },
       headers: new Headers(),
       redirectUri: allowedRedirectUri,
     });
@@ -134,10 +132,7 @@ describe("extension auth service", () => {
         env: {
           BETTER_AUTH_BASE_URL: "https://api.spinupmail.com/api/auth",
           EXTENSION_REDIRECT_ORIGINS: allowedRedirectOrigin,
-        } as Pick<
-          CloudflareBindings,
-          "BETTER_AUTH_BASE_URL" | "EXTENSION_REDIRECT_ORIGINS"
-        >,
+        },
         headers: new Headers(),
         redirectUri: "https://other.chromiumapp.org/spinupmail-auth",
       })
@@ -152,10 +147,7 @@ describe("extension auth service", () => {
         auth,
         env: {
           BETTER_AUTH_BASE_URL: "https://api.spinupmail.com/api/auth",
-        } as Pick<
-          CloudflareBindings,
-          "BETTER_AUTH_BASE_URL" | "EXTENSION_REDIRECT_ORIGINS"
-        >,
+        },
         headers: new Headers(),
         redirectUri: allowedRedirectUri,
       })
@@ -191,7 +183,7 @@ describe("extension auth service", () => {
         code: code!,
         env: {
           SUM_DB: db as unknown as D1Database,
-        } as Pick<CloudflareBindings, "SUM_DB">,
+        },
       });
 
       expect(exchanged).toMatchObject({
@@ -205,7 +197,7 @@ describe("extension auth service", () => {
         code: code!,
         env: {
           SUM_DB: db as unknown as D1Database,
-        } as Pick<CloudflareBindings, "SUM_DB">,
+        },
       });
 
       expect(exchangedAgain).toBeNull();

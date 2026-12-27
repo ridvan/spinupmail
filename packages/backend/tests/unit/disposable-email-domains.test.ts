@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { FakeKvNamespace } from "../fixtures/fake-kv";
 
 const buildResponse = (body: string, init?: ResponseInit) =>
@@ -7,7 +7,6 @@ const buildResponse = (body: string, init?: ResponseInit) =>
     headers: {
       "content-length": String(new TextEncoder().encode(body).byteLength),
       etag: '"domains-v1"',
-      ...init?.headers,
     },
     ...init,
   });
@@ -73,7 +72,7 @@ describe("disposable email domains", () => {
 
     const staleManifest = {
       ...manifest!,
-      refreshAfter: new Date(Date.now() - 1_000).toISOString(),
+      refreshAfter: new Date(Date.now() - 1000).toISOString(),
       hardExpireAt: new Date(Date.now() + 60_000).toISOString(),
     };
     await env.SUM_KV.put(
@@ -82,7 +81,7 @@ describe("disposable email domains", () => {
     );
     resetDisposableEmailDomainCachesForTests();
 
-    const runInBackground = vi.fn((promise: Promise<unknown>) => promise);
+    const runInBackground = vi.fn<(promise: Promise<unknown>) => void>();
 
     await expect(
       isDisposableEmailDomain("remote-temp.test", env, { runInBackground })

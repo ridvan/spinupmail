@@ -70,7 +70,9 @@ const apiKeySkeletonRows = [
 ] as const;
 
 const formatDate = (value: string | null, timeZone: string) => {
-  if (!value) return "-";
+  if (!value) {
+    return "-";
+  }
 
   return formatDateTimeInTimeZone({
     value,
@@ -167,12 +169,14 @@ export const ApiKeysPanel = () => {
 
   const handleRevoke = async (keyId: string) => {
     try {
-      await toast.promise(deleteMutation.mutateAsync(keyId), {
-        loading: "Revoking API key...",
-        success: "API key revoked.",
-        error: error =>
-          error instanceof Error ? error.message : "Unable to revoke API key",
-      });
+      await toast
+        .promise(deleteMutation.mutateAsync(keyId), {
+          loading: "Revoking API key...",
+          success: "API key revoked.",
+          error: error =>
+            error instanceof Error ? error.message : "Unable to revoke API key",
+        })
+        .unwrap();
       return true;
     } catch {
       // Error is shown in toast.
@@ -181,7 +185,9 @@ export const ApiKeysPanel = () => {
   };
 
   const handleConfirmRevoke = async () => {
-    if (!pendingRevokeKey) return;
+    if (!pendingRevokeKey) {
+      return;
+    }
     const didRevoke = await handleRevoke(pendingRevokeKey.id);
     if (didRevoke) {
       setPendingRevokeKey(null);
@@ -199,9 +205,8 @@ export const ApiKeysPanel = () => {
           void form.handleSubmit();
         }}
       >
-        <form.Field
-          name="name"
-          children={field => {
+        <form.Field name="name">
+          {field => {
             const isInvalid =
               field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -228,7 +233,7 @@ export const ApiKeysPanel = () => {
               </Field>
             );
           }}
-        />
+        </form.Field>
 
         <Button
           className="w-36"
@@ -250,7 +255,8 @@ export const ApiKeysPanel = () => {
             <div>
               <p className="text-sm font-medium">New API key</p>
               <p className="text-xs text-muted-foreground">
-                Make sure to copy it now. You won't be able to see it again.
+                Make sure to copy it now. You won&apos;t be able to see it
+                again.
               </p>
             </div>
             <Button
@@ -363,8 +369,12 @@ export const ApiKeysPanel = () => {
       <AlertDialog
         open={Boolean(pendingRevokeKey)}
         onOpenChange={isOpen => {
-          if (deleteMutation.isPending) return;
-          if (!isOpen) setPendingRevokeKey(null);
+          if (deleteMutation.isPending) {
+            return;
+          }
+          if (!isOpen) {
+            setPendingRevokeKey(null);
+          }
         }}
       >
         <AlertDialogContent>

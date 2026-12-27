@@ -15,7 +15,7 @@ import { formatRole, roleBadgeVariant } from "./organization-settings-utils";
 import { OrganizationSettingsPanel } from "./organization-settings-panel";
 
 type OrganizationMembersCardProps = {
-  members: OrganizationMember[];
+  members: Array<OrganizationMember>;
   isLoading?: boolean;
   currentUserId?: string;
   currentUserRole?: string;

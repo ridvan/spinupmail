@@ -11,19 +11,19 @@ export const testEnv = env as unknown as CloudflareBindings;
 export const ORGANIZATION_ID = "org-1";
 export const USER_ID = "user-1";
 
-export const query = (sql: string, ...values: unknown[]) =>
+export const query = (sql: string, ...values: Array<unknown>) =>
   testEnv.SUM_DB.prepare(sql).bind(...values);
 
 export const queryAll = async <TRow = Record<string, unknown>>(
   sql: string,
-  ...values: unknown[]
+  ...values: Array<unknown>
 ) => (await query(sql, ...values).all<TRow>()).results;
 
-export const queryCount = async (sql: string, ...values: unknown[]) =>
+export const queryCount = async (sql: string, ...values: Array<unknown>) =>
   Number(
-    (await query(`SELECT count(*) AS count FROM ${sql}`, ...values).first<{
-      count: number;
-    }>())!.count
+    await query(`SELECT count(*) AS count FROM ${sql}`, ...values).first(
+      "count"
+    )
   );
 
 /** Empties the tables tests write to, then adds one user who owns one organization. */
@@ -100,7 +100,9 @@ export const buildMessage = ({
 }) => {
   const bytes = new TextEncoder().encode(raw);
   const headers = new Headers({ from, subject });
-  if (messageId) headers.set("message-id", messageId);
+  if (messageId) {
+    headers.set("message-id", messageId);
+  }
 
   return {
     from,
@@ -114,9 +116,9 @@ export const buildMessage = ({
 };
 
 /** A MIME message with a text body followed by one attachment per given size. */
-export const buildRawWithAttachments = (sizes: number[]) => {
+export const buildRawWithAttachments = (sizes: Array<number>) => {
   const parts = sizes.map((size, index) => {
-    const content = btoa("A".repeat(size)).replace(/.{76}/g, "$&\r\n");
+    const content = btoa("A".repeat(size)).replaceAll(/.{76}/g, "$&\r\n");
     return [
       "--boundary",
       `Content-Type: application/pdf; name="file-${index}.pdf"`,
@@ -152,7 +154,7 @@ export const deliver = async (
     await handleIncomingEmail(
       message as never,
       { ...testEnv, ...overrides },
-      ctx as never
+      ctx
     );
   } finally {
     await waitOnExecutionContext(ctx);

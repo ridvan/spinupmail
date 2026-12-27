@@ -8,9 +8,9 @@
     "dev:firefox": "wxt -b firefox",
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",
-    "lint": "eslint .",
+    "lint": "vp lint .",
     "typecheck": "tsc --noEmit",
-    "test:unit": "vitest run --config vitest.unit.config.ts",
+    "test:unit": "vp test run --config vitest.unit.config.ts",
     "postinstall": "wxt prepare"
   },
   "dependencies": {
@@ -45,8 +45,9 @@
     "@wxt-dev/module-react": "^1.2.2",
     "jsdom": "^31.3.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.4.6",
-    "vitest": "^5.1.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:",
     "wxt": "^0.21.5"
   }
 }

@@ -22,7 +22,9 @@ export class FakeR2Bucket {
     httpMetadata?: { contentType?: string };
   } | null> {
     const item = this.objects.get(key);
-    if (!item) return null;
+    if (!item) {
+      return null;
+    }
 
     return {
       body: new ReadableStream<Uint8Array>({
@@ -37,7 +39,7 @@ export class FakeR2Bucket {
     };
   }
 
-  async delete(keys: string | string[]): Promise<void> {
+  async delete(keys: string | Array<string>): Promise<void> {
     if (typeof keys === "string") {
       this.objects.delete(keys);
       return;

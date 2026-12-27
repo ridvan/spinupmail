@@ -8,7 +8,7 @@ const INSERT_EXTENSION_AUTH_HANDOFF_SQL =
 const DELETE_EXTENSION_AUTH_HANDOFF_SQL = "DELETE FROM extension_auth_handoffs";
 
 function assertDeleteExtensionAuthHandoffArgs(
-  args: unknown[]
+  args: Array<unknown>
 ): asserts args is [string, number] {
   if (
     args.length !== 2 ||
@@ -22,7 +22,7 @@ function assertDeleteExtensionAuthHandoffArgs(
 }
 
 function assertInsertExtensionAuthHandoffArgs(
-  args: unknown[]
+  args: Array<unknown>
 ): asserts args is [string, string, number] {
   if (
     args.length !== 3 ||
@@ -50,14 +50,16 @@ export class FakeD1Database {
 
   prepare(query: string) {
     return {
-      bind: (...args: unknown[]) => ({
+      bind: (...args: Array<unknown>) => ({
         first: async <TRow>() => {
           if (query.includes(DELETE_EXTENSION_AUTH_HANDOFF_SQL)) {
             assertDeleteExtensionAuthHandoffArgs(args);
             const [code, now] = args;
             const row = this.extensionAuthHandoffs.get(code);
 
-            if (!row) return null;
+            if (!row) {
+              return null;
+            }
             if (row.expiresAtMs <= now) {
               this.extensionAuthHandoffs.delete(code);
               return null;

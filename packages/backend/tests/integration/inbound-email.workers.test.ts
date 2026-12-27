@@ -34,10 +34,25 @@ const failingDb = ({ prepare = false, batch = false }) =>
           throw new Error("D1_ERROR: transient");
         };
       }
-      const value = Reflect.get(target, key);
-      return typeof value === "function" ? value.bind(target) : value;
+      const value: unknown = Reflect.get(target, key);
+      return typeof value === "function"
+        ? (value.bind(target) as unknown)
+        : value;
     },
   });
+
+const fill = async (count: number, addressId = "inbox") => {
+  for (let index = 0; index < count; index += 1) {
+    await deliver(
+      buildMessage({
+        to: `${addressId}@example.com`,
+        raw: buildRawWithAttachments([100]),
+        messageId: `<${addressId}-${index}@sender.test>`,
+      }),
+      { EMAIL_STORE_RAW_IN_R2: "true" }
+    );
+  }
+};
 
 describe("inbound email (D1 and R2)", () => {
   beforeEach(resetDatabase);
@@ -48,7 +63,7 @@ describe("inbound email (D1 and R2)", () => {
       const message = buildMessage({
         to: "inbox@example.com",
         from: "John Smith <john@sender.test>",
-        raw: buildRawWithAttachments([1_000]),
+        raw: buildRawWithAttachments([1000]),
       });
 
       await deliver(message);
@@ -73,9 +88,9 @@ describe("inbound email (D1 and R2)", () => {
       const [attachment] = await queryAll<{ size: number; r2_key: string }>(
         `SELECT size, r2_key FROM email_attachments`
       );
-      expect(attachment?.size).toBe(1_000);
-      expect((await testEnv.R2_BUCKET.head(attachment!.r2_key))?.size).toBe(
-        1_000
+      expect(attachment?.size).toBe(1000);
+      expect((await testEnv.R2_BUCKET.head(attachment.r2_key))?.size).toBe(
+        1000
       );
     });
 
@@ -160,7 +175,7 @@ describe("inbound email (D1 and R2)", () => {
       await deliver(
         buildMessage({
           to: "inbox@example.com",
-          raw: buildRawWithAttachments([1_000, 50_000]),
+          raw: buildRawWithAttachments([1000, 50_000]),
         }),
         { EMAIL_MAX_BYTES: "20000" }
       );
@@ -170,7 +185,7 @@ describe("inbound email (D1 and R2)", () => {
       ]);
       expect(
         await queryAll(`SELECT filename, size FROM email_attachments`)
-      ).toEqual([{ filename: "file-0.pdf", size: 1_000 }]);
+      ).toEqual([{ filename: "file-0.pdf", size: 1000 }]);
       expect(await eventTypes()).toContain("inbound_storage_failed");
     });
 
@@ -195,7 +210,7 @@ describe("inbound email (D1 and R2)", () => {
       ["expired@example.com", "Address expired"],
       ["not-an-address", "Invalid recipient address"],
     ])("permanently rejects mail to %s", async (to, reason) => {
-      await insertAddress({ id: "expired", expiresAt: Date.now() - 1_000 });
+      await insertAddress({ id: "expired", expiresAt: Date.now() - 1000 });
       const message = buildMessage({ to, raw: RAW });
 
       await deliver(message);
@@ -253,19 +268,6 @@ describe("inbound email (D1 and R2)", () => {
   });
 
   describe("inbox limits", () => {
-    const fill = async (count: number, addressId = "inbox") => {
-      for (let index = 0; index < count; index += 1) {
-        await deliver(
-          buildMessage({
-            to: `${addressId}@example.com`,
-            raw: buildRawWithAttachments([100]),
-            messageId: `<${addressId}-${index}@sender.test>`,
-          }),
-          { EMAIL_STORE_RAW_IN_R2: "true" }
-        );
-      }
-    };
-
     it("drops new mail when a full inbox keeps its old mail", async () => {
       await insertAddress({
         id: "inbox",

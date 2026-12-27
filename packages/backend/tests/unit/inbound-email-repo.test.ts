@@ -6,8 +6,8 @@ import {
 const createPreparedStatement = (query: string) => {
   const statement = {
     query,
-    values: [] as unknown[],
-    bind(...values: unknown[]) {
+    values: [] as Array<unknown>,
+    bind(...values: Array<unknown>) {
       statement.values = values;
       return statement;
     },
@@ -65,7 +65,7 @@ describe("inbound email repo", () => {
 
     const statement = batch.mock.calls[0]?.[0]?.[0] as {
       query: string;
-      values: unknown[];
+      values: Array<unknown>;
     };
     expect(statement.query).toContain("INSERT INTO email_attachments");
     expect(statement.query).toContain("SELECT sum(size)");

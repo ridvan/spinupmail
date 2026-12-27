@@ -16,11 +16,11 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ChartAnalysisIcon } from "@/lib/hugeicons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import type { ChartConfig } from "@/components/ui/chart";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTimezone } from "@/features/timezone/hooks/use-timezone";
@@ -143,7 +143,7 @@ export const AdminOverviewPanel = () => {
                   <Skeleton className="h-8 w-full" />
                 </div>
               </>
-            ) : overviewUnavailable ? (
+            ) : overviewUnavailable || !overview ? (
               <>
                 <div className="flex min-w-0 items-center gap-2">
                   <AlertTriangle className="size-4 text-muted-foreground" />
@@ -166,7 +166,7 @@ export const AdminOverviewPanel = () => {
             ) : (
               <>
                 <div className="flex min-w-0 items-center gap-2">
-                  {overview!.system.status === "healthy" ? (
+                  {overview.system.status === "healthy" ? (
                     <CheckCircle2 className="size-4 text-muted-foreground" />
                   ) : (
                     <AlertTriangle className="size-4 text-muted-foreground" />
@@ -176,7 +176,7 @@ export const AdminOverviewPanel = () => {
                       Platform status
                     </div>
                     <div className="text-lg font-semibold capitalize">
-                      {overview!.system.status}
+                      {overview.system.status}
                     </div>
                   </div>
                 </div>
@@ -184,7 +184,7 @@ export const AdminOverviewPanel = () => {
                   <InsightRow
                     icon={AlertTriangle}
                     label="Anomalies"
-                    value={formatNumber(overview!.anomalies.last24h)}
+                    value={formatNumber(overview.anomalies.last24h)}
                   />
                   <InsightRow
                     icon={RefreshCcw}

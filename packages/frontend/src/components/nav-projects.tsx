@@ -25,11 +25,11 @@ import {
 export function NavProjects({
   projects,
 }: {
-  projects: {
+  projects: Array<{
     name: string;
     url: string;
     icon: React.ReactNode;
-  }[];
+  }>;
 }) {
   const { isMobile } = useSidebar();
   return (

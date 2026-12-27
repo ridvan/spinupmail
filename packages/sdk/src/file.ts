@@ -1,5 +1,7 @@
 const parseFilenameFromDisposition = (headerValue: string | null) => {
-  if (!headerValue) return null;
+  if (!headerValue) {
+    return null;
+  }
 
   const utf8Match = headerValue.match(/filename\*=[^']*'[^']*'([^;]+)/i);
   if (utf8Match?.[1]) {
@@ -11,10 +13,14 @@ const parseFilenameFromDisposition = (headerValue: string | null) => {
   }
 
   const fallbackMatch = headerValue.match(/filename="([^"]+)"/i);
-  if (fallbackMatch?.[1]) return fallbackMatch[1];
+  if (fallbackMatch?.[1]) {
+    return fallbackMatch[1];
+  }
 
   const unquotedMatch = headerValue.match(/filename=([^;"]+)/i);
-  if (unquotedMatch?.[1]) return unquotedMatch[1].trim();
+  if (unquotedMatch?.[1]) {
+    return unquotedMatch[1].trim();
+  }
 
   return null;
 };

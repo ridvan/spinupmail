@@ -101,7 +101,10 @@ export type RecentAddressActivityCursor = {
 export type RecentAddressActivitySortBy = "recentActivity" | "createdAt";
 
 const escapeLikePattern = (value: string) =>
-  value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
+  value
+    .replaceAll("\\", String.raw`\\`)
+    .replaceAll("%", String.raw`\%`)
+    .replaceAll("_", String.raw`\_`);
 
 const buildRecentAddressActivityBaseWhereClause = ({
   organizationId,

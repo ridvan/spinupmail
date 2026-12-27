@@ -35,7 +35,9 @@ const changePasswordSchema = z
   });
 
 const getErrorMessage = (error: unknown, fallback: string) => {
-  if (error instanceof Error && error.message) return error.message;
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
   return fallback;
 };
 
@@ -119,7 +121,9 @@ export const ChangePasswordPanel = ({
       onSubmit: changePasswordSchema,
     },
     onSubmit: async ({ value }) => {
-      if (!user) return;
+      if (!user) {
+        return;
+      }
 
       const savePromise = changePasswordMutation.mutateAsync({
         currentPassword: value.currentPassword,
@@ -127,11 +131,17 @@ export const ChangePasswordPanel = ({
         revokeOtherSessions: value.revokeOtherSessions,
       });
 
-      await toast.promise(savePromise, {
+      const passwordToast = toast.promise(savePromise, {
         loading: "Updating password...",
         success: "Password updated.",
         error: error => getErrorMessage(error, "Unable to update password"),
       });
+      try {
+        await passwordToast.unwrap();
+      } catch {
+        // The toast shows the error. Keep the entered values for another try.
+        return;
+      }
 
       form.reset({
         currentPassword: "",
@@ -206,12 +216,14 @@ export const ChangePasswordPanel = ({
               <Button
                 type="button"
                 disabled={!canSendPasswordSetupLink}
-                onClick={async () => {
-                  if (!canSendPasswordSetupLink) return;
+                onClick={() => {
+                  if (!canSendPasswordSetupLink) {
+                    return;
+                  }
                   const setupLinkPromise =
                     sendPasswordSetupEmailMutation.mutateAsync();
 
-                  await toast.promise(setupLinkPromise, {
+                  toast.promise(setupLinkPromise, {
                     loading: "Sending setup link...",
                     success: `Password setup link sent to ${userEmail}.`,
                     error: error =>
@@ -249,9 +261,8 @@ export const ChangePasswordPanel = ({
                   void form.handleSubmit();
                 }}
               >
-                <form.Field
-                  name="currentPassword"
-                  children={field => {
+                <form.Field name="currentPassword">
+                  {field => {
                     const isInvalid =
                       field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -282,11 +293,10 @@ export const ChangePasswordPanel = ({
                       </Field>
                     );
                   }}
-                />
+                </form.Field>
 
-                <form.Field
-                  name="newPassword"
-                  children={field => {
+                <form.Field name="newPassword">
+                  {field => {
                     const isInvalid =
                       field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -317,11 +327,10 @@ export const ChangePasswordPanel = ({
                       </Field>
                     );
                   }}
-                />
+                </form.Field>
 
-                <form.Field
-                  name="confirmPassword"
-                  children={field => {
+                <form.Field name="confirmPassword">
+                  {field => {
                     const isInvalid =
                       field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -352,11 +361,10 @@ export const ChangePasswordPanel = ({
                       </Field>
                     );
                   }}
-                />
+                </form.Field>
 
-                <form.Field
-                  name="revokeOtherSessions"
-                  children={field => (
+                <form.Field name="revokeOtherSessions">
+                  {field => (
                     <label className="flex items-start gap-3 text-sm">
                       <Checkbox
                         className="mt-0.5"
@@ -376,7 +384,7 @@ export const ChangePasswordPanel = ({
                       </span>
                     </label>
                   )}
-                />
+                </form.Field>
 
                 <div className="flex justify-end">
                   <Button

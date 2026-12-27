@@ -49,34 +49,46 @@ const escapeHtml = (value: string) =>
 const maskEmailForLogs = (email: string) => {
   const normalized = email.trim().toLowerCase();
   const atIndex = normalized.indexOf("@");
-  if (atIndex <= 1) return "***";
+  if (atIndex <= 1) {
+    return "***";
+  }
   const local = normalized.slice(0, atIndex);
   const domain = normalized.slice(atIndex + 1);
   const first = local[0] ?? "*";
-  const last = local[local.length - 1] ?? "*";
+  const last = local.at(-1) ?? "*";
   return `${first}***${last}@${domain || "***"}`;
 };
 
 const parseCounter = (value: string | null) => {
-  if (!value) return 0;
+  if (!value) {
+    return 0;
+  }
   const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed < 0) return 0;
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return 0;
+  }
   return parsed;
 };
 
 const parseJwtPayload = (token?: string) => {
-  if (!token) return null;
+  if (!token) {
+    return null;
+  }
 
   const encodedPayload = token.split(".")[1];
-  if (!encodedPayload) return null;
+  if (!encodedPayload) {
+    return null;
+  }
 
   const base64 = encodedPayload.replaceAll("-", "+").replaceAll("_", "/");
   const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
 
   try {
     const decoded = atob(padded);
-    const parsed = JSON.parse(decoded);
-    if (!parsed || typeof parsed !== "object") return null;
+    const parsed: unknown = JSON.parse(decoded);
+    if (!parsed || typeof parsed !== "object") {
+      return null;
+    }
     return parsed as Record<string, unknown>;
   } catch {
     return null;
@@ -98,10 +110,16 @@ const hashForRateLimitKey = async (value: string) => {
 };
 
 const getRequestHeaders = (request: unknown) => {
-  if (typeof request !== "object" || !request) return null;
+  if (typeof request !== "object" || !request) {
+    return null;
+  }
   const candidate = (request as { headers?: unknown }).headers;
-  if (!candidate) return null;
-  if (candidate instanceof Headers) return candidate;
+  if (!candidate) {
+    return null;
+  }
+  if (candidate instanceof Headers) {
+    return candidate;
+  }
   if (
     typeof candidate === "object" &&
     candidate !== null &&
@@ -115,7 +133,9 @@ const getRequestHeaders = (request: unknown) => {
 
 const getClientIpFromRequest = (request: unknown) => {
   const headers = getRequestHeaders(request);
-  if (!headers) return null;
+  if (!headers) {
+    return null;
+  }
 
   const cfConnectingIp = headers.get("cf-connecting-ip");
   if (cfConnectingIp && cfConnectingIp.trim().length > 0) {
@@ -125,7 +145,9 @@ const getClientIpFromRequest = (request: unknown) => {
   const forwardedFor = headers.get("x-forwarded-for");
   if (forwardedFor) {
     const first = forwardedFor.split(",")[0]?.trim();
-    if (first) return first;
+    if (first) {
+      return first;
+    }
   }
 
   return null;
@@ -240,7 +262,9 @@ const isLocalOrigin = (origin: string) => {
 
 const getEmailLogoUrl = (env?: EmailBrandingEnv) => {
   const origin = getPrimaryAppOrigin(env);
-  if (!origin || isLocalOrigin(origin)) return null;
+  if (!origin || isLocalOrigin(origin)) {
+    return null;
+  }
   return `${origin}/logo-transparent.png`;
 };
 
@@ -252,7 +276,9 @@ const buildAppVerificationUrl = (
   env?: EmailBrandingEnv
 ) => {
   const appOrigin = getPrimaryAppOrigin(env);
-  if (!appOrigin) return verificationUrl;
+  if (!appOrigin) {
+    return verificationUrl;
+  }
 
   let parsedVerificationUrl: URL;
   try {
@@ -262,7 +288,9 @@ const buildAppVerificationUrl = (
   }
 
   const token = parsedVerificationUrl.searchParams.get("token");
-  if (!token) return verificationUrl;
+  if (!token) {
+    return verificationUrl;
+  }
 
   const appVerificationUrl = new URL("/verify-email", appOrigin);
   appVerificationUrl.searchParams.set("token", token);

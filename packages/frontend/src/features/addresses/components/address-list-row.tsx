@@ -2,11 +2,10 @@ import * as React from "react";
 import { Calendar03Icon, Clock03Icon } from "@/lib/hugeicons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DeleteIcon, type DeleteIconHandle } from "@/components/ui/delete";
-import {
-  SquarePenIcon,
-  type SquarePenIconHandle,
-} from "@/components/ui/square-pen";
+import { DeleteIcon } from "@/components/ui/delete";
+import type { DeleteIconHandle } from "@/components/ui/delete";
+import { SquarePenIcon } from "@/components/ui/square-pen";
+import type { SquarePenIconHandle } from "@/components/ui/square-pen";
 import {
   Tooltip,
   TooltipContent,
@@ -172,3 +171,5 @@ export const AddressTableRow = React.memo(
     );
   }
 );
+
+AddressTableRow.displayName = "AddressTableRow";

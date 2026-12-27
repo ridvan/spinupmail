@@ -7,12 +7,16 @@ const dayKeyFormatterCache = new Map<string, Intl.DateTimeFormat>();
 type DateInput = Date | string | number | null | undefined;
 
 const toLocaleCacheKey = (locale?: Intl.LocalesArgument) => {
-  if (!locale) return "default";
+  if (!locale) {
+    return "default";
+  }
   return Array.isArray(locale) ? locale.join(",") : locale;
 };
 
 const toDate = (value: DateInput) => {
-  if (value === null || value === undefined) return null;
+  if (value === null || value === undefined) {
+    return null;
+  }
   if (value instanceof Date) {
     return Number.isNaN(value.getTime()) ? null : value;
   }
@@ -37,7 +41,9 @@ const getDateTimeFormatter = ({
     normalizedOptions
   )}`;
   const cachedFormatter = dateTimeFormatterCache.get(cacheKey);
-  if (cachedFormatter) return cachedFormatter;
+  if (cachedFormatter) {
+    return cachedFormatter;
+  }
 
   const formatter = new Intl.DateTimeFormat(locale, normalizedOptions);
   dateTimeFormatterCache.set(cacheKey, formatter);
@@ -46,7 +52,9 @@ const getDateTimeFormatter = ({
 
 const getDayKeyFormatter = (timeZone: string) => {
   const cachedFormatter = dayKeyFormatterCache.get(timeZone);
-  if (cachedFormatter) return cachedFormatter;
+  if (cachedFormatter) {
+    return cachedFormatter;
+  }
 
   const formatter = new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -72,18 +80,24 @@ export const formatDateTimeInTimeZone = ({
   fallback?: string;
 }) => {
   const parsedDate = toDate(value);
-  if (!parsedDate) return fallback;
+  if (!parsedDate) {
+    return fallback;
+  }
   return getDateTimeFormatter({ locale, timeZone, options }).format(parsedDate);
 };
 
 export const getDayKey = (value: DateInput, timeZone: string) => {
   const parsedDate = toDate(value);
-  if (!parsedDate) return null;
+  if (!parsedDate) {
+    return null;
+  }
   const parts = getDayKeyFormatter(timeZone).formatToParts(parsedDate);
   const year = parts.find(part => part.type === "year")?.value;
   const month = parts.find(part => part.type === "month")?.value;
   const day = parts.find(part => part.type === "day")?.value;
-  if (!year || !month || !day) return null;
+  if (!year || !month || !day) {
+    return null;
+  }
   return `${year}-${month}-${day}`;
 };
 
@@ -113,11 +127,15 @@ export const getCalendarDayDiff = ({
 }) => {
   const valueDayKey = getDayKey(value, timeZone);
   const nowDayKey = getDayKey(now, timeZone);
-  if (!valueDayKey || !nowDayKey) return null;
+  if (!valueDayKey || !nowDayKey) {
+    return null;
+  }
 
   const valueOrdinal = dayKeyToOrdinal(valueDayKey);
   const nowOrdinal = dayKeyToOrdinal(nowDayKey);
-  if (valueOrdinal === null || nowOrdinal === null) return null;
+  if (valueOrdinal === null || nowOrdinal === null) {
+    return null;
+  }
   return nowOrdinal - valueOrdinal;
 };
 
@@ -130,7 +148,7 @@ export const getRecentDayKeys = ({
   timeZone: string;
   now?: Date;
 }) => {
-  const keysDescending: string[] = [];
+  const keysDescending: Array<string> = [];
   const seen = new Set<string>();
   let cursorMs = now.getTime();
   let attempts = 0;
@@ -159,7 +177,9 @@ export const formatDayKey = ({
   locale?: Intl.LocalesArgument;
 }) => {
   const parsedDate = toDate(`${dayKey}T00:00:00.000Z`);
-  if (!parsedDate) return dayKey;
+  if (!parsedDate) {
+    return dayKey;
+  }
 
   return getDateTimeFormatter({
     locale,

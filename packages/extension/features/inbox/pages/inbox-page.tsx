@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useNavigate } from "react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Mail01Icon,
@@ -39,14 +39,15 @@ export function InboxPage() {
   } = usePopupSession();
 
   const addressActivityQuery = useQuery({
-    enabled: Boolean(resolvedAuthState && resolvedOrganizationId),
     queryKey: queryKeys.addressActivity(resolvedOrganizationId),
-    queryFn: async () => {
-      return extensionApi.listRecentAddressActivity(
-        resolvedAuthState!,
-        resolvedOrganizationId!
-      );
-    },
+    queryFn:
+      resolvedAuthState && resolvedOrganizationId
+        ? () =>
+            extensionApi.listRecentAddressActivity(
+              resolvedAuthState,
+              resolvedOrganizationId
+            )
+        : skipToken,
   });
 
   const addresses = addressActivityQuery.data?.items ?? [];
@@ -125,15 +126,15 @@ export function InboxPage() {
   }, [focusedEmailId, markEmailSeen]);
 
   const emailsQuery = useQuery({
-    enabled: Boolean(
-      resolvedAuthState && resolvedOrganizationId && selectedAddressId
-    ),
     queryKey: queryKeys.emails(resolvedOrganizationId, selectedAddressId),
-    queryFn: () =>
-      extensionApi.listEmails(resolvedAuthState!, {
-        addressId: selectedAddressId!,
-        organizationId: resolvedOrganizationId!,
-      }),
+    queryFn:
+      resolvedAuthState && resolvedOrganizationId && selectedAddressId
+        ? () =>
+            extensionApi.listEmails(resolvedAuthState, {
+              addressId: selectedAddressId,
+              organizationId: resolvedOrganizationId,
+            })
+        : skipToken,
   });
 
   if (!resolvedAuthState || !resolvedOrganizationId) {

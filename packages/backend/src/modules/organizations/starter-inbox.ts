@@ -131,7 +131,7 @@ const buildStarterChecklistCard = ({
   items,
 }: {
   title: string;
-  items: string[];
+  items: Array<string>;
 }) =>
   [
     `<table class="spinupmail-sample-card" role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:20px;border:1px solid ${STARTER_EMAIL_BORDER_COLOR};background:${STARTER_EMAIL_SURFACE_COLOR};border-radius:16px;">`,
@@ -164,7 +164,7 @@ const buildStarterEmailHtmlDocument = ({
   preheader: string;
   title: string;
   intro: string;
-  sections: string[];
+  sections: Array<string>;
 }) =>
   [
     "<!doctype html>",
@@ -465,7 +465,9 @@ export const seedStarterInbox = async ({
 
   for (let attempt = 0; attempt < LOCAL_PART_MAX_ATTEMPTS; attempt += 1) {
     const localPart = buildStarterLocalPart();
-    if (hasReservedLocalPartKeyword(localPart)) continue;
+    if (hasReservedLocalPartKeyword(localPart)) {
+      continue;
+    }
 
     const id = crypto.randomUUID();
     const address = normalizeAddress(`${localPart}@${defaultDomain}`);

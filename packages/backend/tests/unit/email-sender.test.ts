@@ -18,9 +18,10 @@ vi.mock("resend", () => ({
 }));
 
 const createVerificationToken = (requestType: string) => {
-  const payload = Buffer.from(JSON.stringify({ requestType })).toString(
-    "base64url"
-  );
+  const payload = btoa(JSON.stringify({ requestType }))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replaceAll("=", "");
   return `header.${payload}.signature`;
 };
 
@@ -159,7 +160,7 @@ describe("createResendVerificationEmailSender", () => {
       ...buildEnv(),
       BETTER_AUTH_BASE_URL: "http://localhost:8787/api/auth",
       CORS_ORIGIN: "http://localhost:5173,http://127.0.0.1:5173",
-    } as CloudflareBindings);
+    });
 
     await sender(
       {
@@ -187,7 +188,7 @@ describe("createResendVerificationEmailSender", () => {
       ...buildEnv(),
       BETTER_AUTH_BASE_URL: "http://localhost:8787/api/auth",
       CORS_ORIGIN: "http://localhost:5173,http://127.0.0.1:5173",
-    } as CloudflareBindings);
+    });
 
     await sender(
       {

@@ -2,12 +2,17 @@ packages:
   - "packages/*"
 overrides:
   drizzle-orm: ^0.45.4
-  "eslint-plugin-react>eslint:peer": ^10.0.0
   kysely: 0.29.10
+  vite@*: "catalog:"
+  vitest@*: "catalog:"
 allowBuilds:
   "@prisma/engines": false
   esbuild: true
   msw: false
   prisma: false
-  unrs-resolver: true
   workerd: true
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vitest: 5.1.2
+  vite-plus: 1.12.0
+  "@vitest/coverage-v8": 5.1.2

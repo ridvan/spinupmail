@@ -24,12 +24,16 @@ const resolveTheme = (theme: LandingTheme) => {
     return "dark";
   }
 
-  if (theme !== "system") return theme;
+  if (theme !== "system") {
+    return theme;
+  }
   return window.matchMedia(THEME_MEDIA_QUERY).matches ? "dark" : "light";
 };
 
 const applyTheme = (theme: LandingTheme) => {
-  if (typeof document === "undefined") return;
+  if (typeof document === "undefined") {
+    return;
+  }
 
   document.documentElement.classList.toggle(
     "dark",
@@ -52,14 +56,20 @@ const subscribe = (onStoreChange: () => void) => {
   };
 
   const handleStorageChange = (event: StorageEvent) => {
-    if (event.storageArea !== window.localStorage) return;
-    if (event.key && event.key !== THEME_STORAGE_KEY) return;
+    if (event.storageArea !== window.localStorage) {
+      return;
+    }
+    if (event.key && event.key !== THEME_STORAGE_KEY) {
+      return;
+    }
     syncTheme();
   };
 
   const mediaQuery = window.matchMedia(THEME_MEDIA_QUERY);
   const handleSystemThemeChange = () => {
-    if (readTheme() !== "system") return;
+    if (readTheme() !== "system") {
+      return;
+    }
     syncTheme();
   };
 
@@ -77,7 +87,9 @@ const subscribe = (onStoreChange: () => void) => {
 };
 
 export function setLandingTheme(theme: LandingTheme) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
 
   window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   emitThemeChange();

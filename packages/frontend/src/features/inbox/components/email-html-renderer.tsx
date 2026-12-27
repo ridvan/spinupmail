@@ -24,7 +24,9 @@ export const EmailHtmlRenderer = ({
 
   React.useLayoutEffect(() => {
     const hostElement = hostRef.current;
-    if (!hostElement || shadowRootRef.current) return;
+    if (!hostElement || shadowRootRef.current) {
+      return;
+    }
 
     const shadowRoot = hostElement.attachShadow({ mode: "open" });
     const styleElement = hostElement.ownerDocument.createElement("style");
@@ -45,7 +47,9 @@ export const EmailHtmlRenderer = ({
   React.useLayoutEffect(() => {
     const hostElement = hostRef.current;
     const contentRoot = contentRootRef.current;
-    if (!hostElement || !contentRoot) return;
+    if (!hostElement || !contentRoot) {
+      return;
+    }
 
     const rootElement = hostElement.ownerDocument.documentElement;
     const syncTheme = () => {
@@ -71,7 +75,9 @@ export const EmailHtmlRenderer = ({
   React.useLayoutEffect(() => {
     const hostElement = hostRef.current;
     const contentRoot = contentRootRef.current;
-    if (!hostElement || !contentRoot) return;
+    if (!hostElement || !contentRoot) {
+      return;
+    }
 
     const { fragment, remoteContentBlocked } = prepareEmailHtmlForRender({
       html,

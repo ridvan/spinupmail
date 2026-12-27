@@ -7,9 +7,11 @@ import {
   telegramIntegrationPublicConfigSchema,
   telegramIntegrationSecretConfigSchema,
   validateIntegrationConnectionRequestSchema,
-  type TelegramIntegrationPublicConfig,
-  type TelegramIntegrationSecretConfig,
-  type TelegramIntegrationValidationSummary,
+} from "@spinupmail/contracts";
+import type {
+  TelegramIntegrationPublicConfig,
+  TelegramIntegrationSecretConfig,
+  TelegramIntegrationValidationSummary,
 } from "@spinupmail/contracts";
 import type {
   ClassifiedIntegrationFailure,
@@ -21,7 +23,7 @@ import type {
 const TELEGRAM_API_BASE_URL = "https://api.telegram.org";
 const TELEGRAM_DASHBOARD_BUTTON_TEXT = "Open in Dashboard";
 const TELEGRAM_SEND_MESSAGE_MAX_LENGTH = 4096;
-const TELEGRAM_API_TIMEOUT_MS = 8_000;
+const TELEGRAM_API_TIMEOUT_MS = 8000;
 const TELEGRAM_RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
 
 type TelegramApiErrorOptions = {
@@ -68,7 +70,9 @@ type TelegramGetChatResult = {
 
 const toNormalizedBaseUrl = (value: string | null | undefined) => {
   const trimmed = value?.trim();
-  if (!trimmed) return null;
+  if (!trimmed) {
+    return null;
+  }
 
   try {
     const parsed = new URL(trimmed);
@@ -79,8 +83,11 @@ const toNormalizedBaseUrl = (value: string | null | undefined) => {
   }
 };
 
-const readStringBinding = (env: CloudflareBindings, key: string) => {
-  const rawValue = (env as unknown as Record<string, unknown>)[key];
+const readStringBinding = (
+  env: CloudflareBindings,
+  key: "BETTER_AUTH_BASE_URL" | "CORS_ORIGIN" | "DASHBOARD_BASE_URL"
+) => {
+  const rawValue: unknown = env[key];
   return typeof rawValue === "string" ? rawValue : undefined;
 };
 
@@ -88,14 +95,18 @@ const getDashboardBaseUrl = (env: CloudflareBindings) => {
   const direct = toNormalizedBaseUrl(
     readStringBinding(env, "DASHBOARD_BASE_URL")
   );
-  if (direct) return direct;
+  if (direct) {
+    return direct;
+  }
 
   const corsFirstOrigin = readStringBinding(env, "CORS_ORIGIN")
     ?.split(",")
     .map(value => value.trim())
     .find(Boolean);
   const fromCors = toNormalizedBaseUrl(corsFirstOrigin);
-  if (fromCors) return fromCors;
+  if (fromCors) {
+    return fromCors;
+  }
 
   return toNormalizedBaseUrl(readStringBinding(env, "BETTER_AUTH_BASE_URL"));
 };
@@ -103,7 +114,9 @@ const getDashboardBaseUrl = (env: CloudflareBindings) => {
 const isTelegramInlineButtonUrlAllowed = (value: string) => {
   try {
     const parsed = new URL(value);
-    if (parsed.protocol !== "https:") return false;
+    if (parsed.protocol !== "https:") {
+      return false;
+    }
 
     const hostname = parsed.hostname.toLowerCase();
     if (
@@ -130,8 +143,12 @@ const buildDashboardEmailUrl = ({
   emailId: string;
 }) => {
   const dashboardBaseUrl = getDashboardBaseUrl(env);
-  if (!dashboardBaseUrl) return null;
-  if (!isTelegramInlineButtonUrlAllowed(dashboardBaseUrl)) return null;
+  if (!dashboardBaseUrl) {
+    return null;
+  }
+  if (!isTelegramInlineButtonUrlAllowed(dashboardBaseUrl)) {
+    return null;
+  }
 
   return `${dashboardBaseUrl}/inbox/${encodeURIComponent(addressId)}/${encodeURIComponent(emailId)}`;
 };
@@ -193,7 +210,7 @@ const callTelegramApi = async <TResult>({
 
   let body: Record<string, unknown> | null = null;
   try {
-    body = (await response.json()) as Record<string, unknown>;
+    body = await response.json<Record<string, unknown>>();
   } catch {
     // Keep body as null when Telegram returns a non-JSON response.
   }
@@ -217,11 +234,15 @@ const callTelegramApi = async <TResult>({
 
 const formatChatLabel = (chat: TelegramSendMessageResult["chat"]) => {
   const title = typeof chat?.title === "string" ? chat.title.trim() : "";
-  if (title) return title;
+  if (title) {
+    return title;
+  }
 
   const username =
     typeof chat?.username === "string" ? chat.username.trim() : "";
-  if (username) return `@${username}`;
+  if (username) {
+    return `@${username}`;
+  }
 
   const fullName = [chat?.first_name, chat?.last_name]
     .filter(
@@ -235,7 +256,10 @@ const formatChatLabel = (chat: TelegramSendMessageResult["chat"]) => {
 };
 
 const escapeTelegramHtml = (value: string) =>
-  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
 
 const toSafeText = (value: string | null | undefined, fallback: string) => {
   const normalized = value?.trim();
@@ -243,8 +267,12 @@ const toSafeText = (value: string | null | undefined, fallback: string) => {
 };
 
 const truncateTelegramHtml = (value: string, maxLength: number) => {
-  if (value.length <= maxLength) return value;
-  if (maxLength <= 1) return "…".slice(0, maxLength);
+  if (value.length <= maxLength) {
+    return value;
+  }
+  if (maxLength <= 1) {
+    return "…".slice(0, maxLength);
+  }
 
   let truncated = Array.from(value)
     .slice(0, maxLength - 1)
@@ -255,7 +283,9 @@ const truncateTelegramHtml = (value: string, maxLength: number) => {
     /<[^>]*$/.test(truncated)
   ) {
     const next = Array.from(truncated).slice(0, -1).join("");
-    if (next === truncated) break;
+    if (next === truncated) {
+      break;
+    }
     truncated = next;
   }
 

@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toast } from "sonner";
 import { CreateAddressForm } from "@/features/addresses/components/create-address-form";
 import { useCreateAddressMutation } from "@/features/addresses/hooks/use-addresses";
@@ -60,14 +60,14 @@ describe("CreateAddressForm", () => {
     mockedUseCreateAddressMutation.mockReturnValue(
       createMutation as unknown as ReturnType<typeof useCreateAddressMutation>
     );
-    mockedToastPromise.mockImplementation(((
-      promise: PromiseLike<unknown> | (() => PromiseLike<unknown>)
-    ) => ({
-      unwrap: () =>
-        typeof promise === "function"
-          ? Promise.resolve(promise())
-          : Promise.resolve(promise),
-    })) as typeof toast.promise);
+    mockedToastPromise.mockImplementation(
+      (promise: PromiseLike<unknown> | (() => PromiseLike<unknown>)) => ({
+        unwrap: () =>
+          typeof promise === "function"
+            ? Promise.resolve(promise())
+            : Promise.resolve(promise),
+      })
+    );
   });
 
   it("prefills max stored emails and updates it when the configured default arrives", async () => {
@@ -76,7 +76,7 @@ describe("CreateAddressForm", () => {
     );
 
     expect(
-      (screen.getByLabelText("Max stored emails") as HTMLInputElement).value
+      screen.getByLabelText<HTMLInputElement>("Max stored emails").value
     ).toBe("100");
     expect(screen.getByText("Inbox Limits")).toBeTruthy();
 
@@ -90,7 +90,7 @@ describe("CreateAddressForm", () => {
 
     await waitFor(() =>
       expect(
-        (screen.getByLabelText("Max stored emails") as HTMLInputElement).value
+        screen.getByLabelText<HTMLInputElement>("Max stored emails").value
       ).toBe("250")
     );
   });
@@ -134,7 +134,7 @@ describe("CreateAddressForm", () => {
     );
 
     expect(
-      (screen.getByDisplayValue("spinupmail.dev") as HTMLInputElement).disabled
+      screen.getByDisplayValue<HTMLInputElement>("spinupmail.dev").disabled
     ).toBe(true);
 
     fireEvent.change(screen.getByLabelText("Username"), {

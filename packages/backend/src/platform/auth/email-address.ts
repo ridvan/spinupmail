@@ -6,11 +6,17 @@ const DOMAIN_PATTERN =
 
 const parseEmailParts = (value: string) => {
   const email = value.trim().toLowerCase();
-  if (!email || !BASIC_EMAIL_PATTERN.test(email)) return null;
-  if (email.includes("..")) return null;
+  if (!email || !BASIC_EMAIL_PATTERN.test(email)) {
+    return null;
+  }
+  if (email.includes("..")) {
+    return null;
+  }
 
   const atIndex = email.lastIndexOf("@");
-  if (atIndex <= 0 || atIndex === email.length - 1) return null;
+  if (atIndex <= 0 || atIndex === email.length - 1) {
+    return null;
+  }
 
   const local = email.slice(0, atIndex);
   const domain = email.slice(atIndex + 1);
@@ -28,7 +34,9 @@ export const isDomainLike = (value: string) => DOMAIN_PATTERN.test(value);
 
 export const normalizeEmailAddress = (value: string) => {
   const parsed = parseEmailParts(value);
-  if (!parsed) return null;
+  if (!parsed) {
+    return null;
+  }
 
   let { local } = parsed;
   let { domain } = parsed;
@@ -42,7 +50,7 @@ export const normalizeEmailAddress = (value: string) => {
     if (plusIndex >= 0) {
       local = local.slice(0, plusIndex);
     }
-    local = local.replace(/\./g, "");
+    local = local.replaceAll(".", "");
   }
 
   return `${local}@${domain}`;
@@ -50,6 +58,8 @@ export const normalizeEmailAddress = (value: string) => {
 
 export const getEmailDomain = (value: string) => {
   const normalizedEmail = normalizeEmailAddress(value);
-  if (!normalizedEmail) return null;
+  if (!normalizedEmail) {
+    return null;
+  }
   return normalizedEmail.slice(normalizedEmail.lastIndexOf("@") + 1);
 };

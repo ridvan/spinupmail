@@ -2,7 +2,8 @@ import createDOMPurify from "dompurify";
 import { sanitizeCssDeclarationBlock, sanitizeCssStylesheet } from "./css";
 import { sanitizeSrcset } from "./srcset";
 import { EMAIL_ALLOWED_TAGS, URL_ATTRIBUTES } from "./tags";
-import { classifyUrl, type UrlPolicy } from "./urls";
+import { classifyUrl } from "./urls";
+import type { UrlPolicy } from "./urls";
 
 const ALLOWED_ATTRIBUTES = [
   "align",
@@ -87,12 +88,16 @@ export const prepareEmailHtmlForRender = ({
 }: PrepareEmailHtmlOptions): PreparedEmailHtml => {
   const fragment = ownerDocument.createDocumentFragment();
   const view = ownerDocument.defaultView;
-  if (!view) return { fragment, remoteContentBlocked: false };
+  if (!view) {
+    return { fragment, remoteContentBlocked: false };
+  }
 
   let remoteContentBlocked = false;
   const applyUrlPolicy: UrlPolicy = value => {
     const url = value.trim();
-    if (!url) return null;
+    if (!url) {
+      return null;
+    }
 
     switch (classifyUrl(url)) {
       case "data":
@@ -102,7 +107,9 @@ export const prepareEmailHtmlForRender = ({
       case "internal":
         return resolveInternalUrl(url);
       case "remote":
-        if (allowRemoteContent) return url;
+        if (allowRemoteContent) {
+          return url;
+        }
         remoteContentBlocked = true;
         return null;
       default:
@@ -119,9 +126,13 @@ export const prepareEmailHtmlForRender = ({
     const css = isStyleElement
       ? element.textContent
       : element.getAttribute("style");
-    if (css) styleByElement.set(element, css);
+    if (css) {
+      styleByElement.set(element, css);
+    }
     element.removeAttribute("style");
-    if (isStyleElement) element.textContent = "";
+    if (isStyleElement) {
+      element.textContent = "";
+    }
   });
 
   const sanitizedRoot = createDOMPurify(view).sanitize(source.documentElement, {
@@ -133,7 +144,7 @@ export const prepareEmailHtmlForRender = ({
       : EMAIL_ALLOWED_TAGS.filter(tag => tag !== "style"),
     ...(allowBlobUrls
       ? { ALLOWED_URI_REGEXP: ALLOWED_URI_REGEXP_WITH_BLOB }
-      : {}),
+      : null),
     ALLOW_DATA_ATTR: false,
     ALLOW_UNKNOWN_PROTOCOLS: false,
     FORCE_BODY: true,
@@ -189,6 +200,6 @@ export const prepareEmailHtmlForRender = ({
     }
   });
 
-  fragment.appendChild(ownerDocument.importNode(root, true));
+  fragment.append(ownerDocument.importNode(root, true));
   return { fragment, remoteContentBlocked };
 };

@@ -1,12 +1,12 @@
-/* eslint-disable react-refresh/only-export-components */
+/* oxlint-disable react-refresh/only-export-components */
 import * as React from "react";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { authClient } from "@/lib/auth";
 import {
   normalizeTimeZone,
   resolveEffectiveTimeZone,
-  type TimeZoneSource,
 } from "@/features/timezone/lib/resolve-timezone";
+import type { TimeZoneSource } from "@/features/timezone/lib/resolve-timezone";
 
 type TimezoneContextValue = {
   effectiveTimeZone: string;
@@ -22,18 +22,22 @@ type TimezoneContextValue = {
 const TimezoneContext = React.createContext<TimezoneContextValue | null>(null);
 
 const readSavedTimeZone = (user: unknown) => {
-  if (!user || typeof user !== "object") return null;
+  if (!user || typeof user !== "object") {
+    return null;
+  }
   const rawValue = (user as { timezone?: unknown }).timezone;
   return typeof rawValue === "string" ? normalizeTimeZone(rawValue) : null;
 };
 
 const readSessionTimeZone = (session: unknown) => {
-  if (!session || typeof session !== "object") return null;
+  if (!session || typeof session !== "object") {
+    return null;
+  }
   const rawValue = (session as { timezone?: unknown }).timezone;
   return typeof rawValue === "string" ? normalizeTimeZone(rawValue) : null;
 };
 
-const updateUserTimezone = authClient.updateUser as unknown as (payload: {
+const updateUserTimezone = authClient.updateUser as (payload: {
   timezone: string | null;
 }) => Promise<{ error: { message?: string } | null }>;
 
@@ -47,9 +51,7 @@ export const TimezoneProvider = ({
   const [error, setError] = React.useState<string | null>(null);
 
   const savedTimeZone = readSavedTimeZone(user);
-  const sessionTimeZone = readSessionTimeZone(
-    (session?.session as Record<string, unknown> | undefined) ?? null
-  );
+  const sessionTimeZone = readSessionTimeZone(session?.session ?? null);
 
   const resolved = React.useMemo(
     () =>

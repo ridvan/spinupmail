@@ -11,10 +11,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TableCell, TableRow } from "@/components/ui/table";
-import {
-  type AdminOperationalEventsResponse,
-  listAdminAnomalies,
-} from "@/lib/api";
+import { listAdminAnomalies } from "@/lib/api";
+import type { AdminOperationalEventsResponse } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import {
   AdminTableShell,
@@ -119,7 +117,9 @@ export const AdminAuditPanel = () => {
       <OperationalEventSheet
         event={selectedEvent}
         onOpenChange={open => {
-          if (!open) setSelectedEvent(null);
+          if (!open) {
+            setSelectedEvent(null);
+          }
         }}
       />
     </div>

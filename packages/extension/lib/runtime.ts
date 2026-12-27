@@ -2,9 +2,10 @@ import type { RuntimeMessage, RuntimeResponse } from "@/lib/types";
 
 export const sendRuntimeMessage = async (message: RuntimeMessage) => {
   try {
-    const response = (await browser.runtime.sendMessage(message)) as
-      | RuntimeResponse
-      | undefined;
+    const response = await browser.runtime.sendMessage<
+      RuntimeMessage,
+      RuntimeResponse | undefined
+    >(message);
 
     if (!response || typeof response !== "object" || !("ok" in response)) {
       return {

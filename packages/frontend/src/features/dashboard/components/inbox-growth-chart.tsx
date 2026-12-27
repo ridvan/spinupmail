@@ -6,11 +6,11 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import type { ChartConfig } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAllAddressesQuery } from "@/features/addresses/hooks/use-addresses";
 import { useTimezone } from "@/features/timezone/hooks/use-timezone";
@@ -45,12 +45,16 @@ export const InboxGrowthChart = ({
   const isSurface = variant === "surface";
 
   const chartData = React.useMemo(() => {
-    if (!addresses?.length) return [];
+    if (!addresses?.length) {
+      return [];
+    }
     const dayKeys = getRecentDayKeys({
       days: 14,
       timeZone: effectiveTimeZone,
     });
-    if (!dayKeys.length) return [];
+    if (!dayKeys.length) {
+      return [];
+    }
 
     const chartDaySet = new Set(dayKeys);
     const earliestDayKey = dayKeys[0];
@@ -59,19 +63,25 @@ export const InboxGrowthChart = ({
 
     for (const addr of addresses) {
       const createdMs = addr.createdAtMs;
-      if (!createdMs) continue;
+      if (!createdMs) {
+        continue;
+      }
       const dayKey = getDayKey(createdMs, effectiveTimeZone);
-      if (!dayKey) continue;
+      if (!dayKey) {
+        continue;
+      }
 
       if (dayKey < earliestDayKey) {
         baseline++;
         continue;
       }
-      if (!chartDaySet.has(dayKey)) continue;
+      if (!chartDaySet.has(dayKey)) {
+        continue;
+      }
       createdByDayKey.set(dayKey, (createdByDayKey.get(dayKey) ?? 0) + 1);
     }
 
-    const data: { date: string; total: number }[] = [];
+    const data: Array<{ date: string; total: number }> = [];
     let cumulative = baseline;
 
     for (const dayKey of dayKeys) {

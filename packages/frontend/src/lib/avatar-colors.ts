@@ -38,8 +38,8 @@ const normalizeAvatarSeed = (seed: string | null | undefined) => {
 };
 
 const normalizeAvatarPalette = (
-  palette: readonly string[] | undefined,
-  fallbackPalette: readonly string[]
+  palette: ReadonlyArray<string> | undefined,
+  fallbackPalette: ReadonlyArray<string>
 ) => {
   if (!palette || palette.length === 0) {
     return [...fallbackPalette];
@@ -63,7 +63,7 @@ const normalizeAvatarPalette = (
 export const getAvatarColors = (
   seed: string | null | undefined,
   mode: AvatarColorMode = "dark"
-): string[] => {
+): Array<string> => {
   const normalizedSeed = normalizeAvatarSeed(seed);
   const hash = hashString(normalizedSeed);
   const palettes =

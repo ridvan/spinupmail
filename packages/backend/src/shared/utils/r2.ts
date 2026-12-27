@@ -1,7 +1,12 @@
-export const chunkArray = <T>(items: T[], chunkSize: number): T[][] => {
-  if (chunkSize <= 0) return [items];
+export const chunkArray = <T>(
+  items: Array<T>,
+  chunkSize: number
+): Array<Array<T>> => {
+  if (chunkSize <= 0) {
+    return [items];
+  }
 
-  const chunks: T[][] = [];
+  const chunks: Array<Array<T>> = [];
   for (let i = 0; i < items.length; i += chunkSize) {
     chunks.push(items.slice(i, i + chunkSize));
   }
@@ -9,7 +14,10 @@ export const chunkArray = <T>(items: T[], chunkSize: number): T[][] => {
 };
 
 /** R2 deletes at most 1000 keys per call. */
-export const deleteR2Objects = async (bucket: R2Bucket, keys: string[]) => {
+export const deleteR2Objects = async (
+  bucket: R2Bucket,
+  keys: Array<string>
+) => {
   for (const batch of chunkArray(keys, 1000)) {
     await bucket.delete(batch);
   }
@@ -23,7 +31,7 @@ export const deleteR2ObjectsByPrefix = async ({
   prefix: string;
 }) => {
   let cursor: string | undefined;
-  const keysToDelete: string[] = [];
+  const keysToDelete: Array<string> = [];
 
   do {
     const listed = await bucket.list({

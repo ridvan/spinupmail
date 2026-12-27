@@ -24,9 +24,15 @@ import {
 } from "@/features/organization/hooks/use-organizations";
 
 const safeNextPath = (value: string | null) => {
-  if (!value) return "/";
-  if (!value.startsWith("/")) return "/";
-  if (value.startsWith("//")) return "/";
+  if (!value) {
+    return "/";
+  }
+  if (!value.startsWith("/")) {
+    return "/";
+  }
+  if (value.startsWith("//")) {
+    return "/";
+  }
   return value;
 };
 
@@ -97,6 +103,7 @@ export const OrganizationOnboardingPage = () => {
     setActiveOrganizationMutation.isPending ||
     isSigningOut;
 
+  const invitation = invitationQuery.data;
   const organizations = organizationsQuery.data ?? [];
 
   const pendingInvitations = (userInvitationsQuery.data ?? []).filter(
@@ -121,7 +128,7 @@ export const OrganizationOnboardingPage = () => {
           <AppLogo className="mx-auto" textClassName="text-[15px]" />
           <div className="space-y-2">
             <h1 className="text-2xl font-semibold tracking-tight text-balance">
-              Let's get started
+              Let&apos;s get started
             </h1>
             <p className="text-sm text-muted-foreground text-balance">
               Create a new organization or join an existing one to start
@@ -208,20 +215,18 @@ export const OrganizationOnboardingPage = () => {
                 <p className="text-sm text-destructive">
                   {invitationQuery.error.message}
                 </p>
-              ) : invitationQuery.data ? (
+              ) : invitation ? (
                 <div className="space-y-2 rounded-md border border-border/70 p-3">
                   <p className="text-sm font-medium">
-                    {invitationQuery.data.organizationName}
+                    {invitation.organizationName}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Invited by {invitationQuery.data.inviterEmail}
+                    Invited by {invitation.inviterEmail}
                   </p>
                   <Button
                     className="w-full"
                     disabled={isBusy}
-                    onClick={() =>
-                      void handleAcceptInvitation(invitationQuery.data!.id)
-                    }
+                    onClick={() => void handleAcceptInvitation(invitation.id)}
                     type="button"
                   >
                     Accept invite

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { toEmailAddressListItem } from "@/modules/email-addresses/dto";
 
 describe("email address dto", () => {

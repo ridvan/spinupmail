@@ -10,7 +10,9 @@ import {
 import { requestPasswordSetupLink, resendVerificationEmail } from "./service";
 
 const toAllowedOrigin = (value: string | undefined) => {
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
 
   try {
     const parsed = new URL(value);
@@ -36,7 +38,9 @@ const isAllowedPasswordSetupCallbackURL = (
   callbackURL: string
 ) => {
   const callbackOrigin = toAllowedOrigin(callbackURL);
-  if (!callbackOrigin) return false;
+  if (!callbackOrigin) {
+    return false;
+  }
 
   const allowedOrigins = new Set<string>();
   const env = c.env;

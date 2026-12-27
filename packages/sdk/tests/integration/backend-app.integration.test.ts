@@ -108,7 +108,7 @@ describe("SpinupMail SDK backend app integration", () => {
           maxReceivedEmailCount: 100,
           maxReceivedEmailAction: "cleanAll",
           createdAt: "2026-04-11T10:00:00.000Z",
-          createdAtMs: 1775901600000,
+          createdAtMs: 1_775_901_600_000,
           expiresAt: null,
           expiresAtMs: null,
           lastReceivedAt: null,
@@ -243,7 +243,7 @@ describe("SpinupMail SDK backend app integration", () => {
               hasText: true,
               attachmentCount: 0,
               receivedAt: "2026-04-11T10:01:00.000Z",
-              receivedAtMs: 1775901660000,
+              receivedAtMs: 1_775_901_660_000,
             },
           ],
           page: 1,
@@ -274,7 +274,7 @@ describe("SpinupMail SDK backend app integration", () => {
         rawDownloadPath: "/api/emails/mail-2/raw",
         attachments: [],
         receivedAt: "2026-04-11T10:01:00.000Z",
-        receivedAtMs: 1775901660000,
+        receivedAtMs: 1_775_901_660_000,
       },
     });
 

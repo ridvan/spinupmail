@@ -42,7 +42,7 @@ const RANDOM_LOCAL_PART_SECONDARY_WORDS = [
   "room",
 ];
 
-const getRandomItem = <Item>(items: Item[]) =>
+const getRandomItem = <Item>(items: Array<Item>) =>
   items[Math.floor(Math.random() * items.length)];
 
 const generateRandomSuffix = () =>

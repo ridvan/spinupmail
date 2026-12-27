@@ -47,9 +47,9 @@ describe("shared env helpers", () => {
     expect(
       getAuthAllowedEmailDomain({
         AUTH_ALLOWED_EMAIL_DOMAIN: " @Example.COM. ",
-      } as CloudflareBindings)
+      })
     ).toBe("example.com");
-    expect(getAuthAllowedEmailDomain({} as CloudflareBindings)).toBeUndefined();
+    expect(getAuthAllowedEmailDomain({})).toBeUndefined();
   });
 
   it("normalizes configured extension redirect origins and removes invalid entries", () => {
@@ -57,25 +57,25 @@ describe("shared env helpers", () => {
       getExtensionRedirectOrigins({
         EXTENSION_REDIRECT_ORIGINS:
           " https://abc.chromiumapp.org/path , invalid, https://abc.chromiumapp.org, https://def.extensions.allizom.org ",
-      } as CloudflareBindings)
+      })
     ).toEqual([
       "https://abc.chromiumapp.org",
       "https://def.extensions.allizom.org",
     ]);
 
-    expect(getExtensionRedirectOrigins({} as CloudflareBindings)).toEqual([]);
+    expect(getExtensionRedirectOrigins({})).toEqual([]);
   });
 
   it("normalizes the optional forced mail prefix", () => {
     expect(
       getForcedMailPrefix({
         FORCED_MAIL_PREFIX: " Temp-+ ",
-      } as CloudflareBindings)
+      })
     ).toBe("temp");
     expect(
       getForcedMailPrefix({
         FORCED_MAIL_PREFIX: " !!! ",
-      } as CloudflareBindings)
+      })
     ).toBeUndefined();
   });
 
@@ -83,7 +83,7 @@ describe("shared env helpers", () => {
     expect(
       getIntegrationSecretEncryptionKey({
         INTEGRATION_SECRET_ENCRYPTION_KEY: " integration-key ",
-      } as CloudflareBindings)
+      })
     ).toBe("integration-key");
 
     expect(
@@ -92,7 +92,7 @@ describe("shared env helpers", () => {
         INTEGRATION_QUEUE_BASE_DELAY_SECONDS: "15",
         INTEGRATION_QUEUE_MAX_DELAY_SECONDS: "90",
         INTEGRATION_QUEUE_JITTER_SECONDS: "5",
-      } as CloudflareBindings)
+      })
     ).toEqual({
       retryWindowSeconds: 120,
       baseDelaySeconds: 15,
@@ -103,7 +103,7 @@ describe("shared env helpers", () => {
     expect(
       getIntegrationSecretEncryptionKey({
         INTEGRATION_SECRET_ENCRYPTION_KEY: "   ",
-      } as CloudflareBindings)
+      })
     ).toBeUndefined();
   });
 
@@ -150,126 +150,120 @@ describe("shared env helpers", () => {
     expect(
       getMaxIntegrationsPerOrganization({
         MAX_INTEGRATIONS_PER_ORGANIZATION: "5",
-      } as CloudflareBindings)
+      })
     ).toBe(5);
     expect(
       getMaxIntegrationsPerOrganization({
         MAX_INTEGRATIONS_PER_ORGANIZATION: "1.5",
-      } as CloudflareBindings)
+      })
     ).toBe(3);
     expect(
       getMaxIntegrationsPerOrganization({
         MAX_INTEGRATIONS_PER_ORGANIZATION: "0",
-      } as CloudflareBindings)
+      })
     ).toBe(3);
     expect(
       getMaxIntegrationsPerOrganization({
         MAX_INTEGRATIONS_PER_ORGANIZATION: "invalid",
-      } as CloudflareBindings)
+      })
     ).toBe(3);
-    expect(getMaxIntegrationsPerOrganization({} as CloudflareBindings)).toBe(3);
+    expect(getMaxIntegrationsPerOrganization({})).toBe(3);
   });
 
   it("parses max integration dispatches per organization per day and falls back to default", () => {
     expect(
       getMaxIntegrationDispatchesPerOrganizationPerDay({
         MAX_INTEGRATION_DISPATCHES_PER_ORGANIZATION_PER_DAY: "250",
-      } as CloudflareBindings)
+      })
     ).toBe(250);
     expect(
       getMaxIntegrationDispatchesPerOrganizationPerDay({
         MAX_INTEGRATION_DISPATCHES_PER_ORGANIZATION_PER_DAY: "1.5",
-      } as CloudflareBindings)
+      })
     ).toBe(100);
     expect(
       getMaxIntegrationDispatchesPerOrganizationPerDay({
         MAX_INTEGRATION_DISPATCHES_PER_ORGANIZATION_PER_DAY: "0",
-      } as CloudflareBindings)
+      })
     ).toBe(100);
     expect(
       getMaxIntegrationDispatchesPerOrganizationPerDay({
         MAX_INTEGRATION_DISPATCHES_PER_ORGANIZATION_PER_DAY: "invalid",
-      } as CloudflareBindings)
+      })
     ).toBe(100);
-    expect(
-      getMaxIntegrationDispatchesPerOrganizationPerDay({} as CloudflareBindings)
-    ).toBe(100);
+    expect(getMaxIntegrationDispatchesPerOrganizationPerDay({})).toBe(100);
   });
 
   it("parses max total attachment storage per organization and falls back to default", () => {
     expect(
       getMaxTotalAttachmentStoragePerOrganization({
         EMAIL_ATTACHMENT_MAX_TOTAL_BYTES_PER_ORGANIZATION: "209715200",
-      } as CloudflareBindings)
-    ).toBe(209715200);
+      })
+    ).toBe(209_715_200);
     expect(
       getMaxTotalAttachmentStoragePerOrganization({
         EMAIL_ATTACHMENT_MAX_TOTAL_BYTES_PER_ORGANIZATION: "1.5",
-      } as CloudflareBindings)
-    ).toBe(104857600);
+      })
+    ).toBe(104_857_600);
     expect(
       getMaxTotalAttachmentStoragePerOrganization({
         EMAIL_ATTACHMENT_MAX_TOTAL_BYTES_PER_ORGANIZATION: "0",
-      } as CloudflareBindings)
-    ).toBe(104857600);
+      })
+    ).toBe(104_857_600);
     expect(
       getMaxTotalAttachmentStoragePerOrganization({
         EMAIL_ATTACHMENT_MAX_TOTAL_BYTES_PER_ORGANIZATION: "invalid",
-      } as CloudflareBindings)
-    ).toBe(104857600);
-    expect(
-      getMaxTotalAttachmentStoragePerOrganization({} as CloudflareBindings)
-    ).toBe(104857600);
+      })
+    ).toBe(104_857_600);
+    expect(getMaxTotalAttachmentStoragePerOrganization({})).toBe(104_857_600);
   });
 
   it("parses max received emails per organization and falls back to default", () => {
     expect(
       getMaxReceivedEmailsPerOrganization({
         MAX_RECEIVED_EMAILS_PER_ORGANIZATION: "2500",
-      } as CloudflareBindings)
+      })
     ).toBe(2500);
     expect(
       getMaxReceivedEmailsPerOrganization({
         MAX_RECEIVED_EMAILS_PER_ORGANIZATION: "1.5",
-      } as CloudflareBindings)
+      })
     ).toBe(1000);
     expect(
       getMaxReceivedEmailsPerOrganization({
         MAX_RECEIVED_EMAILS_PER_ORGANIZATION: "0",
-      } as CloudflareBindings)
+      })
     ).toBe(1000);
     expect(
       getMaxReceivedEmailsPerOrganization({
         MAX_RECEIVED_EMAILS_PER_ORGANIZATION: "invalid",
-      } as CloudflareBindings)
+      })
     ).toBe(1000);
-    expect(getMaxReceivedEmailsPerOrganization({} as CloudflareBindings)).toBe(
-      1000
-    );
+    expect(getMaxReceivedEmailsPerOrganization({})).toBe(1000);
   });
 
   it("parses max received emails per address and falls back to default", () => {
     expect(
       getMaxReceivedEmailsPerAddress({
         MAX_RECEIVED_EMAILS_PER_ADDRESS: "250",
-      } as CloudflareBindings)
+      })
     ).toBe(250);
     expect(
       getMaxReceivedEmailsPerAddress({
         MAX_RECEIVED_EMAILS_PER_ADDRESS: "1.5",
-      } as CloudflareBindings)
+      })
     ).toBe(100);
     expect(
       getMaxReceivedEmailsPerAddress({
         MAX_RECEIVED_EMAILS_PER_ADDRESS: "0",
-      } as CloudflareBindings)
+      })
     ).toBe(100);
     expect(
       getMaxReceivedEmailsPerAddress({
         MAX_RECEIVED_EMAILS_PER_ADDRESS: "invalid",
-      } as CloudflareBindings)
+      })
     ).toBe(100);
-    expect(getMaxReceivedEmailsPerAddress({} as CloudflareBindings)).toBe(100);
+    expect(getMaxReceivedEmailsPerAddress({})).toBe(100);
   });
 
   it("parses boolean-like env values with fallback", () => {
@@ -287,16 +281,16 @@ describe("shared env helpers", () => {
     try {
       delete process.env.EMAIL_ATTACHMENTS_ENABLED;
 
-      expect(isEmailAttachmentsEnabled({} as CloudflareBindings)).toBe(true);
+      expect(isEmailAttachmentsEnabled({})).toBe(true);
       expect(
         isEmailAttachmentsEnabled({
           EMAIL_ATTACHMENTS_ENABLED: "false",
-        } as CloudflareBindings)
+        })
       ).toBe(false);
       expect(
         isEmailAttachmentsEnabled({
           EMAIL_ATTACHMENTS_ENABLED: "0",
-        } as CloudflareBindings)
+        })
       ).toBe(false);
     } finally {
       if (originalValue === undefined) {
@@ -314,7 +308,7 @@ describe("shared env helpers", () => {
         AUTH_RATE_LIMIT_MAX: "25",
         AUTH_CHANGE_EMAIL_RATE_LIMIT_WINDOW: "7200",
         AUTH_CHANGE_EMAIL_RATE_LIMIT_MAX: "5",
-      } as CloudflareBindings)
+      })
     ).toEqual({
       window: 120,
       max: 25,
@@ -330,7 +324,7 @@ describe("shared env helpers", () => {
         AUTH_RATE_LIMIT_MAX: "1.5",
         AUTH_CHANGE_EMAIL_RATE_LIMIT_WINDOW: "0",
         AUTH_CHANGE_EMAIL_RATE_LIMIT_MAX: "-1",
-      } as CloudflareBindings)
+      })
     ).toEqual({
       window: 60,
       max: undefined,
@@ -346,7 +340,7 @@ describe("shared env helpers", () => {
       getAuthRateLimitConfig({
         AUTH_RATE_LIMIT_WINDOW: "10",
         AUTH_CHANGE_EMAIL_RATE_LIMIT_WINDOW: "30",
-      } as CloudflareBindings)
+      })
     ).toEqual({
       window: 10,
       max: undefined,
@@ -362,7 +356,7 @@ describe("shared env helpers", () => {
       getApiKeyUsageRateLimitConfig({
         API_KEY_RATE_LIMIT_WINDOW: "60",
         API_KEY_RATE_LIMIT_MAX: "120",
-      } as CloudflareBindings)
+      })
     ).toEqual({
       window: 60,
       max: 120,
@@ -372,13 +366,13 @@ describe("shared env helpers", () => {
       getApiKeyUsageRateLimitConfig({
         API_KEY_RATE_LIMIT_WINDOW: "invalid",
         API_KEY_RATE_LIMIT_MAX: "120",
-      } as CloudflareBindings)
+      })
     ).toEqual({
       window: 60,
       max: 120,
     });
 
-    expect(getApiKeyUsageRateLimitConfig({} as CloudflareBindings)).toEqual({
+    expect(getApiKeyUsageRateLimitConfig({})).toEqual({
       window: 60,
       max: 120,
     });
@@ -389,7 +383,7 @@ describe("shared env helpers", () => {
       getApiKeyUsageRateLimitConfig({
         API_KEY_RATE_LIMIT_WINDOW: "10",
         API_KEY_RATE_LIMIT_MAX: "120",
-      } as CloudflareBindings)
+      })
     ).toEqual({
       window: 10,
       max: 120,

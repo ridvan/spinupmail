@@ -58,8 +58,8 @@ export function CreateAddressDialog({
         organizationId,
         payload: {
           acceptedRiskNotice: true,
-          ...(domain ? { domain } : {}),
-          ...(localPart.trim() ? { localPart: localPart.trim() } : {}),
+          ...(domain ? { domain } : null),
+          ...(localPart.trim() ? { localPart: localPart.trim() } : null),
         },
       });
 

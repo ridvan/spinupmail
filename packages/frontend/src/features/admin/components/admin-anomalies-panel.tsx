@@ -13,10 +13,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TableCell, TableRow } from "@/components/ui/table";
-import {
-  type AdminOperationalEventsResponse,
-  listAdminAnomalies,
-} from "@/lib/api";
+import { listAdminAnomalies } from "@/lib/api";
+import type { AdminOperationalEventsResponse } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import {
   AdminTableShell,
@@ -44,7 +42,7 @@ const ANOMALY_TYPES = [
   "inbound_storage_failed",
   "integration_dispatch_failed",
   "system_error",
-] as const satisfies readonly (AdminOperationalEventType | "all")[];
+] as const satisfies ReadonlyArray<AdminOperationalEventType | "all">;
 
 export const AdminAnomaliesPanel = () => {
   const [page, setPage] = React.useState(1);
@@ -200,7 +198,9 @@ export const AdminAnomaliesPanel = () => {
       <OperationalEventSheet
         event={selectedEvent}
         onOpenChange={open => {
-          if (!open) setSelectedEvent(null);
+          if (!open) {
+            setSelectedEvent(null);
+          }
         }}
       />
     </div>

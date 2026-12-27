@@ -7,8 +7,12 @@ import type { DocHeading } from "./content/docs-content";
 const ACTIVE_TOP_OFFSET = 120;
 
 function getItemOffset(level: number): number {
-  if (level <= 2) return 14;
-  if (level === 3) return 26;
+  if (level <= 2) {
+    return 14;
+  }
+  if (level === 3) {
+    return 26;
+  }
   return 36;
 }
 
@@ -20,6 +24,11 @@ export function DocsToc({ headings }: { headings: Array<DocHeading> }) {
   const [activeHeadingId, setActiveHeadingId] = useState<string | undefined>(
     headings[0]?.id
   );
+  const [previousHeadings, setPreviousHeadings] = useState(headings);
+  if (previousHeadings !== headings) {
+    setPreviousHeadings(headings);
+    setActiveHeadingId(headings[0]?.id);
+  }
   const [lineMask, setLineMask] = useState<
     | {
         path: string;
@@ -34,13 +43,19 @@ export function DocsToc({ headings }: { headings: Array<DocHeading> }) {
   });
   const containerRef = useRef<HTMLDivElement>(null);
   const activeIds = useMemo(() => {
-    if (!activeHeadingId) return [];
+    if (!activeHeadingId) {
+      return [];
+    }
 
     const activeHeading = headings.find(
       heading => heading.id === activeHeadingId
     );
-    if (!activeHeading) return [];
-    if (activeHeading.level === 2) return [activeHeading.id];
+    if (!activeHeading) {
+      return [];
+    }
+    if (activeHeading.level === 2) {
+      return [activeHeading.id];
+    }
 
     const activeIndex = headings.findIndex(
       heading => heading.id === activeHeading.id
@@ -55,7 +70,6 @@ export function DocsToc({ headings }: { headings: Array<DocHeading> }) {
 
   useEffect(() => {
     if (!headings.length) {
-      setActiveHeadingId(undefined);
       return;
     }
 
@@ -71,13 +85,13 @@ export function DocsToc({ headings }: { headings: Array<DocHeading> }) {
         return;
       }
 
-      let nextActiveId = headingElements[0]?.id;
+      let nextActiveId: string | undefined = headingElements[0]?.id;
       const isNearBottom =
         window.innerHeight + window.scrollY >=
         document.documentElement.scrollHeight - 8;
 
       if (isNearBottom) {
-        nextActiveId = headingElements[headingElements.length - 1].id;
+        nextActiveId = headingElements.at(-1)?.id;
       } else {
         for (const element of headingElements) {
           const offsetTop =
@@ -96,21 +110,16 @@ export function DocsToc({ headings }: { headings: Array<DocHeading> }) {
     };
 
     const scheduleUpdate = () => {
-      if (rafId !== undefined) return;
+      if (rafId !== undefined) {
+        return;
+      }
       rafId = window.requestAnimationFrame(() => {
         rafId = undefined;
         updateActiveHeading();
       });
     };
 
-    setActiveHeadingId(headings[0]?.id);
-    const hashId = window.location.hash.replace(/^#/, "");
-    const initialElements = getHeadingElements();
-    if (hashId && initialElements.some(element => element.id === hashId)) {
-      setActiveHeadingId(hashId);
-    } else {
-      scheduleUpdate();
-    }
+    scheduleUpdate();
 
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate);
@@ -138,7 +147,9 @@ export function DocsToc({ headings }: { headings: Array<DocHeading> }) {
     }
 
     const update = () => {
-      if (container.clientHeight === 0) return;
+      if (container.clientHeight === 0) {
+        return;
+      }
 
       let width = 0;
       let height = 0;
@@ -148,21 +159,25 @@ export function DocsToc({ headings }: { headings: Array<DocHeading> }) {
         const anchor = container.querySelector<HTMLElement>(
           `a[href="#${heading.id}"]`
         );
-        if (!anchor) continue;
+        if (!anchor) {
+          continue;
+        }
 
         const styles = getComputedStyle(anchor);
         const offset = getLineOffset(heading.level) + 1;
-        const top = anchor.offsetTop + parseFloat(styles.paddingTop);
+        const top = anchor.offsetTop + Number.parseFloat(styles.paddingTop);
         const bottom =
           anchor.offsetTop +
           anchor.clientHeight -
-          parseFloat(styles.paddingBottom);
+          Number.parseFloat(styles.paddingBottom);
 
         width = Math.max(width, offset);
         height = Math.max(height, bottom);
 
-        pathParts.push(`${pathParts.length === 0 ? "M" : "L"}${offset} ${top}`);
-        pathParts.push(`L${offset} ${bottom}`);
+        pathParts.push(
+          `${pathParts.length === 0 ? "M" : "L"}${offset} ${top}`,
+          `L${offset} ${bottom}`
+        );
       }
 
       setLineMask(
@@ -186,15 +201,20 @@ export function DocsToc({ headings }: { headings: Array<DocHeading> }) {
 
       for (const id of activeIds) {
         const anchor = container.querySelector<HTMLElement>(`a[href="#${id}"]`);
-        if (!anchor) continue;
+        if (!anchor) {
+          continue;
+        }
 
         const styles = getComputedStyle(anchor);
-        top = Math.min(top, anchor.offsetTop + parseFloat(styles.paddingTop));
+        top = Math.min(
+          top,
+          anchor.offsetTop + Number.parseFloat(styles.paddingTop)
+        );
         bottom = Math.max(
           bottom,
           anchor.offsetTop +
             anchor.clientHeight -
-            parseFloat(styles.paddingBottom)
+            Number.parseFloat(styles.paddingBottom)
         );
         found = true;
       }

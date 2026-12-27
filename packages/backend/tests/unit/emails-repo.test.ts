@@ -20,8 +20,8 @@ const dialect = new SQLiteAsyncDialect();
 const createPreparedStatement = (query: string) => {
   const statement = {
     query,
-    values: [] as unknown[],
-    bind(...values: unknown[]) {
+    values: [] as Array<unknown>,
+    bind(...values: Array<unknown>) {
       statement.values = values;
       return statement;
     },
@@ -36,9 +36,9 @@ const renderSql = (fragment: unknown) =>
 const createSelectChain = () => {
   const state: {
     where?: unknown;
-    orderBy?: unknown[];
-    groupBy?: unknown[];
-    innerJoinOns?: unknown[];
+    orderBy?: Array<unknown>;
+    groupBy?: Array<unknown>;
+    innerJoinOns?: Array<unknown>;
   } = {};
 
   const chain = {
@@ -51,11 +51,11 @@ const createSelectChain = () => {
       state.where = value;
       return chain;
     }),
-    groupBy: vi.fn((...values: unknown[]) => {
+    groupBy: vi.fn((...values: Array<unknown>) => {
       state.groupBy = values;
       return chain;
     }),
-    orderBy: vi.fn((...values: unknown[]) => {
+    orderBy: vi.fn((...values: Array<unknown>) => {
       state.orderBy = values;
       return chain;
     }),
@@ -87,7 +87,7 @@ describe("emails repo", () => {
       db,
       "address-1",
       "email-1"
-    ) as unknown as { query: string; values: unknown[] };
+    ) as unknown as { query: string; values: Array<unknown> };
 
     expect(statement.query).toContain("UPDATE email_addresses");
     expect(statement.query).toContain(
@@ -109,7 +109,7 @@ describe("emails repo", () => {
       db,
       "email-1",
       "address-1"
-    ) as unknown as { query: string; values: unknown[] };
+    ) as unknown as { query: string; values: Array<unknown> };
 
     expect(statement.query).toContain(
       "DELETE FROM emails WHERE id = ? AND address_id = ?"
@@ -139,8 +139,8 @@ describe("emails repo", () => {
   it("binds ranked FTS search queries and normalizes result row types", async () => {
     const statement = {
       query: "",
-      values: [] as unknown[],
-      bind(...values: unknown[]) {
+      values: [] as Array<unknown>,
+      bind(...values: Array<unknown>) {
         statement.values = values;
         return statement;
       },
@@ -211,8 +211,8 @@ describe("emails repo", () => {
   it("treats a trailing space as a completed final token in FTS queries", async () => {
     const statement = {
       query: "",
-      values: [] as unknown[],
-      bind(...values: unknown[]) {
+      values: [] as Array<unknown>,
+      bind(...values: Array<unknown>) {
         statement.values = values;
         return statement;
       },
@@ -239,7 +239,7 @@ describe("emails repo", () => {
   it("builds bounded address listings with after and before filters", () => {
     const state: {
       where?: unknown;
-      orderBy?: unknown[];
+      orderBy?: Array<unknown>;
       limit?: number;
       offset?: number;
     } = {};
@@ -249,7 +249,7 @@ describe("emails repo", () => {
         state.where = value;
         return chain;
       }),
-      orderBy: vi.fn((...values: unknown[]) => {
+      orderBy: vi.fn((...values: Array<unknown>) => {
         state.orderBy = values;
         return chain;
       }),
@@ -307,8 +307,8 @@ describe("emails repo", () => {
     const byId = createSelectChain();
     const byValue = createSelectChain();
 
-    findAddressByIdAndOrganization(byId.db as never, "org-1", "address-1");
-    findAddressByValueAndOrganization(
+    void findAddressByIdAndOrganization(byId.db as never, "org-1", "address-1");
+    void findAddressByValueAndOrganization(
       byValue.db as never,
       "org-1",
       "ops@spinupmail.com"
@@ -324,7 +324,10 @@ describe("emails repo", () => {
   it("groups attachment counts by email within the organization", () => {
     const { db, state } = createSelectChain();
 
-    findAttachmentCountsForEmails(db as never, "org-1", ["email-1", "email-2"]);
+    void findAttachmentCountsForEmails(db as never, "org-1", [
+      "email-1",
+      "email-2",
+    ]);
 
     const where = renderSql(state.where);
     expect(where.sql).toContain('"email_attachments"."organization_id" = ?');
@@ -338,9 +341,17 @@ describe("emails repo", () => {
     const raw = createSelectChain();
     const del = createSelectChain();
 
-    findEmailDetailByIdAndOrganization(detail.db as never, "org-1", "email-1");
-    findEmailRawSourceByIdAndOrganization(raw.db as never, "org-1", "email-1");
-    findEmailDeleteTargetByIdAndOrganization(
+    void findEmailDetailByIdAndOrganization(
+      detail.db as never,
+      "org-1",
+      "email-1"
+    );
+    void findEmailRawSourceByIdAndOrganization(
+      raw.db as never,
+      "org-1",
+      "email-1"
+    );
+    void findEmailDeleteTargetByIdAndOrganization(
       del.db as never,
       "org-1",
       "email-1"
@@ -372,18 +383,18 @@ describe("emails repo", () => {
     const singleAttachment = createSelectChain();
     const attachmentKeys = createSelectChain();
 
-    findEmailAttachmentsByEmailAndOrganization(
+    void findEmailAttachmentsByEmailAndOrganization(
       attachments.db as never,
       "org-1",
       "email-1"
     );
-    findAttachmentByIdsAndOrganization(
+    void findAttachmentByIdsAndOrganization(
       singleAttachment.db as never,
       "org-1",
       "email-1",
       "attachment-1"
     );
-    findAttachmentKeysByEmailAndOrganization(
+    void findAttachmentKeysByEmailAndOrganization(
       attachmentKeys.db as never,
       "org-1",
       "email-1"

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { docPages } from "./docs-content";
 import { buildSearchDocuments, searchDocs } from "./docs-search-index";
 

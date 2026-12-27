@@ -7,12 +7,12 @@ export class SpinupMailError extends Error {
 
 export class SpinupMailValidationError extends SpinupMailError {
   readonly source: "request" | "response";
-  readonly issues: string[];
+  readonly issues: Array<string>;
 
   constructor(args: {
     message: string;
     source: "request" | "response";
-    issues?: string[];
+    issues?: Array<string>;
     cause?: unknown;
   }) {
     super(args.message, args.cause ? { cause: args.cause } : undefined);

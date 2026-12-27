@@ -10,13 +10,17 @@ import { authClient } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 const getSafeRedirectPath = (value: string | null) => {
-  if (!value) return "/";
+  if (!value) {
+    return "/";
+  }
 
   try {
     const parsed = value.startsWith("/")
       ? new URL(value, window.location.origin)
       : new URL(value);
-    if (parsed.origin !== window.location.origin) return "/";
+    if (parsed.origin !== window.location.origin) {
+      return "/";
+    }
 
     // Old verification links pointed back to /sign-in. Now that verification
     // auto-signs the user in, unwrap those callbacks to the real destination.
@@ -47,7 +51,9 @@ const getVerificationErrorMessage = (errorCode?: string) => {
 };
 
 const getVerificationFlow = (value: string | null) => {
-  if (value === "signup" || value === "change-email") return value;
+  if (value === "signup" || value === "change-email") {
+    return value;
+  }
   return null;
 };
 
@@ -87,7 +93,9 @@ export const VerifyEmailPage = () => {
     : "Verification token is missing.";
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      return;
+    }
 
     const controller = new AbortController();
 

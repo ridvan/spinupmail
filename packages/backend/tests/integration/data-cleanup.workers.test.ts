@@ -32,33 +32,31 @@ const receive = (addressId: string) =>
     { EMAIL_STORE_RAW_IN_R2: "true" }
   );
 
+const seed = async () => {
+  const now = Date.now();
+  for (const id of ["recent", "old", "permanent"]) {
+    await insertAddress({ id });
+    await receive(id);
+  }
+  await query(
+    `UPDATE email_addresses SET expires_at = ? WHERE id = 'recent'`,
+    now - 1 * DAY_MS
+  ).run();
+  await query(
+    `UPDATE email_addresses SET expires_at = ? WHERE id = 'old'`,
+    now - 8 * DAY_MS
+  ).run();
+};
+
+const addressIds = async () =>
+  (
+    await queryAll<{ id: string }>(`SELECT id FROM email_addresses ORDER BY id`)
+  ).map(row => row.id);
+
 describe("data cleanup (D1 and R2)", () => {
   beforeEach(resetDatabase);
 
   describe("expired addresses", () => {
-    const seed = async () => {
-      const now = Date.now();
-      for (const id of ["recent", "old", "permanent"]) {
-        await insertAddress({ id });
-        await receive(id);
-      }
-      await query(
-        `UPDATE email_addresses SET expires_at = ? WHERE id = 'recent'`,
-        now - 1 * DAY_MS
-      ).run();
-      await query(
-        `UPDATE email_addresses SET expires_at = ? WHERE id = 'old'`,
-        now - 8 * DAY_MS
-      ).run();
-    };
-
-    const addressIds = async () =>
-      (
-        await queryAll<{ id: string }>(
-          `SELECT id FROM email_addresses ORDER BY id`
-        )
-      ).map(row => row.id);
-
     it("are kept unless a retention is configured", async () => {
       await seed();
 
@@ -115,7 +113,7 @@ describe("data cleanup (D1 and R2)", () => {
 
   it("deletes extension handoffs once they expire", async () => {
     for (const [code, expiresAt] of [
-      ["expired", Date.now() - 1_000],
+      ["expired", Date.now() - 1000],
       ["active", Date.now() + 60_000],
     ]) {
       await query(
@@ -180,11 +178,11 @@ describe("data cleanup (D1 and R2)", () => {
         { "x-e2e-test-secret": SECRET }
       );
       expect(response.status).toBe(200);
-      const { userId, organizationId, cookies } = (await response.json()) as {
+      const { userId, organizationId, cookies } = await response.json<{
         userId: string;
         organizationId: string;
         cookies: Array<{ name: string; value: string }>;
-      };
+      }>();
       const addressId = `address-${userId}`.toLowerCase();
       await insertAddress({ id: addressId });
       await query(

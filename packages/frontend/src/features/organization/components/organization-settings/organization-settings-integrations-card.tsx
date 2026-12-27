@@ -14,14 +14,10 @@ import {
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  ChevronLeftIcon,
-  type ChevronLeftIconHandle,
-} from "@/components/ui/chevron-left";
-import {
-  ChevronRightIcon,
-  type ChevronRightIconHandle,
-} from "@/components/ui/chevron-right";
+import { ChevronLeftIcon } from "@/components/ui/chevron-left";
+import type { ChevronLeftIconHandle } from "@/components/ui/chevron-left";
+import { ChevronRightIcon } from "@/components/ui/chevron-right";
+import type { ChevronRightIconHandle } from "@/components/ui/chevron-right";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -51,7 +47,7 @@ import { OrganizationSettingsPanel } from "./organization-settings-panel";
 
 type OrganizationIntegrationsCardProps = {
   canManage: boolean;
-  integrations?: OrganizationIntegrationSummary[];
+  integrations?: Array<OrganizationIntegrationSummary>;
   validationError: string | null;
   createError: string | null;
   isLoading?: boolean;
@@ -138,14 +134,18 @@ const validateDraftField = (field: DraftField, draft: IntegrationDraft) => {
   const chatId = draft.chatId.trim();
 
   if (field === "name") {
-    if (!name) return "Integration name is required";
+    if (!name) {
+      return "Integration name is required";
+    }
     if (name.length > TELEGRAM_BOT_NAME_MAX_LENGTH) {
       return `Integration name must be at most ${TELEGRAM_BOT_NAME_MAX_LENGTH} characters`;
     }
   }
 
   if (field === "botToken") {
-    if (!botToken) return "Bot token is required";
+    if (!botToken) {
+      return "Bot token is required";
+    }
     if (botToken.length > TELEGRAM_BOT_TOKEN_MAX_LENGTH) {
       return `Bot token must be at most ${TELEGRAM_BOT_TOKEN_MAX_LENGTH} characters`;
     }
@@ -155,16 +155,16 @@ const validateDraftField = (field: DraftField, draft: IntegrationDraft) => {
   }
 
   if (field === "chatId") {
-    if (!chatId) return "Chat ID is required";
+    if (!chatId) {
+      return "Chat ID is required";
+    }
     if (chatId.length > TELEGRAM_CHAT_ID_MAX_LENGTH) {
       return `Chat ID must be at most ${TELEGRAM_CHAT_ID_MAX_LENGTH} characters`;
     }
-    if (
-      !(
-        TELEGRAM_CHAT_ID_NUMERIC_REGEX.test(chatId) ||
-        TELEGRAM_CHAT_USERNAME_REGEX.test(chatId)
-      )
-    ) {
+    if (!(
+      TELEGRAM_CHAT_ID_NUMERIC_REGEX.test(chatId) ||
+      TELEGRAM_CHAT_USERNAME_REGEX.test(chatId)
+    )) {
       return "Chat ID must be a numeric ID or @username";
     }
   }
@@ -529,7 +529,9 @@ export const OrganizationIntegrationsCard = ({
                       }
                     />
                     {showFieldError("name") ? (
-                      <FieldError errors={[{ message: draftErrors.name! }]} />
+                      <FieldError
+                        errors={[{ message: draftErrors.name ?? undefined }]}
+                      />
                     ) : null}
                   </Field>
 
@@ -572,7 +574,9 @@ export const OrganizationIntegrationsCard = ({
                     </div>
                     {showFieldError("botToken") ? (
                       <FieldError
-                        errors={[{ message: draftErrors.botToken! }]}
+                        errors={[
+                          { message: draftErrors.botToken ?? undefined },
+                        ]}
                       />
                     ) : null}
                   </Field>
@@ -592,7 +596,9 @@ export const OrganizationIntegrationsCard = ({
                       }
                     />
                     {showFieldError("chatId") ? (
-                      <FieldError errors={[{ message: draftErrors.chatId! }]} />
+                      <FieldError
+                        errors={[{ message: draftErrors.chatId ?? undefined }]}
+                      />
                     ) : null}
                   </Field>
                 </div>
@@ -750,7 +756,9 @@ export const OrganizationIntegrationsCard = ({
       <AlertDialog
         open={integrationToArchive !== null}
         onOpenChange={open => {
-          if (!open) setIntegrationToArchive(null);
+          if (!open) {
+            setIntegrationToArchive(null);
+          }
         }}
       >
         <AlertDialogContent>
@@ -767,7 +775,9 @@ export const OrganizationIntegrationsCard = ({
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
-                if (!integrationToArchive) return;
+                if (!integrationToArchive) {
+                  return;
+                }
                 try {
                   const result = await onDelete(integrationToArchive.id);
                   toast.success(

@@ -40,7 +40,7 @@ type OrganizationInvitationsCardProps = {
   canManage: boolean;
   isLoading?: boolean;
   pendingInvitationsCount: number;
-  invitations: OrganizationInvitation[];
+  invitations: Array<OrganizationInvitation>;
   isInviteMemberPending: boolean;
   isCancelInvitationPending: boolean;
   onInviteMember: (payload: {
@@ -174,9 +174,8 @@ export const OrganizationInvitationsCard = ({
               }}
             >
               <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_160px_auto] md:items-start">
-                <form.Field
-                  name="email"
-                  children={field => {
+                <form.Field name="email">
+                  {field => {
                     const isInvalid =
                       field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -207,11 +206,10 @@ export const OrganizationInvitationsCard = ({
                       </Field>
                     );
                   }}
-                />
+                </form.Field>
 
-                <form.Field
-                  name="role"
-                  children={field => (
+                <form.Field name="role">
+                  {field => (
                     <Field>
                       <FieldLabel htmlFor="invite-role">Role</FieldLabel>
                       <Select
@@ -237,7 +235,7 @@ export const OrganizationInvitationsCard = ({
                       </Select>
                     </Field>
                   )}
-                />
+                </form.Field>
 
                 <div className="flex md:pt-[1.75rem]">
                   <Button

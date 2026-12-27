@@ -1,8 +1,8 @@
 import type { RouteObject } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { routes } from "@/routes";
 
-const flatten = (items: RouteObject[]): RouteObject[] =>
+const flatten = (items: Array<RouteObject>): Array<RouteObject> =>
   items.flatMap(route => [route, ...flatten(route.children ?? [])]);
 
 describe("routes", () => {

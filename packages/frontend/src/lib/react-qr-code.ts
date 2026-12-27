@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
-import ReactQrCode, { type QRCodeProps } from "react-qr-code";
+import ReactQrCode from "react-qr-code";
+import type { QRCodeProps } from "react-qr-code";
 
 type QRCodeModuleShape = {
   QRCode?: ComponentType<QRCodeProps>;
@@ -20,7 +21,7 @@ const QRCode =
   (isObject(moduleValue) && "QRCode" in moduleValue
     ? (moduleValue as QRCodeModuleShape).QRCode
     : undefined) ??
-  (ReactQrCode as unknown as ComponentType<QRCodeProps>);
+  ReactQrCode;
 
 export { QRCode };
 export type { QRCodeProps };

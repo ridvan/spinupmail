@@ -1,11 +1,17 @@
-export const toFieldErrors = (errors: unknown[] | undefined) => {
-  if (!errors) return [];
+export const toFieldErrors = (errors: Array<unknown> | undefined) => {
+  if (!errors) {
+    return [];
+  }
 
   return errors
     .map(error => {
-      if (typeof error === "string") return { message: error };
+      if (typeof error === "string") {
+        return { message: error };
+      }
 
-      if (error instanceof Error) return { message: error.message };
+      if (error instanceof Error) {
+        return { message: error.message };
+      }
 
       if (
         typeof error === "object" &&

@@ -109,30 +109,38 @@ type ExtensionStartRedirect = {
 };
 
 const getSessionActiveOrganizationId = (session: AuthSession | null) => {
-  if (!session) return null;
+  if (!session) {
+    return null;
+  }
 
-  const value = (
-    session.session as typeof session.session & {
-      activeOrganizationId?: string | null;
-    }
-  ).activeOrganizationId;
+  const value = session.session.activeOrganizationId;
 
-  if (typeof value !== "string") return null;
+  if (typeof value !== "string") {
+    return null;
+  }
   const normalized = value.trim();
   return normalized.length > 0 ? normalized : null;
 };
 
 const toAuthSession = (value: unknown): AuthSession | null => {
-  if (!value || typeof value !== "object") return null;
+  if (!value || typeof value !== "object") {
+    return null;
+  }
 
   const candidate = value as {
     session?: Record<string, unknown>;
     user?: Record<string, unknown>;
   };
 
-  if (!candidate.session || !candidate.user) return null;
-  if (typeof candidate.session.id !== "string") return null;
-  if (typeof candidate.user.id !== "string") return null;
+  if (!candidate.session || !candidate.user) {
+    return null;
+  }
+  if (typeof candidate.session.id !== "string") {
+    return null;
+  }
+  if (typeof candidate.user.id !== "string") {
+    return null;
+  }
 
   return {
     session: candidate.session as AuthSession["session"],
@@ -149,10 +157,10 @@ const toExtensionInvitation = (
   status: typeof invitation.status === "string" ? invitation.status : "pending",
   ...(typeof invitation.organizationName === "string"
     ? { organizationName: invitation.organizationName }
-    : {}),
+    : null),
   ...(typeof invitation.inviterEmail === "string"
     ? { inviterEmail: invitation.inviterEmail }
-    : {}),
+    : null),
 });
 
 const getAuthBaseUrl = (
@@ -205,7 +213,7 @@ const createExtensionErrorRedirect = (
 };
 
 const createExchangeCode = () =>
-  `${crypto.randomUUID().replace(/-/g, "")}${Date.now().toString(36)}`;
+  `${crypto.randomUUID().replaceAll("-", "")}${Date.now().toString(36)}`;
 
 const storeExtensionExchangeEnvelope = async ({
   env,

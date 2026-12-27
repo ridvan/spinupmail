@@ -8,7 +8,9 @@ type EncryptedPayload = {
 
 const isEncryptedPayload = (value: unknown): value is EncryptedPayload =>
   (() => {
-    if (typeof value !== "object" || value === null) return false;
+    if (typeof value !== "object" || value === null) {
+      return false;
+    }
 
     const payload = value as Record<string, unknown>;
     return (

@@ -109,11 +109,9 @@ describe("TimezonePanel", () => {
     fireEvent.click(checkbox);
 
     expect(
-      (
-        screen.getByRole("combobox", {
-          name: "Search timezones",
-        }) as HTMLInputElement
-      ).value
+      screen.getByRole<HTMLInputElement>("combobox", {
+        name: "Search timezones",
+      }).value
     ).toBe("");
   });
 });

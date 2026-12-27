@@ -30,7 +30,7 @@ const overviewDocument: SearchDocument = {
 };
 
 function compactText(...parts: Array<string | undefined>): string {
-  return parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  return parts.filter(Boolean).join(" ").replaceAll(/\s+/g, " ").trim();
 }
 
 export function buildSearchDocuments(
@@ -87,7 +87,9 @@ function toTerms(query: string): Array<string> {
 }
 
 function scoreDocument(document: SearchDocument, terms: Array<string>): number {
-  if (terms.length === 0) return 0;
+  if (terms.length === 0) {
+    return 0;
+  }
 
   const title = normalize(document.title);
   const heading = normalize(document.heading ?? "");
@@ -160,16 +162,20 @@ function makeSnippet(document: SearchDocument, terms: Array<string>): string {
     .join(" ")
     .trim();
 
-  if (!source) return document.title;
+  if (!source) {
+    return document.title;
+  }
 
   const lowerSource = normalize(source);
-  const firstMatchIndex = terms
-    .map(term => lowerSource.indexOf(term))
-    .filter(index => index >= 0)
-    .sort((a, b) => a - b)
-    .at(0);
+  let firstMatchIndex = -1;
+  for (const term of terms) {
+    const index = lowerSource.indexOf(term);
+    if (index >= 0 && (firstMatchIndex < 0 || index < firstMatchIndex)) {
+      firstMatchIndex = index;
+    }
+  }
 
-  if (firstMatchIndex === undefined) {
+  if (firstMatchIndex < 0) {
     return source.slice(0, 120);
   }
 
@@ -199,15 +205,12 @@ export function searchDocs(
   }
 
   return documents
-    .map(document => {
+    .flatMap(document => {
       const score = scoreDocument(document, terms);
-      return {
-        document,
-        score,
-        snippet: makeSnippet(document, terms),
-      };
+      return score > 0
+        ? [{ document, score, snippet: makeSnippet(document, terms) }]
+        : [];
     })
-    .filter(item => item.score > 0)
     .sort((left, right) => {
       if (left.score !== right.score) {
         return right.score - left.score;

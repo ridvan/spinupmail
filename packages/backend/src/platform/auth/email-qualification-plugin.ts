@@ -32,7 +32,9 @@ const extractRequestEmail = (path: string, body: unknown, query: unknown) => {
   }
 
   const bodyEmail = (body as { email?: unknown } | undefined)?.email;
-  if (typeof bodyEmail === "string") return bodyEmail;
+  if (typeof bodyEmail === "string") {
+    return bodyEmail;
+  }
 
   const queryEmail = (query as { email?: unknown } | undefined)?.email;
   return typeof queryEmail === "string" ? queryEmail : null;
@@ -127,7 +129,9 @@ export const createEmailQualificationPlugin = (
             context.body,
             context.query
           );
-          if (!rawEmail) return;
+          if (!rawEmail) {
+            return;
+          }
 
           if (EMAIL_QUALIFICATION_PATHS.has(context.path)) {
             const qualification = await qualifyEmailAddress(rawEmail, env, {
@@ -140,7 +144,9 @@ export const createEmailQualificationPlugin = (
 
             assertAllowedAuthEmailDomain(qualification.normalizedEmail, env);
 
-            const existingUser = (await context.context.adapter.findOne({
+            const existingUser = await context.context.adapter.findOne<{
+              id?: string;
+            }>({
               model: "user",
               where: [
                 {
@@ -148,7 +154,7 @@ export const createEmailQualificationPlugin = (
                   value: qualification.normalizedEmail,
                 },
               ],
-            })) as { id?: string } | null;
+            });
 
             const currentUserId = context.context.session?.user?.id;
             if (existingUser?.id && existingUser.id !== currentUserId) {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { getAvatarColors } from "../avatar-colors";
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -28,7 +28,7 @@ describe("getAvatarColors", () => {
   });
 
   it("never returns undefined colors for high-bit hashes", () => {
-    const sampledPalettes = Array.from({ length: 2_000 }, (_, index) =>
+    const sampledPalettes = Array.from({ length: 2000 }, (_, index) =>
       getAvatarColors(`seed-${index}`, "dark")
     );
 

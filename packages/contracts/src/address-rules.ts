@@ -17,8 +17,8 @@ export const sanitizeLocalPart = (value: string) => {
   const cleaned = value
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9._+-]/g, "");
-  return cleaned.replace(/^\.+|\.+$/g, "").slice(0, 64);
+    .replaceAll(/[^a-z0-9._+-]/g, "");
+  return cleaned.replaceAll(/^\.+|\.+$/g, "").slice(0, 64);
 };
 
 export const RESERVED_LOCAL_PART_KEYWORDS = [
@@ -57,8 +57,10 @@ const reservedLocalPartKeywordSet: ReadonlySet<string> = new Set(
 
 export const hasReservedLocalPartKeyword = (value: string) => {
   const normalized = sanitizeLocalPart(value);
-  if (!normalized) return false;
-  const collapsed = normalized.replace(/[._+-]+/g, "");
+  if (!normalized) {
+    return false;
+  }
+  const collapsed = normalized.replaceAll(/[._+-]+/g, "");
 
   if (reservedLocalPartKeywordSet.has(collapsed)) {
     return true;

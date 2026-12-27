@@ -48,7 +48,9 @@ type ApiError = {
 };
 
 const normalizeApiErrorValue = (value: unknown): string | null => {
-  if (typeof value === "string" && value.trim()) return value;
+  if (typeof value === "string" && value.trim()) {
+    return value;
+  }
 
   if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;
@@ -77,7 +79,9 @@ const appendOrganizationCacheKey = (
   path: string,
   organizationId?: string | null
 ) => {
-  if (!organizationId) return path;
+  if (!organizationId) {
+    return path;
+  }
   const separator = path.includes("?") ? "&" : "?";
   return `${path}${separator}_org=${encodeURIComponent(organizationId)}`;
 };
@@ -92,14 +96,21 @@ const readErrorMessage = async (response: Response) => {
       message;
   } catch {
     const text = await response.text();
-    if (text) message = text;
+    if (text) {
+      message = text;
+    }
   }
   return message || "Request failed";
 };
 
+/** Headers are merged by key, which only works on a plain object. */
+type ApiRequestInit = Omit<RequestInit, "headers"> & {
+  headers?: Record<string, string>;
+};
+
 const apiFetch = async <T>(
   path: string,
-  init?: RequestInit,
+  init?: ApiRequestInit,
   organizationId?: string | null
 ) => {
   const scopedPath = appendOrganizationCacheKey(path, organizationId);
@@ -109,8 +120,8 @@ const apiFetch = async <T>(
     cache: "no-store",
     headers: {
       "Content-Type": "application/json",
-      ...(organizationId ? { "X-Org-Id": organizationId } : {}),
-      ...(init?.headers ?? {}),
+      ...(organizationId ? { "X-Org-Id": organizationId } : null),
+      ...init?.headers,
     },
   });
 
@@ -122,7 +133,9 @@ const apiFetch = async <T>(
 };
 
 const parseFilenameFromDisposition = (headerValue: string | null) => {
-  if (!headerValue) return null;
+  if (!headerValue) {
+    return null;
+  }
 
   const utf8Match = headerValue.match(/filename\*=UTF-8''([^;]+)/i);
   if (utf8Match?.[1]) {
@@ -134,7 +147,9 @@ const parseFilenameFromDisposition = (headerValue: string | null) => {
   }
 
   const fallbackMatch = headerValue.match(/filename="([^"]+)"/i);
-  if (fallbackMatch?.[1]) return fallbackMatch[1];
+  if (fallbackMatch?.[1]) {
+    return fallbackMatch[1];
+  }
 
   return null;
 };
@@ -195,8 +210,12 @@ export const getAdminActivity = async (options?: {
   signal?: AbortSignal;
 }) => {
   const query = new URLSearchParams();
-  if (options?.days) query.set("days", String(options.days));
-  if (options?.timezone) query.set("timezone", options.timezone);
+  if (options?.days) {
+    query.set("days", String(options.days));
+  }
+  if (options?.timezone) {
+    query.set("timezone", options.timezone);
+  }
   return apiFetch<AdminActivityResponse>(
     `/api/admin/activity${buildQueryString(query)}`,
     { signal: options?.signal }
@@ -209,8 +228,12 @@ export const listAdminOrganizations = async (options?: {
   signal?: AbortSignal;
 }) => {
   const query = new URLSearchParams();
-  if (options?.page) query.set("page", String(options.page));
-  if (options?.pageSize) query.set("pageSize", String(options.pageSize));
+  if (options?.page) {
+    query.set("page", String(options.page));
+  }
+  if (options?.pageSize) {
+    query.set("pageSize", String(options.pageSize));
+  }
   return apiFetch<AdminOrganizationsResponse>(
     `/api/admin/organizations${buildQueryString(query)}`,
     { signal: options?.signal }
@@ -241,8 +264,12 @@ export const listAdminApiKeys = async (options?: {
   signal?: AbortSignal;
 }) => {
   const query = new URLSearchParams();
-  if (options?.page) query.set("page", String(options.page));
-  if (options?.pageSize) query.set("pageSize", String(options.pageSize));
+  if (options?.page) {
+    query.set("page", String(options.page));
+  }
+  if (options?.pageSize) {
+    query.set("pageSize", String(options.pageSize));
+  }
   return apiFetch<AdminApiKeysResponse>(
     `/api/admin/api-keys${buildQueryString(query)}`,
     { signal: options?.signal }
@@ -260,15 +287,27 @@ export const listAdminAnomalies = async (options?: {
   signal?: AbortSignal;
 }) => {
   const query = new URLSearchParams();
-  if (options?.page) query.set("page", String(options.page));
-  if (options?.pageSize) query.set("pageSize", String(options.pageSize));
-  if (options?.severity) query.set("severity", options.severity);
-  if (options?.type) query.set("type", options.type);
+  if (options?.page) {
+    query.set("page", String(options.page));
+  }
+  if (options?.pageSize) {
+    query.set("pageSize", String(options.pageSize));
+  }
+  if (options?.severity) {
+    query.set("severity", options.severity);
+  }
+  if (options?.type) {
+    query.set("type", options.type);
+  }
   if (options?.organizationId) {
     query.set("organizationId", options.organizationId);
   }
-  if (options?.from) query.set("from", options.from);
-  if (options?.to) query.set("to", options.to);
+  if (options?.from) {
+    query.set("from", options.from);
+  }
+  if (options?.to) {
+    query.set("to", options.to);
+  }
   return apiFetch<AdminOperationalEventsResponse>(
     `/api/admin/anomalies${buildQueryString(query)}`,
     { signal: options?.signal }
@@ -302,11 +341,21 @@ export const listEmailAddresses = async (options?: {
   organizationId?: string | null;
 }) => {
   const query = new URLSearchParams();
-  if (options?.page) query.set("page", String(options.page));
-  if (options?.pageSize) query.set("pageSize", String(options.pageSize));
-  if (options?.search) query.set("search", options.search);
-  if (options?.sortBy) query.set("sortBy", options.sortBy);
-  if (options?.sortDirection) query.set("sortDirection", options.sortDirection);
+  if (options?.page) {
+    query.set("page", String(options.page));
+  }
+  if (options?.pageSize) {
+    query.set("pageSize", String(options.pageSize));
+  }
+  if (options?.search) {
+    query.set("search", options.search);
+  }
+  if (options?.sortBy) {
+    query.set("sortBy", options.sortBy);
+  }
+  if (options?.sortDirection) {
+    query.set("sortDirection", options.sortDirection);
+  }
   const suffix = buildQueryString(query);
 
   return apiFetch<EmailAddressListResponse>(
@@ -342,7 +391,7 @@ export const listAllEmailAddresses = async (options?: {
   const pageSize = 50;
   let page = 1;
   let totalPages = 1;
-  const items: EmailAddress[] = [];
+  const items: Array<EmailAddress> = [];
 
   while (page <= totalPages) {
     if (page > MAX_ADDRESS_PAGES) {
@@ -385,15 +434,25 @@ export const listRecentAddressActivity = async (options?: {
   organizationId?: string | null;
 }) => {
   const query = new URLSearchParams();
-  if (options?.limit) query.set("limit", String(options.limit));
-  if (options?.cursor) query.set("cursor", options.cursor);
-  if (options?.search) query.set("search", options.search);
-  if (options?.sortBy) query.set("sortBy", options.sortBy);
-  if (options?.sortDirection) query.set("sortDirection", options.sortDirection);
+  if (options?.limit) {
+    query.set("limit", String(options.limit));
+  }
+  if (options?.cursor) {
+    query.set("cursor", options.cursor);
+  }
+  if (options?.search) {
+    query.set("search", options.search);
+  }
+  if (options?.sortBy) {
+    query.set("sortBy", options.sortBy);
+  }
+  if (options?.sortDirection) {
+    query.set("sortDirection", options.sortDirection);
+  }
   const suffix = buildQueryString(query);
 
   return apiFetch<{
-    items: EmailAddress[];
+    items: Array<EmailAddress>;
     nextCursor: string | null;
     totalItems: number;
   }>(
@@ -421,7 +480,7 @@ export const listDomains = async (options?: {
 export const listOrganizationStats = async (options?: {
   signal?: AbortSignal;
 }) => {
-  const data = await apiFetch<{ items: OrganizationStatsItem[] }>(
+  const data = await apiFetch<{ items: Array<OrganizationStatsItem> }>(
     "/api/organizations/stats",
     {
       signal: options?.signal,
@@ -455,8 +514,12 @@ export const listEmailActivity = async (options?: {
   organizationId?: string | null;
 }) => {
   const query = new URLSearchParams();
-  if (options?.days) query.set("days", String(options.days));
-  if (options?.timezone) query.set("timezone", options.timezone);
+  if (options?.days) {
+    query.set("days", String(options.days));
+  }
+  if (options?.timezone) {
+    query.set("timezone", options.timezone);
+  }
   const suffix = buildQueryString(query);
   const data = await apiFetch<EmailActivityResponse>(
     `/api/organizations/stats/email-activity${suffix}`,
@@ -525,7 +588,7 @@ export const listIntegrations = async (options?: {
   signal?: AbortSignal;
   organizationId?: string | null;
 }) =>
-  apiFetch<{ items: OrganizationIntegrationSummary[] }>(
+  apiFetch<{ items: Array<OrganizationIntegrationSummary> }>(
     "/api/integrations",
     {
       signal: options?.signal,
@@ -583,8 +646,12 @@ export const listIntegrationDispatches = async (
   apiFetch<ListIntegrationDispatchesResponse>(
     `/api/integrations/${encodeURIComponent(integrationId)}/dispatches${(() => {
       const query = new URLSearchParams();
-      if (options?.page) query.set("page", String(options.page));
-      if (options?.pageSize) query.set("pageSize", String(options.pageSize));
+      if (options?.page) {
+        query.set("page", String(options.page));
+      }
+      if (options?.pageSize) {
+        query.set("pageSize", String(options.pageSize));
+      }
       return buildQueryString(query);
     })()}`,
     {
@@ -624,13 +691,27 @@ export const listEmails = async (options: {
   organizationId?: string | null;
 }) => {
   const query = new URLSearchParams();
-  if (options.addressId) query.set("addressId", options.addressId);
-  if (options.address) query.set("address", options.address);
-  if (options.search) query.set("search", options.search);
-  if (options.limit) query.set("limit", String(options.limit));
-  if (options.page) query.set("page", String(options.page));
-  if (options.pageSize) query.set("pageSize", String(options.pageSize));
-  if (options.order) query.set("order", options.order);
+  if (options.addressId) {
+    query.set("addressId", options.addressId);
+  }
+  if (options.address) {
+    query.set("address", options.address);
+  }
+  if (options.search) {
+    query.set("search", options.search);
+  }
+  if (options.limit) {
+    query.set("limit", String(options.limit));
+  }
+  if (options.page) {
+    query.set("page", String(options.page));
+  }
+  if (options.pageSize) {
+    query.set("pageSize", String(options.pageSize));
+  }
+  if (options.order) {
+    query.set("order", options.order);
+  }
   const data = await apiFetch<EmailListResponse>(
     `/api/emails?${query.toString()}`,
     {
@@ -650,7 +731,9 @@ export const getEmail = async (
   }
 ) => {
   const query = new URLSearchParams();
-  if (options?.raw) query.set("raw", "1");
+  if (options?.raw) {
+    query.set("raw", "1");
+  }
   const suffix = query.size > 0 ? `?${query.toString()}` : "";
   return apiFetch<EmailDetail>(
     `/api/emails/${emailId}${suffix}`,
@@ -688,9 +771,7 @@ export const downloadEmailAttachment = async (params: {
     credentials: "include",
     method: "GET",
     cache: "no-store",
-    headers: {
-      ...(params.organizationId ? { "X-Org-Id": params.organizationId } : {}),
-    },
+    headers: params.organizationId ? { "X-Org-Id": params.organizationId } : {},
   });
 
   if (!response.ok) {
@@ -710,7 +791,7 @@ export const downloadEmailAttachment = async (params: {
   anchor.download = filename;
   anchor.rel = "noopener";
   anchor.style.display = "none";
-  document.body.appendChild(anchor);
+  document.body.append(anchor);
   anchor.click();
   document.body.removeChild(anchor);
   setTimeout(() => {

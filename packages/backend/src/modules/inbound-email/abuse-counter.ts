@@ -40,7 +40,9 @@ const isExpiringRecord = <T>(value: unknown): value is ExpiringRecord<T> =>
 
 const readRecord = <T>(storage: SyncKvStorage, key: string, nowMs: number) => {
   const record = storage.get<ExpiringRecord<T>>(key);
-  if (!isExpiringRecord<T>(record)) return null;
+  if (!isExpiringRecord<T>(record)) {
+    return null;
+  }
 
   if (record.expiresAtMs <= nowMs) {
     storage.delete(key);
@@ -207,10 +209,7 @@ export const releaseAbuseDedupe = ({
   addressId: string;
   dedupeKey: string;
 }) =>
-  getAbuseCounterStub(env, addressId).releaseAbuseDedupe(
-    addressId,
-    dedupeKey
-  ) as Promise<void>;
+  getAbuseCounterStub(env, addressId).releaseAbuseDedupe(addressId, dedupeKey);
 
 export class InboundAbuseCounterDurableObject extends DurableObject<CloudflareBindings> {
   async increment(key: string, ttlSeconds: number) {
@@ -408,7 +407,9 @@ export class InboundAbuseCounterDurableObject extends DurableObject<CloudflareBi
 
   private async scheduleCleanupAt(expiresAtMs: number) {
     const currentAlarm = await this.ctx.storage.getAlarm();
-    if (currentAlarm !== null && currentAlarm <= expiresAtMs) return;
+    if (currentAlarm !== null && currentAlarm <= expiresAtMs) {
+      return;
+    }
     await this.ctx.storage.setAlarm(expiresAtMs);
   }
 }

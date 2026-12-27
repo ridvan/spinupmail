@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, type DataRouteMatch } from "react-router";
+import { createBrowserRouter } from "react-router";
+import type { DataRouteMatch } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
@@ -26,7 +27,7 @@ const queryClient = new QueryClient({
   },
 });
 
-const syncDocumentTitle = (matches: DataRouteMatch[]) => {
+const syncDocumentTitle = (matches: Array<DataRouteMatch>) => {
   if (matchesManageDocumentTitle(matches)) {
     return;
   }
@@ -48,7 +49,12 @@ if (import.meta.hot) {
   });
 }
 
-createRoot(document.getElementById("root")!).render(
+const rootElement = document.getElementById("root");
+if (!rootElement) {
+  throw new Error("The page has no #root element.");
+}
+
+createRoot(rootElement).render(
   <StrictMode>
     <ThemeProvider defaultTheme="dark" storageKey="ui-theme">
       <QueryClientProvider client={queryClient}>

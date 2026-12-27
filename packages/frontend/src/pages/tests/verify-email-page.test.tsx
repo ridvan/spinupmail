@@ -1,5 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toast } from "sonner";
 import { VerifyEmailPage } from "@/pages/verify-email-page";
 import { authClient } from "@/lib/auth";
@@ -32,10 +32,10 @@ describe("VerifyEmailPage", () => {
     mockedVerifyEmail.mockResolvedValue({
       data: { status: true },
       error: null,
-    } as never);
+    });
     mockedGetSession.mockResolvedValue({
       data: { user: {}, session: {} },
-    } as never);
+    });
   });
 
   it("shows a missing-token message when no token is present", () => {
@@ -120,7 +120,7 @@ describe("VerifyEmailPage", () => {
     mockedVerifyEmail.mockResolvedValue({
       data: null,
       error: { code: "INVALID_TOKEN" },
-    } as never);
+    });
 
     renderWithRouter({
       routes: [{ path: "/verify-email", element: <VerifyEmailPage /> }],
@@ -138,7 +138,7 @@ describe("VerifyEmailPage", () => {
     mockedGetSession.mockResolvedValue({
       data: null,
       error: { message: "missing session" },
-    } as never);
+    });
 
     renderWithRouter({
       routes: [{ path: "/verify-email", element: <VerifyEmailPage /> }],

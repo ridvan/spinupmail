@@ -1,4 +1,4 @@
-pnpm exec lint-staged
+vp staged
 pnpm run typecheck:backend
 pnpm run typecheck:frontend
 pnpm run typecheck:landing

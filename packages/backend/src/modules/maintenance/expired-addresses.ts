@@ -14,7 +14,9 @@ const MAX_ADDRESSES_PER_RUN = 100;
  */
 export const purgeExpiredAddresses = async (env: CloudflareBindings) => {
   const retentionDays = getExpiredAddressRetentionDays(env);
-  if (retentionDays === undefined) return;
+  if (retentionDays === undefined) {
+    return;
+  }
 
   const db = getDb(env);
   const isPurgeable = and(
@@ -32,9 +34,13 @@ export const purgeExpiredAddresses = async (env: CloudflareBindings) => {
     .limit(MAX_ADDRESSES_PER_RUN);
 
   for (const address of addresses) {
+    // The query already requires one; its result type does not say so.
+    if (!address.organizationId) {
+      continue;
+    }
     // Files go first: if that fails the address stays and the next run retries.
     await deleteStoredEmailFiles(env, {
-      organizationId: address.organizationId!,
+      organizationId: address.organizationId,
       addressId: address.id,
     });
     await db
