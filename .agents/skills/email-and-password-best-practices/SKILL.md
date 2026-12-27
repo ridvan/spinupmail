@@ -8,7 +8,7 @@ description: Configure email verification, implement password reset flows, set p
 1. Enable email/password: `emailAndPassword: { enabled: true }`
 2. Configure `emailVerification.sendVerificationEmail`
 3. Add `sendResetPassword` for password reset flows
-4. Run `npx @better-auth/cli@latest migrate`
+4. Run `npx auth@latest migrate`
 5. Verify: attempt sign-up and confirm verification email triggers
 
 ---
@@ -102,7 +102,7 @@ On serverless platforms, configure a background task handler:
 export const auth = betterAuth({
   advanced: {
     backgroundTasks: {
-      handler: promise => {
+      handler: (promise) => {
         // Use platform-specific methods like waitUntil
         waitUntil(promise);
       },
@@ -201,7 +201,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     password: {
-      hash: password => hash(password, argon2Options),
+      hash: (password) => hash(password, argon2Options),
       verify: ({ password, hash: storedHash }) =>
         verify(storedHash, password, argon2Options),
     },

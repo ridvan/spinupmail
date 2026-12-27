@@ -7,7 +7,7 @@ description: Configure multi-tenant organizations, manage members and invitation
 
 1. Add `organization()` plugin to server config
 2. Add `organizationClient()` plugin to client config
-3. Run `npx @better-auth/cli migrate`
+3. Run `npx auth@latest migrate` (built-in adapter) or generate + push for Drizzle/Prisma
 4. Verify: check that organization, member, invitation tables exist in your database
 
 ```ts
@@ -57,10 +57,10 @@ Restrict who can create organizations based on user attributes:
 
 ```ts
 organization({
-  allowUserToCreateOrganization: async user => {
+  allowUserToCreateOrganization: async (user) => {
     return user.emailVerified === true;
   },
-  organizationLimit: async user => {
+  organizationLimit: async (user) => {
     // Premium users get more organizations
     return user.plan === "premium" ? 20 : 3;
   },
@@ -82,6 +82,7 @@ await auth.api.createOrganization({
 ```
 
 **Note**: The `userId` parameter cannot be used alongside session headers.
+
 
 ## Active Organizations
 
@@ -160,7 +161,7 @@ import { sendEmail } from "./email";
 export const auth = betterAuth({
   plugins: [
     organization({
-      sendInvitationEmail: async data => {
+      sendInvitationEmail: async (data) => {
         const { email, organization, inviter, invitation } = data;
 
         await sendEmail({
@@ -240,9 +241,9 @@ import { organization } from "better-auth/plugins";
 export const auth = betterAuth({
   plugins: [
     organization({
-      teams: {
-        enabled: true,
-      },
+        teams: {
+            enabled: true
+        }
     }),
   ],
 });
@@ -267,10 +268,10 @@ Set active team with `setActiveTeam({ teamId })`.
 ```ts
 organization({
   teams: {
-    maximumTeams: 20, // Max teams per org
-    maximumMembersPerTeam: 50, // Max members per team
-    allowRemovingAllTeams: false, // Prevent removing last team
-  },
+      maximumTeams: 20, // Max teams per org
+      maximumMembersPerTeam: 50, // Max members per team
+      allowRemovingAllTeams: false, // Prevent removing last team
+  }
 });
 ```
 
@@ -285,9 +286,9 @@ import { dynamicAccessControl } from "@better-auth/organization/addons";
 export const auth = betterAuth({
   plugins: [
     organization({
-      dynamicAccessControl: {
-        enabled: true,
-      },
+        dynamicAccessControl: {
+            enabled: true
+        }
     }),
   ],
 });
@@ -456,7 +457,7 @@ export const auth = betterAuth({
       // Invitations
       invitationExpiresIn: 60 * 60 * 24 * 7, // 7 days
       invitationLimit: 50,
-      sendInvitationEmail: async data => {
+      sendInvitationEmail: async (data) => {
         await sendEmail({
           to: data.email,
           subject: `Join ${data.organization.name}`,
