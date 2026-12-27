@@ -23,7 +23,6 @@ export default defineConfig({
       "**/.wrangler/**",
       "**/.cloudflare/**",
       ".agents/**",
-      ".cursor/**",
       ...generatedFiles,
     ],
     jsPlugins: [
@@ -121,7 +120,6 @@ export default defineConfig({
       "**/.wrangler/**",
       "**/.cloudflare/**",
       ".agents/**",
-      ".cursor/**",
       ...generatedFiles,
     ],
   },
