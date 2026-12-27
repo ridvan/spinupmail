@@ -13,9 +13,8 @@ keywords:
 ---
 
 Spinupmail deploys as two Cloudflare applications: a Worker for the API and
-email handler, and a Pages project for the frontend. The README also treats
-routing as a separate step, which is the right mental model: deploying the code
-is not the same as wiring traffic to it.
+email handler, and a Pages project for the frontend. Routing is a separate step
+after both are deployed.
 
 ## Deploy the backend Worker
 
@@ -26,7 +25,7 @@ pnpm -C packages/backend deploy
 ```
 
 If you want automatic deployments in Cloudflare, connect the Worker to your Git
-repository with these settings from the README:
+repository with these settings:
 
 | Setting                      | Value              |
 | ---------------------------- | ------------------ |

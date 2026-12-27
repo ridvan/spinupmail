@@ -11,15 +11,11 @@ keywords:
 
 ## Run locally
 
-Start the backend and the frontend together:
-
-```bash
-pnpm dev
-```
-
-Or one at a time, with `pnpm dev:backend` and `pnpm dev:frontend`.
+Create the two env files. The Turnstile keys below are Cloudflare's public test
+keys.
 
 ```env
+# packages/frontend/.env
 VITE_AUTH_BASE_URL=http://localhost:8787/api/auth
 VITE_API_BASE_URL=http://localhost:8787
 VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA
@@ -32,16 +28,38 @@ BETTER_AUTH_BASE_URL=http://localhost:8787/api/auth
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 ```
 
-## Simulate inbound delivery
-
-Use Wrangler local email endpoint for realistic inbound pipeline testing.
+Install, apply the migrations to the local database, then start the backend and
+the frontend together:
 
 ```bash
-curl --location 'http://localhost:8787/cdn-cgi/handler/email?from=sender%40example.com&to=test-82bdbbd2%40spinupmail.com' \
+pnpm install
+pnpm db:migrate:dev
+pnpm dev
+```
+
+Or start them one at a time, with `pnpm dev:backend` and `pnpm dev:frontend`.
+
+## Sign up without Resend
+
+Verification emails need a `RESEND_API_KEY`. Without one, sign up in the
+dashboard and mark the user as verified in the local database:
+
+```bash
+pnpm -C packages/backend exec wrangler d1 execute SUM_DB --local --command "UPDATE users SET email_verified = 1 WHERE email = 'you@example.com';"
+```
+
+## Simulate inbound delivery
+
+Create the address in the dashboard first, then put it in the `to` parameter.
+Give each message its own `Message-ID`.
+
+```bash
+curl --location 'http://localhost:8787/cdn-cgi/handler/email?from=sender%40example.com&to=test-82bdbbd2%40spinupmail.dev' \
   --header 'Content-Type: application/json' \
   --data-raw 'From: "John" <sender@example.com>
 To: recipient@example.com
 Subject: Testing Email Workers Local Dev
+Message-ID: <change-me-1@example.com>
 Content-Type: text/plain; charset="utf-8"
 
 Hi there'

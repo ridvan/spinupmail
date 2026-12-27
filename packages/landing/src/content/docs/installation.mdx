@@ -1,7 +1,7 @@
 ---
 title: Installation
 description: Install Spinupmail, configure Cloudflare, and deploy the backend and frontend.
-summary: Full installation steps from the README, from Cloudflare setup to local development.
+summary: Full installation steps, from Cloudflare setup to local development.
 groupId: get-started
 keywords:
   - installation
@@ -53,15 +53,15 @@ pnpm exec wrangler kv namespace create SUM_KV
 
 Save the returned `binding` and `id`.
 
-### Create R2 bucket
+### Create R2 buckets
 
 ```bash
 pnpm exec wrangler r2 bucket create spinupmail-attachments
+pnpm exec wrangler r2 bucket create spinupmail-attachments-preview
 ```
 
-Save the returned `bucket_name`. In `packages/backend/wrangler.toml`, keep the
-Worker binding as `R2_BUCKET` and set `bucket_name` to your real Cloudflare
-bucket name.
+In `packages/backend/wrangler.toml`, keep the Worker binding as `R2_BUCKET` and
+set `bucket_name` and `preview_bucket_name` to these names.
 
 ### Create queue (integration dispatches)
 
@@ -92,7 +92,7 @@ Update `packages/backend/wrangler.toml` with your values:
 - `[vars].EMAIL_DOMAINS`
 - `[vars].RESEND_FROM_EMAIL`
 
-Optional vars from the README:
+Optional vars:
 
 - `AUTH_ALLOWED_EMAIL_DOMAIN`
 - `FORCED_MAIL_PREFIX`
@@ -202,7 +202,7 @@ pnpm exec wrangler secret put RESEND_API_KEY
 5. Add these authorized JavaScript origins:
    - `http://127.0.0.1:5173`
    - `http://localhost:5173`
-   - `https://<your-frontend-domain>.com`
+   - `https://<your-frontend-domain>`
 6. Add these redirect URIs:
    - `http://localhost:8787/api/auth/callback/google`
    - `https://api.<your-domain>/api/auth/callback/google`
@@ -236,6 +236,17 @@ pnpm -C packages/backend db:migrate:dev
 pnpm -C packages/backend db:migrate:prod
 ```
 
+### Make yourself an admin
+
+Nobody is an admin by default. Sign up, verify your email, then set the role on
+your user in D1:
+
+```bash
+pnpm -C packages/backend exec wrangler d1 execute SUM_DB --remote --command "UPDATE users SET role = 'admin' WHERE email = 'you@example.com';"
+```
+
+Use `--local` in place of `--remote` for local development.
+
 ## Deploy the backend worker
 
 ```bash
@@ -254,6 +265,10 @@ If you want automatic backend deploys in Cloudflare:
 8. Set **Root directory** to `packages/backend`.
 
 ## Configure email routing
+
+If the domain already receives mail through another provider, use a different
+domain. Email Routing replaces the existing MX records, so that mail would stop
+arriving.
 
 1. Open **Email Routing** in Cloudflare.
 2. Click **Onboard Domain**.

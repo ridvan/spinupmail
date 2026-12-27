@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 292" width="880" height="292" role="img" aria-labelledby="t" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">Mail goes through Cloudflare Email Routing to a Worker, which stores it in D1 and R2 and serves it to the dashboard, the API, the browser extension and Telegram.</title>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 7 4 1 7" fill="none" stroke="#71717a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect x="1" y="72" width="180" height="68" rx="10" fill="#18181b" stroke="#3f3f46"/><text x="91.0" y="102.0" fill="#fafafa" font-size="15" font-weight="600" text-anchor="middle">Incoming mail</text><text x="91.0" y="122.0" fill="#a1a1aa" font-size="13" text-anchor="middle">test@yourdomain.com</text>
+<rect x="229" y="72" width="180" height="68" rx="10" fill="#18181b" stroke="#3f3f46"/><text x="319.0" y="102.0" fill="#fafafa" font-size="15" font-weight="600" text-anchor="middle">Email Routing</text><text x="319.0" y="122.0" fill="#a1a1aa" font-size="13" text-anchor="middle">catch-all rule</text>
+<rect x="457" y="72" width="180" height="68" rx="10" fill="#fafafa" stroke="#fafafa"/><text x="547.0" y="102.0" fill="#18181b" font-size="15" font-weight="600" text-anchor="middle">SpinupMail</text><text x="547.0" y="122.0" fill="#52525b" font-size="13" text-anchor="middle">one Worker</text>
+<path d="M185 106H224" fill="none" stroke="#71717a" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M413 106H452" fill="none" stroke="#71717a" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="429" y="220" width="112" height="60" rx="10" fill="#18181b" stroke="#3f3f46"/><text x="485.0" y="246.0" fill="#fafafa" font-size="15" font-weight="600" text-anchor="middle">D1</text><text x="485.0" y="266.0" fill="#a1a1aa" font-size="13" text-anchor="middle">messages</text>
+<rect x="553" y="220" width="112" height="60" rx="10" fill="#18181b" stroke="#3f3f46"/><text x="609.0" y="246.0" fill="#fafafa" font-size="15" font-weight="600" text-anchor="middle">R2</text><text x="609.0" y="266.0" fill="#a1a1aa" font-size="13" text-anchor="middle">attachments</text>
+<path d="M513 145V215" fill="none" stroke="#71717a" stroke-width="1.5" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M581 145V215" fill="none" stroke="#71717a" stroke-width="1.5" marker-end="url(#a)" marker-start="url(#a)"/>
+<rect x="719" y="1" width="160" height="44" rx="10" fill="#18181b" stroke="#3f3f46"/><text x="799.0" y="28.0" fill="#fafafa" font-size="14" font-weight="500" text-anchor="middle">Dashboard</text>
+<path d="M641 106H670Q678 106 678 98V31Q678 23 686 23H714" fill="none" stroke="#71717a" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="719" y="60" width="160" height="44" rx="10" fill="#18181b" stroke="#3f3f46"/><text x="799.0" y="87.0" fill="#fafafa" font-size="14" font-weight="500" text-anchor="middle">API and SDK</text>
+<path d="M641 106H670Q678 106 678 98V90Q678 82 686 82H714" fill="none" stroke="#71717a" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="719" y="119" width="160" height="44" rx="10" fill="#18181b" stroke="#3f3f46"/><text x="799.0" y="146.0" fill="#fafafa" font-size="14" font-weight="500" text-anchor="middle">Browser extension</text>
+<path d="M641 106H670Q678 106 678 114V133Q678 141 686 141H714" fill="none" stroke="#71717a" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="719" y="178" width="160" height="44" rx="10" fill="#18181b" stroke="#3f3f46"/><text x="799.0" y="205.0" fill="#fafafa" font-size="14" font-weight="500" text-anchor="middle">Telegram</text>
+<path d="M641 106H670Q678 106 678 114V192Q678 200 686 200H714" fill="none" stroke="#71717a" stroke-width="1.5" marker-end="url(#a)"/>
+</svg>
